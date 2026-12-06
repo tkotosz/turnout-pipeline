@@ -19,3 +19,6 @@ $both = Construct::all(Pipeline::for(Request::class)->pipe(new LoadUser()), Pipe
 $both->into(static fn (User $u, Orders $o): UserWithOrders => new UserWithOrders($u, $o));   // fine
 $both->into(static fn (Orders $o, User $u): UserWithOrders => new UserWithOrders($u, $o));   // swapped
 $both->into(static fn (User $u): User => $u);                                                // one parameter short
+
+$checks = Construct::validateAll(Pipeline::for(Request::class)->pipe(new LoadUser()), Pipeline::for(Request::class)->pipe(new LoadOrders()));
+$checks->into(static fn (Orders $o, User $u): UserWithOrders => new UserWithOrders($u, $o));   // swapped

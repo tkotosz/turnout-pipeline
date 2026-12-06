@@ -25,6 +25,8 @@ final class StaticAnalysisTest extends TestCase
             [20, "Part 1 of all() gives $class\\User, but the combining function takes $class\\Orders for \$o."],
             [20, "Part 2 of all() gives $class\\Orders, but the combining function takes $class\\User for \$u."],
             [21, 'The combining function takes 1 parameter(s), but all() has 2 part(s): one parameter per part, in order.'],
+            [24, "Part 1 of validateAll() gives $class\\User, but the combining function takes $class\\Orders for \$o."],
+            [24, "Part 2 of validateAll() gives $class\\Orders, but the combining function takes $class\\User for \$u."],
         ], $this->analyse('tests/Fixtures/Rules'));
     }
 

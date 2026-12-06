@@ -10,6 +10,12 @@ services:
             - phpstan.broker.dynamicStaticMethodReturnTypeExtension
     -
         class: Pipeline\PHPStan\IntoReturnType
+        arguments: [Pipeline\AllParts, false]
+        tags:
+            - phpstan.broker.dynamicMethodReturnTypeExtension
+    -
+        class: Pipeline\PHPStan\IntoReturnType
+        arguments: [Pipeline\ValidateAllParts, true]
         tags:
             - phpstan.broker.dynamicMethodReturnTypeExtension
 
