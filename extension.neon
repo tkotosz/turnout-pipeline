@@ -8,6 +8,10 @@ services:
         class: Pipeline\PHPStan\AllReturnType
         tags:
             - phpstan.broker.dynamicStaticMethodReturnTypeExtension
+    -
+        class: Pipeline\PHPStan\IntoReturnType
+        tags:
+            - phpstan.broker.dynamicMethodReturnTypeExtension
 
 rules:
-    - Pipeline\PHPStan\AllPartsRule
+    - Pipeline\PHPStan\AllIntoRule

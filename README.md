@@ -23,20 +23,40 @@ function app(): Pipeline { … Construct::choose($createUser, $getUser) … }
 - **Error handlers** (`pipeError()`) take the errors their parameter names (a class or a
   union) and return a value (recovered) or another error. Other errors pass by. An exception
   thrown by a handler is not caught.
+- **`tee()`** runs a dead-end action (send a mail, write a log) and passes the value on
+  unchanged; a domain error it returns, or an exception, goes on the error track.
 - **Constructs**, each a pipeline itself: `Construct::choose(...)` (the first pipeline whose
   guard does not give `NotAccepted`; `NoneAccepted` when none does), `Construct::each($p)`
-  (over a list), `Construct::all(Into::class, name: $p, …)` (several pipelines on one input,
-  joined into a class by its constructor's parameter names).
+  (over a list; the first item that fails gives its error),
+  `Construct::all($a, $b)->into(fn (A $a, B $b) => …)` (several pipelines on one input, their
+  values combined by a function you write, one parameter per part, in order).
 - **`describe()`** gives a pipeline's structure (steps, handlers, constructs, their types), and
   `run($input, $observer)` tells an `Observer` about every step: the ground for showing flows
   and tracing runs.
 
 The whole example is in `examples/Users`.
 
+## Where it comes from
+
+This is railway-oriented programming: two tracks, steps that can fail composed one after
+another. The names its F# home uses, for the same things:
+
+| Here | F# / functional programming |
+| --- | --- |
+| a step returning `Value\|SomeError` | a switch function returning `Result<'Value, 'Error>` (PHP's unions make the `Result` type unnecessary) |
+| `pipe()` | `bind`, Kleisli composition `>=>`; and `map` for a step that cannot fail |
+| `tee()` | `tee` |
+| `pipeError()` | `mapError`, `orElse`, recover |
+| `BrokenPipe` | `tryCatch`, here for every step |
+| `Pipeline<Request, Response, never>` | an exhaustive match on the error type |
+| `Construct::choose()` | `choose` in Suave and Giraffe (a handler giving `None` declines); `Alternative`, `<\|>` |
+| `Construct::each()` | `traverse` (stopping at the first error) |
+| `Construct::all()->into()` | applicative combination: `liftA2`, `<*>`, `mapN` |
+
 ## PHPStan
 
 `extension.neon` types what PHPDoc alone cannot: the errors an error handler removes, and
-`Construct::all()`, whose parts are checked against the constructor they are joined into. It
+`Construct::all()->into()`, whose combining function is checked against the parts, in order. It
 is picked up by `phpstan/extension-installer`, or included by hand.
 
 ## Developing it

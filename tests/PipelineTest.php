@@ -121,21 +121,52 @@ final class PipelineTest extends TestCase
         self::assertInstanceOf(TooShort::class, $each([new Text('a'), new Text(''), new Text('ccc')]));
     }
 
-    public function testAllJoinsThePartsIntoAClassByName(): void
+    public function testAllCombinesThePartsValuesInOrder(): void
     {
         $length = Pipeline::for(Text::class)->pipe(static fn (Text $t): int => strlen($t->value));
         $upper = Pipeline::for(Text::class)->pipe(static fn (Text $t): string|TooShort => $t->value === '' ? new TooShort() : strtoupper($t->value));
-        $all = Construct::all(Pair::class, length: $length, upper: $upper);
+        $all = Construct::all($length, $upper)->into(static fn (int $length, string $upper): Pair => new Pair($length, $upper));
 
         self::assertEquals(new Pair(2, 'HI'), $all(new Text('hi')));
-        self::assertInstanceOf(TooShort::class, $all(new Text('')));
+        self::assertInstanceOf(TooShort::class, $all(new Text('')), 'the first part that fails gives its error');
+    }
+
+    public function testTheCombiningFunctionMayGiveAnErrorAndAnExceptionInItIsABrokenPipe(): void
+    {
+        $length = Pipeline::for(Text::class)->pipe(static fn (Text $t): int => strlen($t->value));
+
+        self::assertInstanceOf(TooLong::class, Construct::all($length)->into(static fn (int $n): int|TooLong => $n > 3 ? new TooLong() : $n)(new Text('long')));
+        self::assertInstanceOf(BrokenPipe::class, Construct::all($length)->into(static fn (int $n): int => intdiv(1, $n))(new Text('')));
+    }
+
+    public function testTeeRunsAnActionAndPassesTheValueOn(): void
+    {
+        $seen = [];
+        $pipeline = Pipeline::for(Text::class)
+            ->tee(static function (Text $t) use (&$seen): void {
+                $seen[] = $t->value;
+            })
+            ->pipe(static fn (Text $t): string => strtoupper($t->value));
+
+        self::assertSame('HI', $pipeline(new Text('hi')));
+        self::assertSame(['hi'], $seen);
+    }
+
+    public function testATeeThatFailsPutsItsErrorOnTheErrorTrack(): void
+    {
+        $returns = Pipeline::for(Text::class)->tee(static fn (Text $t): ?TooShort => $t->value === '' ? new TooShort() : null);
+        $throws = Pipeline::for(Text::class)->tee(static fn (Text $t): never => throw new \RuntimeException('mail down'));
+
+        self::assertInstanceOf(TooShort::class, $returns(new Text('')));
+        self::assertEquals(new Text('x'), $returns(new Text('x')));
+        self::assertInstanceOf(BrokenPipe::class, $throws(new Text('x')));
     }
 
     public function testConstructsNestAsSteps(): void
     {
         $length = Pipeline::for(Text::class)->pipe(static fn (Text $t): int => strlen($t->value));
         $pipeline = Pipeline::for(Text::class)
-            ->pipe(Construct::all(Pair::class, length: $length, upper: Pipeline::for(Text::class)->pipe(static fn (Text $t): string => strtoupper($t->value))))
+            ->pipe(Construct::all($length, Pipeline::for(Text::class)->pipe(static fn (Text $t): string => strtoupper($t->value)))->into(static fn (int $n, string $s): Pair => new Pair($n, $s)))
             ->pipe(static fn (Pair $p): string => "$p->upper:$p->length");
 
         self::assertSame('HI:2', $pipeline(new Text('hi')));

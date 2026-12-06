@@ -14,10 +14,8 @@ final class UserWithOrders { public function __construct(public User $user, publ
 final class LoadUser { public function __invoke(Request $r): User { return new User(); } }
 final class LoadOrders { public function __invoke(Request $r): Orders { return new Orders(); } }
 
-$user = Pipeline::for(Request::class)->pipe(new LoadUser());
-$orders = Pipeline::for(Request::class)->pipe(new LoadOrders());
+$both = Construct::all(Pipeline::for(Request::class)->pipe(new LoadUser()), Pipeline::for(Request::class)->pipe(new LoadOrders()));
 
-Construct::all(UserWithOrders::class, user: $user, orders: $orders);   // fine
-Construct::all(UserWithOrders::class, user: $orders, orders: $user);   // swapped
-Construct::all(UserWithOrders::class, user: $user);                    // one missing
-Construct::all(UserWithOrders::class, user: $user, orders: $orders, extra: $user);   // one too many
+$both->into(static fn (User $u, Orders $o): UserWithOrders => new UserWithOrders($u, $o));   // fine
+$both->into(static fn (Orders $o, User $u): UserWithOrders => new UserWithOrders($u, $o));   // swapped
+$both->into(static fn (User $u): User => $u);                                                // one parameter short

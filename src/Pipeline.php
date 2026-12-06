@@ -8,6 +8,7 @@ use Pipeline\Description\PipelineDescription;
 use Pipeline\Internal\HandlerStage;
 use Pipeline\Internal\Stage;
 use Pipeline\Internal\StepStage;
+use Pipeline\Internal\TeeStage;
 
 /**
  * A pipeline: steps on the value track, handlers on the error track, run in order. PHPStan knows
@@ -57,6 +58,24 @@ final readonly class Pipeline
         $stage = new StepStage($step);
 
         /** @var Pipeline<TIn, (TStep is DomainError ? never : TStep), TErr|(TStep is DomainError ? TStep : never)|BrokenPipe> */
+        return new self($this->name, $this->input, [...$this->stages, $stage]);
+    }
+
+    /**
+     * Adds a dead-end action: it gets the value and the value goes on unchanged (sending a mail,
+     * writing a log). A domain error it returns goes on the error track; an exception becomes a
+     * BrokenPipe.
+     *
+     * @template TResult
+     * @param callable(TOut): TResult $action
+     * @return Pipeline<TIn, TOut, TErr|(TResult is DomainError ? TResult : never)|BrokenPipe>
+     */
+    public function tee(callable $action): self
+    {
+        /** @var callable(mixed): mixed $action */
+        $stage = new TeeStage($action);
+
+        /** @var Pipeline<TIn, TOut, TErr|(TResult is DomainError ? TResult : never)|BrokenPipe> */
         return new self($this->name, $this->input, [...$this->stages, $stage]);
     }
 

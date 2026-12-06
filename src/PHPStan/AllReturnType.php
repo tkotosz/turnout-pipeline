@@ -7,17 +7,17 @@ namespace Pipeline\PHPStan;
 use PhpParser\Node\Expr\StaticCall;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\MethodReflection;
+use PHPStan\Type\Constant\ConstantArrayTypeBuilder;
 use PHPStan\Type\DynamicStaticMethodReturnTypeExtension;
 use PHPStan\Type\Generic\GenericObjectType;
-use PHPStan\Type\NeverType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use Pipeline\AllParts;
 use Pipeline\Construct;
-use Pipeline\Pipeline;
 
 /**
- * The type of `Construct::all(Into::class, name: $pipeline, …)`: what the parts take, the class
- * their values are joined into, and every error any part can end with.
+ * The type of `Construct::all($a, $b, …)`: what the parts take, the values they give in order (a
+ * list shape, `array{User, Orders}`), and every error any of them can end with.
  */
 final class AllReturnType implements DynamicStaticMethodReturnTypeExtension
 {
@@ -33,26 +33,26 @@ final class AllReturnType implements DynamicStaticMethodReturnTypeExtension
 
     public function getTypeFromStaticMethodCall(MethodReflection $methodReflection, StaticCall $methodCall, Scope $scope): ?Type
     {
-        $args = $methodCall->getArgs();
-        $into = $args[0] ?? null;
-        if ($into === null) {
-            return null;
-        }
         $inputs = [];
+        $values = ConstantArrayTypeBuilder::createEmpty();
         $errors = [];
-        foreach (array_slice($args, 1) as $arg) {
+        foreach ($methodCall->getArgs() as $arg) {
             $types = Pipelines::types($scope->getType($arg->value));
-            if ($types === null) {
+            if ($types === null || $arg->unpack) {
                 return null;
             }
             $inputs[] = $types[0];
+            $values->setOffsetValueType(null, $types[1]);
             $errors[] = $types[2];
         }
+        if ($inputs === []) {
+            return null;
+        }
 
-        return new GenericObjectType(Pipeline::class, [
-            $inputs === [] ? new NeverType() : TypeCombinator::intersect(...$inputs),
-            $scope->getType($into->value)->getClassStringObjectType(),
-            $errors === [] ? new NeverType() : TypeCombinator::union(...$errors),
+        return new GenericObjectType(AllParts::class, [
+            TypeCombinator::intersect(...$inputs),
+            $values->getArray(),
+            TypeCombinator::union(...$errors),
         ]);
     }
 }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Pipeline;
 
-use Pipeline\Internal\AllStage;
 use Pipeline\Internal\ChooseStage;
 use Pipeline\Internal\EachStage;
 
@@ -54,27 +53,19 @@ final class Construct
     }
 
     /**
-     * Several pipelines on the same input, each named after a constructor parameter of `$into`:
-     * their values make the object, or the error of the first part that ends with one is given.
-     * Typed by the PHPStan extension; the parts are checked against the constructor.
+     * Several pipelines on the same input, run in order: their values are combined by the
+     * function given to `into()`, one parameter per part (applicative, as `liftA2` or `mapN`). The
+     * first part that ends with an error gives that error. Typed by the PHPStan extension.
      *
-     * @template T of object
-     * @param class-string<T> $into
-     * @param Pipeline<mixed, mixed, DomainError> ...$parts named after the constructor's parameters
-     * @return Pipeline<mixed, T, DomainError>
+     * @param Pipeline<mixed, mixed, DomainError> ...$parts
+     * @return AllParts<mixed, list<mixed>, DomainError>
      */
-    public static function all(string $into, Pipeline ...$parts): Pipeline
+    public static function all(Pipeline ...$parts): AllParts
     {
-        $named = [];
-        foreach ($parts as $name => $part) {
-            if (!is_string($name)) {
-                throw new \InvalidArgumentException('all: name every part after a constructor parameter of ' . $into);
-            }
-            $named[$name] = $part;
+        if ($parts === [] || !array_is_list($parts)) {
+            throw new \InvalidArgumentException('all: give the parts in order, at least one');
         }
-        $stage = new AllStage($into, $named);
 
-        /** @var Pipeline<mixed, T, DomainError> */
-        return Pipeline::ofStage('all into ' . substr($into, (int) strrpos("\\$into", '\\')), $stage->describe()->input, $stage);
+        return new AllParts($parts);
     }
 }
