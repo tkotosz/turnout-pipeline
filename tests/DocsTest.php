@@ -6,6 +6,7 @@ namespace Pipeline\Tests;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Pipeline\Tests\Docs\Snippets;
 
 /**
  * The documentation, kept true: every ```php block of README.md and docs/*.md is a complete file
@@ -15,20 +16,36 @@ use PHPUnit\Framework\TestCase;
  */
 final class DocsTest extends TestCase
 {
-    private const string FOLDER = 'var/docs';
-
     /** @var array<string, list<string>>|null PHPStan's messages by file, analysed once */
     private static ?array $reported = null;
 
     /** @return iterable<string, array{string, string, ?string}> each block: its file, its code, the output it shows */
     public static function blocks(): iterable
     {
+        foreach (Snippets::all() as $snippet) {
+            yield $snippet['name'] => [$snippet['name'], $snippet['code'], $snippet['output']];
+        }
+    }
+
+    public function testEveryPictureIsOfTheCodeItSitsUnder(): void
+    {
         $root = dirname(__DIR__);
-        foreach ([$root . '/README.md', ...glob($root . '/docs/*.md') ?: []] as $page) {
-            preg_match_all('/```php\n(.*?)```(?:\s*```text\n(.*?)```)?/s', (string) file_get_contents($page), $found, PREG_SET_ORDER);
-            foreach ($found as $index => $block) {
-                $name = basename($page, '.md') . '-' . ($index + 1);
-                yield $name => [$name, $block[1], isset($block[2]) && $block[2] !== '' ? $block[2] : null];
+        $drawn = [];
+        foreach (Snippets::all() as $snippet) {
+            if ($snippet['shot'] === null) {
+                continue;
+            }
+            $image = $snippet['shot']['image'];
+            $drawn[] = "images/$image.png";
+            self::assertStringContainsString("](images/$image.png)", (string) file_get_contents($snippet['page']), "{$snippet['name']} is drawn on its page");
+            self::assertFileExists("$root/docs/images/$image.png", "{$snippet['name']}'s picture is made: npm run e2e -- --docs in the viewer");
+        }
+        // every picture of a page is of a snippet, or of the example application (named example-…)
+        foreach (glob($root . '/docs/*.md') ?: [] as $page) {
+            preg_match_all('#\]\((images/[^)]+\.png)\)#', (string) file_get_contents($page), $images);
+            foreach ($images[1] as $image) {
+                self::assertTrue(in_array($image, $drawn, true) || str_starts_with($image, 'images/example-'), basename($page) . " shows $image: of a snippet (`// Viewer:`) or of the example application (example-…)");
+                self::assertFileExists("$root/docs/$image");
             }
         }
     }
@@ -61,29 +78,12 @@ final class DocsTest extends TestCase
     /** The block as a file: in a namespace of its own, so blocks analysed together do not clash. */
     private static function file(string $name): string
     {
-        $root = dirname(__DIR__);
-        $file = "$root/" . self::FOLDER . "/$name.php";
+        $file = dirname(__DIR__) . '/' . Snippets::FOLDER . "/$name.php";
         if (!is_file($file)) {
-            self::write();
+            Snippets::write();
         }
 
         return $file;
-    }
-
-    private static function write(): void
-    {
-        $root = dirname(__DIR__);
-        if (!is_dir("$root/" . self::FOLDER)) {
-            mkdir("$root/" . self::FOLDER, 0o777, true);
-        }
-        array_map(unlink(...), glob("$root/" . self::FOLDER . '/*.php') ?: []);
-        foreach (self::blocks() as [$name, $code]) {
-            $namespace = 'Docs\\' . str_replace(['-', '.'], '_', ucfirst($name));
-            $code = str_contains($code, "\nnamespace ")
-                ? $code
-                : (string) preg_replace('/^(<\?php\n(?:\s*declare\(strict_types=1\);\n)?)/', "$1\nnamespace $namespace;\n", $code, 1);
-            file_put_contents("$root/" . self::FOLDER . "/$name.php", $code);
-        }
     }
 
     /** @return array<string, list<string>> */
@@ -93,11 +93,11 @@ final class DocsTest extends TestCase
             return self::$reported;
         }
         $root = dirname(__DIR__);
-        self::write();
+        Snippets::write();
         $command = sprintf(
             'cd %1$s && vendor/bin/phpstan clear-result-cache -c tests/docs.neon >/dev/null 2>&1; vendor/bin/phpstan analyse --no-progress --error-format=json -c tests/docs.neon %2$s 2>/dev/null',
             escapeshellarg($root),
-            escapeshellarg(self::FOLDER),
+            escapeshellarg(Snippets::FOLDER),
         );
         $output = json_decode((string) shell_exec($command), true);
         self::assertIsArray($output, 'PHPStan ran');

@@ -37,7 +37,10 @@ format the viewer reads, for other tools.
 
 ## Reading a board
 
-![Create a user](images/create-user.png)
+The pictures on this page are of the example application (`examples/Users`, served with
+`php bin/pipeline view --pipelines examples/pipelines.php`): its Create a user route.
+
+![The example application's Create a user](images/example-create-user.png)
 
 - **Two rails** run through every chip: the **value rail** on top (solid, colored by type) and
   the **error rail** below (dashed, red).
@@ -63,13 +66,13 @@ construct. The breadcrumb at the top leads back; Esc goes back one level. Inside
   what a choice does not accept goes on a middle rail to the next; the last one not accepting it
   gives `NoneAccepted`.
 
-  ![choose](images/choose.png)
+  ![Inside the example's choose: its five routes](images/example-choose.png)
 
 - **all, validateAll**: the parts in a column, the input split to each, every part's two rails
   going straight into the combining chip. Inside it the values meet at the hub; the errors leave
   together: "the first error" (all) or "collected → Invalid" (validateAll).
 
-  ![validate all](images/validate-all.png)
+  ![Inside the example's sign-up validation: five checks](images/example-validate-all.png)
 
 - **each, validateEach**: the pipeline run for every item.
 - **A handler that is a pipeline**: the error it takes comes in as its value.

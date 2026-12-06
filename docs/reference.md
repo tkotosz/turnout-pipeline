@@ -16,7 +16,7 @@ them.
 | `->named(string $name)` | the same pipeline under another name | |
 | `$pipeline($input)` | runs it: the value it ends with, or the domain error (`TOut\|TErr`) | [Concepts](concepts.md#running-it) |
 | `->run(mixed $input, ?Observer $observer = null)` | runs it, telling the observer about every step | [Observing runs](observing.md) |
-| `->describe()` | what it is: a `PipelineDescription` | [Observing runs](observing.md#describe) |
+| `->describe()` | what it is: a `PipelineDescription` | [Describing pipelines](describing.md) |
 
 ## Construct
 
@@ -52,7 +52,7 @@ them.
 
 | Class | Fields |
 | --- | --- |
-| `Description\PipelineDescription` | `$name`, `$input`, `$steps` (a list of `StepDescription`) |
+| `Description\PipelineDescription` | `$name`, `$input`, `$steps` (a list of `StepDescription`) ([Describing pipelines](describing.md)) |
 | `Description\StepDescription` | `$kind`, `$label`, `$input`, `$output`, `$holds` (the pipelines it holds), `$noThrow`, `$name` (the name given, or null) |
 
 ## Runs

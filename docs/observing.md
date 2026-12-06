@@ -1,7 +1,5 @@
 # Observing runs
 
-## Observer
-
 `$pipeline->run($input, $observer)` runs a pipeline like `$pipeline($input)`, and tells an
 `Observer` about every step, tee, construct and handler it goes through, nested ones too:
 
@@ -73,21 +71,5 @@ gave handler: 'broken'
 ```
 
 `Pipeline\Trace\Recorder` is an observer recording a run for the viewer to replay: see
-[Runs](runs.md).
-
-## describe()
-
-`$pipeline->describe()` gives what a pipeline is, as plain objects: a `PipelineDescription` with
-its `name`, `input` (a class) and `steps`, each a `StepDescription`:
-
-- `kind`: `step`, `tee`, `handler`, `pipeline`, `choose`, `all`, `each`, `validateAll`,
-  `validateEach`;
-- `label`: its class, its function, or `closure at File.php:12`;
-- `input` and `output`: its parameter and return types, as written (in PHPDoc when there, such
-  as `list<User>`);
-- `holds`: the pipelines it holds (a nested pipeline, the choices, the parts, the item pipeline);
-- `noThrow`: whether it is marked `#[NoThrow]`;
-- `name`: the name it was given (`pipe($fn, 'Price the order')`), or null.
-
-The viewer's JSON (`Pipeline\Picture\Export::of($pipeline->describe())`) and the Mermaid picture
-(`Pipeline\Picture\Mermaid::of(...)`) are made from it.
+[Runs](runs.md). What the `StepDescription` an observer gets holds: see
+[Describing pipelines](describing.md).

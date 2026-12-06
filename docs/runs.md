@@ -73,8 +73,6 @@ Start the viewer with the folder of traces:
 vendor/bin/pipeline view --traces var/traces
 ```
 
-![A run replayed](images/run.png)
-
 - **The runs** of the pipeline on the board are listed in the panel, newest first: time, label,
   outcome, duration. Click one to replay it.
 - **On the board**, the chips that ran are lit and the others dimmed; each lit chip has a badge
@@ -86,5 +84,9 @@ vendor/bin/pipeline view --traces var/traces
 - **Click a chip** to see what it took and gave in this run, in the panel.
 - **Close the run** with its button, or Esc.
 
-Try it on the example: `php examples/record.php` records a few requests into `var/traces`, then
-`php bin/pipeline view --pipelines examples/pipelines.php --traces var/traces`.
+Try it on the example application: `php examples/record.php` records a few requests into
+`var/traces`, then `php bin/pipeline view --pipelines examples/pipelines.php --traces var/traces`.
+The example's run for a page that does not exist, replayed: `choose` gave `NoneAccepted`, its
+handler answered, the last handler did not run.
+
+![The example application's run for GET /nowhere, replayed](images/example-run.png)

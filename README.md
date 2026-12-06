@@ -70,7 +70,8 @@ echo checkout()(new Order(3))->cents, ' ', checkout()(new Order(0))->cents, "\n"
 - [PHPStan](docs/phpstan.md): what the extension types and checks, its setting, its limits.
 - [The viewer](docs/viewer.md): `pipeline view`, `pipeline export`, and how to read a board.
 - [Runs](docs/runs.md): record runs, and replay them in the viewer.
-- [Observing runs](docs/observing.md): `Observer`, `run()`, `describe()`.
+- [Observing runs](docs/observing.md): `Observer` and `run()`.
+- [Describing pipelines](docs/describing.md): `describe()`, the export, the Mermaid picture.
 - [Reference](docs/reference.md): every public class and method.
 - [Where it comes from](docs/fsharp.md): railway-oriented programming, and the names it uses.
 
