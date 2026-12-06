@@ -52,12 +52,13 @@ final readonly class Pipeline
      *
      * @template TStep
      * @param callable(TOut): TStep $step a callable, or another pipeline
+     * @param string|null $name what people read for it (in the viewer), instead of its class or its types
      * @return Pipeline<TIn, (TStep is DomainError ? never : TStep), TErr|(TStep is DomainError ? TStep : never)|BrokenPipe>
      */
-    public function pipe(callable $step): self
+    public function pipe(callable $step, ?string $name = null): self
     {
         /** @var callable(mixed): mixed $step */
-        $stage = new StepStage($step);
+        $stage = new StepStage($step, $name);
 
         /** @var Pipeline<TIn, (TStep is DomainError ? never : TStep), TErr|(TStep is DomainError ? TStep : never)|BrokenPipe> */
         return new self($this->name, $this->input, [...$this->stages, $stage]);
@@ -70,12 +71,13 @@ final readonly class Pipeline
      *
      * @template TResult
      * @param callable(TOut): TResult $action
+     * @param string|null $name what people read for it (in the viewer), instead of its class or its types
      * @return Pipeline<TIn, TOut, TErr|(TResult is DomainError ? TResult : never)|BrokenPipe>
      */
-    public function tee(callable $action): self
+    public function tee(callable $action, ?string $name = null): self
     {
         /** @var callable(mixed): mixed $action */
-        $stage = new TeeStage($action);
+        $stage = new TeeStage($action, $name);
 
         /** @var Pipeline<TIn, TOut, TErr|(TResult is DomainError ? TResult : never)|BrokenPipe> */
         return new self($this->name, $this->input, [...$this->stages, $stage]);
@@ -88,12 +90,13 @@ final readonly class Pipeline
      * returns joins the value or the error track.
      *
      * @param callable $handler its first parameter names the errors it takes
+     * @param string|null $name what people read for it (in the viewer), instead of its class or its types
      * @return Pipeline<TIn, mixed, DomainError>
      */
-    public function pipeError(callable $handler): self
+    public function pipeError(callable $handler, ?string $name = null): self
     {
         /** @var callable(DomainError): mixed $handler */
-        return new self($this->name, $this->input, [...$this->stages, new HandlerStage($handler)]);
+        return new self($this->name, $this->input, [...$this->stages, new HandlerStage($handler, $name)]);
     }
 
     /**

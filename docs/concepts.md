@@ -20,6 +20,42 @@ pipeline. Its **return type** says what it gives: the next value, and the domain
 end with (`User|UserAlreadyExists`). PHPStan reads that type to know the pipeline's value and
 errors after the step. Write the return type: a step without one is typed `mixed`.
 
+### Naming a step
+
+A step is shown (in the [viewer](viewer.md), in a description) by its class, or, for a closure,
+by its types (`Order → Order|EmptyOrder`). Give it a name people read as the second argument of
+`pipe()`, `tee()`, `pipeError()` or `into()`; where it is written stays in its description.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use Pipeline\Pipeline;
+
+require 'vendor/autoload.php';
+
+final readonly class Order
+{
+    public function __construct(public int $quantity)
+    {
+    }
+}
+
+$checkout = Pipeline::for(Order::class)
+    ->pipe(static fn (Order $o): int => $o->quantity * 250, 'Price the order')
+    ->pipe(static fn (int $cents): string => sprintf('%.2f', $cents / 100));
+
+foreach ($checkout->describe()->steps as $step) {
+    echo $step->name ?? 'no name', ' (', preg_replace('/ at .*$/', ' at …', $step->label), ")\n";
+}
+```
+
+```text
+Price the order (closure at …)
+no name (closure at …)
+```
+
 ## A domain error
 
 An object implementing `Pipeline\DomainError`: something that can go wrong and is part of the

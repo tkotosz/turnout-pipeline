@@ -22,7 +22,7 @@ final readonly class AllStage implements Stage
      * @param non-empty-list<Pipeline<mixed, mixed, DomainError>> $parts
      * @param callable $combine
      */
-    public function __construct(private array $parts, private mixed $combine)
+    public function __construct(private array $parts, private mixed $combine, ?string $name = null)
     {
         $this->description = new StepDescription(
             'all',
@@ -31,6 +31,7 @@ final readonly class AllStage implements Stage
             Callables::output($combine),
             array_map(static fn (Pipeline $part) => $part->describe(), $parts),
             Callables::noThrow($combine),
+            $name,
         );
     }
 

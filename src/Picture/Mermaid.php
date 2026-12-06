@@ -83,7 +83,7 @@ final class Mermaid
             if ($step->kind === 'handler') {
                 // a pipeline as a handler gives what its pipeline gives
                 $output = isset($step->holds[0]) ? implode('|', Export::of($step->holds[0])['value']) : Types::types($step->output);
-                $handler = $this->node('{{' . self::text(self::named($step->label, Types::types($step->input) . ' → ' . $output)) . '}}');
+                $handler = $this->node('{{' . self::text(self::named($step->name ?? $step->label, Types::types($step->input) . ' → ' . $output)) . '}}');
                 $this->arrows[] = "    style $handler stroke:#c0392b";
                 $taken = Types::classes($step->input);
                 $still = [];
@@ -126,7 +126,7 @@ final class Mermaid
             case 'step':
             case 'tee':
                 $shape = $step->kind === 'tee' ? ['[/', '/]'] : ['[', ']'];
-                $node = $this->node($shape[0] . self::text(($step->kind === 'tee' ? 'tee ' : '') . self::named($step->label, Types::types($step->input) . ' → ' . Types::types($step->output))) . $shape[1]);
+                $node = $this->node($shape[0] . self::text(($step->kind === 'tee' ? 'tee ' : '') . self::named($step->name ?? $step->label, Types::types($step->input) . ' → ' . Types::types($step->output))) . $shape[1]);
                 $this->edges($from, $node);
 
                 return ['values' => [$node], 'errors' => self::from($node, Types::errorsOf($step->output))];
@@ -178,7 +178,11 @@ final class Mermaid
                         $values = [...$values, ...$drawn['values']];
                         $errors = [...$errors, ...$drawn['errors']];
                     }
-                    $combine = $this->node('[' . self::text(Types::isClosure($step->label) ? 'into ' . Types::types($step->output) : 'into ' . Types::short($step->label) . "\n→ " . Types::types($step->output)) . ']');
+                    $combine = $this->node('[' . self::text(match (true) {
+                        $step->name !== null => $step->name . "\n→ " . Types::types($step->output),
+                        Types::isClosure($step->label) => 'into ' . Types::types($step->output),
+                        default => 'into ' . Types::short($step->label) . "\n→ " . Types::types($step->output),
+                    }) . ']');
                     $this->edges($values, $combine);
                     $errors = $step->kind === 'all' ? $errors : self::collected($errors, $this->current);
 

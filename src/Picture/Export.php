@@ -125,7 +125,8 @@ final class Export
         $stage = [
             'id' => 's' . $this->next++,
             'kind' => $step->kind,
-            'title' => Types::title($step->label, $step->input, $step->output),
+            // the name it was given, or its class, or (a closure) its types
+            'title' => $step->name ?? Types::title($step->label, $step->input, $step->output),
             'detail' => $step->label,
             'input' => Types::types($step->input),
             'value' => array_map(Types::short(...), Types::valuesOf($step->output)),
@@ -145,7 +146,7 @@ final class Export
                 }
                 // a pipeline as a handler: it gives what its pipeline gives
                 $inside[] = $stage['pipeline'] = $this->pipeline($nested);
-                $stage['title'] = $nested->name;
+                $stage['title'] = $step->name ?? $nested->name;
                 $stage['value'] = $stage['pipeline']['value'];
                 $stage['classes'] = self::left($nested);
                 break;
@@ -157,7 +158,7 @@ final class Export
                     return $this->stage($only);
                 }
                 $inside[] = $stage['pipeline'] = $this->pipeline($nested);
-                $stage['title'] = $nested->name;
+                $stage['title'] = $step->name ?? $nested->name;
                 $stage['value'] = $stage['pipeline']['value'];
                 $stage['classes'] = self::left($nested);
                 break;
@@ -183,7 +184,7 @@ final class Export
                 $stage['title'] = $step->kind === 'all' ? 'all' : 'validate all';
                 $inside = $stage['parts'] = array_map($this->pipeline(...), array_values($step->holds));
                 $stage['combine'] = [
-                    'title' => Types::isClosure($step->label) ? 'into ' . Types::types($step->output) : Types::short($step->label),
+                    'title' => $step->name ?? (Types::isClosure($step->label) ? 'into ' . Types::types($step->output) : Types::short($step->label)),
                     'detail' => $step->label,
                     'value' => array_map(Types::short(...), Types::valuesOf($step->output)),
                     'errors' => array_map(Types::short(...), Types::errorsOf($step->output)),

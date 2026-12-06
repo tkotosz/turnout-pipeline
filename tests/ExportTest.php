@@ -35,6 +35,11 @@ final class ExportTest extends TestCase
         self::assertSame(['Response'], self::at($users, 'value'));
         self::assertSame([], self::at($users, 'errors'), 'every error is handled');
         self::assertSame(self::at($users, 'stages', 2, 'id'), self::at($users, 'throws'), 'the last handler takes BrokenPipe');
+        // closures given a name show it; one without shows its types
+        self::assertSame(['No such page', 'Something broke'], [self::at($users, 'stages', 1, 'title'), self::at($users, 'stages', 2, 'title')]);
+        $detail = self::at($users, 'stages', 2, 'detail');
+        self::assertIsString($detail);
+        self::assertStringStartsWith('closure at', $detail);
     }
 
     public function testConstructsHoldWhatTheyRun(): void
@@ -51,7 +56,7 @@ final class ExportTest extends TestCase
         self::assertSame('validateAll', self::at($validate, 'kind'));
         self::assertSame(['name', 'email', 'password', 'confirm', 'terms'], array_map(static fn (mixed $p): mixed => self::at($p, 'name'), self::list($validate, 'parts')));
         self::assertSame(['Invalid'], self::at($validate, 'errors'), "the fields' errors come together");
-        self::assertSame(['into User', ['User']], [self::at($validate, 'combine', 'title'), self::at($validate, 'combine', 'value')]);
+        self::assertSame(['Make the user', ['User']], [self::at($validate, 'combine', 'title'), self::at($validate, 'combine', 'value')], 'a combining function given a name');
 
         $list = self::at($choose, 'choices', 2);
         $nested = self::at($list, 'stages', 1);

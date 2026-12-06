@@ -19,18 +19,18 @@ final class PictureTest extends TestCase
 
         // the value track
         self::assertContains('▶ Request --> Route', $arrows);
-        self::assertContains('CheckName --> into User', $arrows);
-        self::assertContains('into User --> SaveUser', $arrows);
+        self::assertContains('CheckName --> Make the user', $arrows);
+        self::assertContains('Make the user --> SaveUser', $arrows);
         self::assertContains('SaveUser --> Created', $arrows);
         self::assertContains('Created --> ✔ Users', $arrows);
         // the error track, each error to the handler that takes it
         self::assertContains('SaveUser -[UserAlreadyExists]-> Answer a conflict', $arrows);
         self::assertContains('validate all -[Invalid]-> ReportInvalid', $arrows);
         self::assertContains('FindUser -[UserNotFound]-> UserNotFound → Response', $arrows);
-        self::assertContains('⚡ any step throws -[BrokenPipe]-> BrokenPipe → Response', $arrows);
+        self::assertContains('⚡ any step throws -[BrokenPipe]-> Something broke', $arrows);
         // choose: a route that does not take the request passes it on; the last one gives NoneAccepted
         self::assertContains('Route -[not accepted]-> Route', $arrows);
-        self::assertContains('Route -[NoneAccepted]-> NoneAccepted → Response', $arrows);
+        self::assertContains('Route -[NoneAccepted]-> No such page', $arrows);
         self::assertNotContains('✖ errors out', array_map(static fn (string $a): string => explode(' ', $a)[array_key_last(explode(' ', $a))], $arrows), 'every error is handled');
     }
 
