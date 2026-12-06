@@ -24,19 +24,16 @@ use Pipeline\NotAccepted;
  * - A nested pipeline (`pipeline`, `each`, `validateEach`) holds it as `pipeline`; `choose` holds
  *   its `choices`; `all` and `validateAll` hold their `parts` and the `combine` stage (its title,
  *   detail, value and own errors).
- * - Exceptions: a stage `breaks` when an exception in it becomes a BrokenPipe (a step, tee or
- *   combining function not marked NoThrow; a nested pipeline or construct one of whose stages
- *   does), and `escapes` when an exception can leave the run from it (an error handler not
- *   marked NoThrow, or one nested in it). A step marked NoThrow does neither: its claim is
- *   checked by the library's PHPStan rule.
+ * - Exceptions: a stage `breaks` when an exception in it becomes a BrokenPipe: a step, tee,
+ *   combining function or error handler not marked NoThrow, or a nested pipeline or construct a
+ *   BrokenPipe can leave.
  * - The pipeline itself: its `name`, `input`, the `value` it gives (what its last stage gives,
  *   and what handlers after it recover), the `errors` that leave it (handled by none of its
- *   handlers), `throws`: the handler taking BrokenPipe, if any, `broken`: whether a BrokenPipe
- *   can leave it, and `escapes`: the handlers an exception can leave the run from (also nested
- *   ones).
+ *   handlers), `throws`: the handler taking BrokenPipe, if any, and `broken`: whether a
+ *   BrokenPipe can leave it.
  *
  * @phpstan-type Stage array<string, mixed>
- * @phpstan-type Exported array{name: string, input: string, value: list<string>, errors: list<string>, throws: ?string, broken: bool, escapes: list<string>, stages: list<Stage>}
+ * @phpstan-type Exported array{name: string, input: string, value: list<string>, errors: list<string>, throws: ?string, broken: bool, stages: list<Stage>}
  */
 final class Export
 {
@@ -61,10 +58,9 @@ final class Export
         $open = [];
         $throws = null;
         $broken = false;
-        $escapes = [];
         $value = [Types::short($pipeline->input)];
         foreach ($pipeline->steps as $step) {
-            [$stage, $exceptions] = $this->stage($step);
+            $stage = $this->stage($step);
             if ($step->kind === 'tee') {
                 // a tee passes on the value it was given
                 $stage['value'] = $value;
@@ -91,7 +87,6 @@ final class Export
                 }
             }
             $broken = $broken || $stage['breaks'];
-            $escapes = [...$escapes, ...$exceptions];
             $stages[] = $stage;
             foreach ($stage['classes'] as $error) {
                 $open[] = [$index, $error];
@@ -110,7 +105,6 @@ final class Export
             'errors' => array_values(array_unique(array_map(Types::short(...), $left))),
             'throws' => $throws,
             'broken' => $broken,
-            'escapes' => array_values(array_unique($escapes)),
             'stages' => array_map(static function (array $stage): array {
                 unset($stage['classes']);
                 // an object in JSON, also when no error leaves the stage
@@ -122,10 +116,9 @@ final class Export
     }
 
     /**
-     * One stage, with `classes`: the full classes of the errors it gives (for routing; not
-     * exported), and the handlers an exception can leave the run from, in it.
+     * One stage, with `classes`: the full classes of the errors it gives (for routing; not exported).
      *
-     * @return array{array<string, mixed>&array{id: string, classes: list<string>, routes: array<string, string>, value: list<string>, breaks: bool}, list<string>}
+     * @return array<string, mixed>&array{id: string, classes: list<string>, routes: array<string, string>, value: list<string>, breaks: bool}
      */
     private function stage(StepDescription $step): array
     {
@@ -139,9 +132,8 @@ final class Export
             'errors' => [],
             'routes' => [],
             'classes' => Types::errorsOf($step->output),
-            // a step or tee: its exception becomes a BrokenPipe, unless it is marked NoThrow
+            // a step, tee or handler: its exception becomes a BrokenPipe, unless it is marked NoThrow
             'breaks' => !$step->noThrow,
-            'escapes' => false,
         ];
         /** @var list<Exported> $inside the pipelines it holds, exported */
         $inside = [];
@@ -149,11 +141,7 @@ final class Export
             case 'handler':
                 $nested = $step->holds[0] ?? null;
                 if ($nested === null) {
-                    // a plain handler: its exception is not caught, it leaves the run
-                    $stage['breaks'] = false;
-                    $stage['escapes'] = !$step->noThrow;
-
-                    return [$stage, $stage['escapes'] ? [$stage['title']] : []];
+                    break;
                 }
                 // a pipeline as a handler: it gives what its pipeline gives
                 $inside[] = $stage['pipeline'] = $this->pipeline($nested);
@@ -210,18 +198,15 @@ final class Export
                 break;
         }
         if ($inside !== []) {
-            // what it holds decides: a BrokenPipe leaving one of them, a handler in one of them
+            // what it holds decides: a BrokenPipe leaving one of them (or the combining function's)
             $stage['breaks'] = ($step->kind === 'all' || $step->kind === 'validateAll') && !$step->noThrow;
-            $escapes = [];
             foreach ($inside as $held) {
                 $stage['breaks'] = $stage['breaks'] || $held['broken'];
-                $escapes = [...$escapes, ...$held['escapes']];
             }
-            $stage['escapes'] = $escapes !== [];
         }
         $stage['errors'] = array_map(Types::short(...), $stage['classes']);
 
-        return [$stage, $escapes ?? []];
+        return $stage;
     }
 
     /**

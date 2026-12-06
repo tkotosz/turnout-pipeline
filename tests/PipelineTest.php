@@ -129,20 +129,35 @@ final class PipelineTest extends TestCase
 
     /** @param \Closure(Pipeline<Text, mixed, \Pipeline\DomainError>): Pipeline<Text, mixed, \Pipeline\DomainError> $nest */
     #[\PHPUnit\Framework\Attributes\DataProvider('nestings')]
-    public function testAnExceptionInAHandlerLeavesTheRunHoweverDeepItIs(\Closure $nest): void
+    public function testAnExceptionInAHandlerBecomesABrokenPipeHoweverDeepItIs(\Closure $nest): void
     {
         $exception = new \LogicException('handling failed');
         $failing = Pipeline::for(Text::class)
             ->pipe(static fn (Text $t): TooShort => new TooShort())
             ->pipeError(static fn (TooShort $e): string => throw $exception);
-        // a BrokenPipe handler around it does not get it: it is not a step's exception
+        $pipeline = $nest($failing)->pipeError(static fn (BrokenPipe $e): string => $e->exception === $exception ? 'the BrokenPipe handler got it' : 'another BrokenPipe');
+
+        self::assertSame('the BrokenPipe handler got it', $pipeline(new Text('x')));
+    }
+
+    /** @param \Closure(Pipeline<Text, mixed, \Pipeline\DomainError>): Pipeline<Text, mixed, \Pipeline\DomainError> $nest */
+    #[\PHPUnit\Framework\Attributes\DataProvider('nestings')]
+    public function testAHandlerMarkedNoThrowThatThrowsStopsTheRunHoweverDeepItIs(\Closure $nest): void
+    {
+        $exception = new \LogicException('the claim was wrong');
+        $failing = Pipeline::for(Text::class)
+            ->pipe(static fn (Text $t): TooShort => new TooShort())
+            // a wrong claim, on purpose: the library's PHPStan rule reports it, the runtime must not hide it
+            // @phpstan-ignore pipeline.noThrow.arrowFunction
+            ->pipeError(#[NoThrow] static fn (TooShort $e): string => throw $exception);
+        // a BrokenPipe handler around it does not get it: the exception leaves the run as it was
         $pipeline = $nest($failing)->pipeError(static fn (BrokenPipe $e): string => 'turned into a BrokenPipe');
 
         try {
             $pipeline(new Text('x'));
             self::fail('the exception was not thrown');
         } catch (\LogicException $thrown) {
-            self::assertSame($exception, $thrown, 'the exception the handler threw, as it was');
+            self::assertSame($exception, $thrown);
         }
     }
 
@@ -347,7 +362,7 @@ final class PipelineTest extends TestCase
         self::assertSame(['start pipeline', 'start step', 'gave step', 'gave pipeline', 'start step', 'failed step', 'start handler', 'gave handler'], $observer->seen);
     }
 
-    public function testTheObserverSeesAHandlersExceptionAtTheHandlerAndOnTheWayOut(): void
+    public function testTheObserverSeesAWrongNoThrowClaimAtTheCallableAndOnTheWayOut(): void
     {
         $observer = new class implements Observer {
             /** @var list<string> */
@@ -366,9 +381,11 @@ final class PipelineTest extends TestCase
                 $this->seen[] = "failed $step->kind: {$exception->getMessage()}";
             }
         };
+        $exception = new \LogicException('handling failed');
         $pipeline = Pipeline::for(Text::class)->pipe(Pipeline::for(Text::class)
             ->pipe(static fn (Text $t): TooShort => new TooShort())
-            ->pipeError(static fn (TooShort $e): string => throw new \LogicException('handling failed')));
+            // @phpstan-ignore pipeline.noThrow.arrowFunction (a wrong claim, on purpose)
+            ->pipeError(#[NoThrow] static fn (TooShort $e): string => throw $exception));
 
         try {
             $pipeline->run(new Text('x'), $observer);

@@ -12,6 +12,7 @@ use PHPStan\Type\Generic\GenericObjectType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use Pipeline\BrokenPipe;
 use Pipeline\DomainError;
 use Pipeline\Pipeline;
 
@@ -49,10 +50,14 @@ final class PipeErrorReturnType implements DynamicMethodReturnTypeExtension
         $domainError = new ObjectType(DomainError::class);
         $returned = $acceptor->getReturnType();
 
+        // the handler's exception becomes a BrokenPipe, unless it is marked NoThrow (or a pipeline,
+        // whose own errors already say)
+        $own = Marked::throwsNothingOfItsOwn($handler->value, $scope) ? [] : [new ObjectType(BrokenPipe::class)];
+
         return new GenericObjectType(Pipeline::class, [
             $in,
             TypeCombinator::union($out, TypeCombinator::remove($returned, $domainError)),
-            TypeCombinator::union(TypeCombinator::remove($errors, $handled), TypeCombinator::intersect($returned, $domainError)),
+            TypeCombinator::union(TypeCombinator::remove($errors, $handled), TypeCombinator::intersect($returned, $domainError), ...$own),
         ]);
     }
 }

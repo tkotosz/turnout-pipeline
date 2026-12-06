@@ -6,6 +6,7 @@ namespace Pipeline\Tests\Fixtures\Types;
 
 use Pipeline\Construct;
 use Pipeline\DomainError;
+use Pipeline\NoThrow;
 use Pipeline\NotAccepted;
 use Pipeline\Pipeline;
 
@@ -38,7 +39,11 @@ $handled = $saved
     ->pipeError(static fn (InvalidRequest|Down $e): Response|Taken => $e instanceof Down ? new Taken() : new Response());
 assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\Request, Pipeline\Tests\Fixtures\Types\Response, Pipeline\BrokenPipe|Pipeline\Tests\Fixtures\Types\Taken>', $handled);
 
-$all = $handled->pipeError(static fn (Taken|\Pipeline\BrokenPipe $e): Response => new Response());
+// the last handler not marked NoThrow: its own exception may give a new BrokenPipe
+assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\Request, Pipeline\Tests\Fixtures\Types\Response, Pipeline\BrokenPipe>', $handled->pipeError(static fn (Taken|\Pipeline\BrokenPipe $e): Response => new Response()));
+$all = $handled->pipeError(#[NoThrow] static function (Taken|\Pipeline\BrokenPipe $e): Response {
+    return new Response();
+});
 // no error left: an empty union, which PHPStan prints *NEVER* (accepted wherever `never` is required)
 assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\Request, Pipeline\Tests\Fixtures\Types\Response, *NEVER*>', $all);
 assertType('Pipeline\Tests\Fixtures\Types\Response', $all(new Request()));

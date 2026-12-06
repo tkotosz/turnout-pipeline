@@ -7,6 +7,7 @@ namespace Pipeline\Tests;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Pipeline\Examples\Users\App;
+use Pipeline\Examples\Users\Log;
 use Pipeline\Examples\Users\Request;
 use Pipeline\Examples\Users\User;
 use Pipeline\Examples\Users\Users;
@@ -35,5 +36,24 @@ final class ExampleAppTest extends TestCase
         $response = $app($request);
 
         self::assertSame([$status, $body], [$response->status, $response->body]);
+    }
+
+    public function testAConflictIsAnsweredWhenTheLogIsDown(): void
+    {
+        $app = App::pipeline(new Users(['ada' => new User('ada', 'ada@example.com')]), new Log(working: false));
+
+        $response = $app(new Request('POST', '/users', ['name' => 'ada2', 'email' => 'ada@example.com']));
+
+        self::assertSame([409, 'ada@example.com is taken'], [$response->status, $response->body]);
+    }
+
+    public function testAConflictIsLogged(): void
+    {
+        $log = new Log();
+        $app = App::pipeline(new Users(['ada' => new User('ada', 'ada@example.com')]), $log);
+
+        $app(new Request('POST', '/users', ['name' => 'ada2', 'email' => 'ada@example.com']));
+
+        self::assertSame(['sign-up with ada@example.com, already taken'], $log->lines);
     }
 }
