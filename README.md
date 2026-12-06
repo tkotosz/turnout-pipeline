@@ -70,6 +70,21 @@ holding their pipelines, and a route of a `choose` that does not take the input 
 the next. It follows the types written on steps and handlers. `php examples/picture.php` writes
 the example application's picture to `var/pictures/` (`users.html`: open it in a browser).
 
+## The viewer
+
+`vendor/bin/pipeline view` serves a read-only viewer on `http://127.0.0.1:8070`: the pipelines
+an application lists in a `pipelines.php` (`return ['Users' => App::pipeline(...), …];`; another
+file with `--pipelines`, another port with `--port`), each drawn as a board of chips and wires.
+A step is a chip with a pin for its value and one for each domain error it can give; error wires
+are dashed and end at the handler that takes them. A nested pipeline and every construct open on
+a double click (Esc goes back). The viewer is built from its own repository and shipped here in
+`dist/viewer`; applications need no Node.
+
+`vendor/bin/pipeline export` prints the same descriptions as JSON (`Picture\Export`): each
+stage's value types and domain errors listed apart, and where each error goes.
+
+Try it on the example: `php bin/pipeline view --pipelines examples/pipelines.php`.
+
 ## PHPStan
 
 `extension.neon` types what PHPDoc alone cannot: the errors an error handler removes, and
