@@ -19,18 +19,18 @@ final class PictureTest extends TestCase
 
         // the value track
         self::assertContains('▶ Request --> Route', $arrows);
-        self::assertContains('CheckName --> into App.php', $arrows);
-        self::assertContains('into App.php --> SaveUser', $arrows);
+        self::assertContains('CheckName --> into User', $arrows);
+        self::assertContains('into User --> SaveUser', $arrows);
         self::assertContains('SaveUser --> Created', $arrows);
         self::assertContains('Created --> ✔ Users', $arrows);
         // the error track, each error to the handler that takes it
-        self::assertContains('SaveUser -[UserAlreadyExists]-> App.php', $arrows);
+        self::assertContains('SaveUser -[UserAlreadyExists]-> UserAlreadyExists → Response', $arrows);
         self::assertContains('validate all -[Invalid]-> ReportInvalid', $arrows);
-        self::assertContains('FindUser -[UserNotFound]-> App.php', $arrows);
-        self::assertContains('⚡ any step throws -[BrokenPipe]-> App.php', $arrows);
+        self::assertContains('FindUser -[UserNotFound]-> UserNotFound → Response', $arrows);
+        self::assertContains('⚡ any step throws -[BrokenPipe]-> BrokenPipe → Response', $arrows);
         // choose: a route that does not take the request passes it on; the last one gives NoneAccepted
         self::assertContains('Route -[not accepted]-> Route', $arrows);
-        self::assertContains('Route -[NoneAccepted]-> App.php', $arrows);
+        self::assertContains('Route -[NoneAccepted]-> NoneAccepted → Response', $arrows);
         self::assertNotContains('✖ errors out', array_map(static fn (string $a): string => explode(' ', $a)[array_key_last(explode(' ', $a))], $arrows), 'every error is handled');
     }
 
@@ -42,8 +42,8 @@ final class PictureTest extends TestCase
 
         $arrows = self::arrows(Mermaid::of($pipeline->describe()));
 
-        self::assertContains('PictureTest.php -[Empty_]-> ✖ errors out', $arrows);
-        self::assertNotContains('PictureTest.php -[Empty_]-> PictureTest.php', $arrows, 'the handler takes Long, not Empty_');
+        self::assertContains('Word → Empty_|string -[Empty_]-> ✖ errors out', $arrows, implode(' / ', $arrows));
+        self::assertNotContains('Word → Empty_|string -[Empty_]-> Long → string', $arrows, 'the handler takes Long, not Empty_');
     }
 
     /**
