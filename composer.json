@@ -2,7 +2,7 @@
     "name": "pipeline/pipeline",
     "description": "Typed two-track pipelines for PHP: values on one track, domain errors on the other, checked by PHPStan",
     "type": "library",
-    "license": "proprietary",
+    "license": "MIT",
     "require": {
         "php": ">=8.4"
     },
