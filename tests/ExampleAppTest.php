@@ -15,13 +15,16 @@ use Pipeline\Examples\Users\Users;
 /** The example application: every request answered, every error turned into a response. */
 final class ExampleAppTest extends TestCase
 {
+    /** what a valid sign-up sends besides the name and email */
+    private const array PASSWORD = ['password' => 'correct horse', 'confirm' => 'correct horse', 'terms' => 'yes'];
+
     /** @return iterable<string, array{Request, int, string}> */
     public static function requests(): iterable
     {
-        yield 'a user created' => [new Request('POST', '/users', ['name' => 'grace', 'email' => 'grace@example.com']), 201, 'created grace'];
-        yield 'an email already taken' => [new Request('POST', '/users', ['name' => 'ada2', 'email' => 'ada@example.com']), 409, 'ada@example.com is taken'];
-        yield 'every invalid field at once' => [new Request('POST', '/users', ['name' => 'x', 'email' => 'nope']), 422, 'name: at least 2 characters; email: an email address, with an @'];
-        yield 'one invalid field' => [new Request('POST', '/users', ['name' => 'grace', 'email' => 'nope']), 422, 'email: an email address, with an @'];
+        yield 'a user created' => [new Request('POST', '/users', ['name' => 'grace', 'email' => 'grace@example.com', ...self::PASSWORD]), 201, 'created grace'];
+        yield 'an email already taken' => [new Request('POST', '/users', ['name' => 'ada2', 'email' => 'ada@example.com', ...self::PASSWORD]), 409, 'ada@example.com is taken'];
+        yield 'every invalid field at once' => [new Request('POST', '/users', ['name' => 'x', 'email' => 'nope', 'password' => 'short', 'confirm' => 'other']), 422, 'name: at least 2 characters; email: an email address, with an @; password: at least 8 characters; confirm: the same password, typed again; terms: accepted'];
+        yield 'one invalid field' => [new Request('POST', '/users', ['name' => 'grace', 'email' => 'nope', ...self::PASSWORD]), 422, 'email: an email address, with an @'];
         yield 'a user found' => [new Request('GET', '/users/ada'), 200, 'ada <ada@example.com>'];
         yield 'every user listed' => [new Request('GET', '/users'), 200, 'ada <ada@example.com>'];
         yield 'no such user' => [new Request('GET', '/users/bob'), 404, 'no user bob'];
@@ -47,7 +50,7 @@ final class ExampleAppTest extends TestCase
     {
         $app = App::pipeline(new Users(['ada' => new User('ada', 'ada@example.com')]), new Log(working: false));
 
-        $response = $app(new Request('POST', '/users', ['name' => 'ada2', 'email' => 'ada@example.com']));
+        $response = $app(new Request('POST', '/users', ['name' => 'ada2', 'email' => 'ada@example.com', ...self::PASSWORD]));
 
         self::assertSame([409, 'ada@example.com is taken'], [$response->status, $response->body]);
     }
@@ -57,7 +60,7 @@ final class ExampleAppTest extends TestCase
         $log = new Log();
         $app = App::pipeline(new Users(['ada' => new User('ada', 'ada@example.com')]), $log);
 
-        $app(new Request('POST', '/users', ['name' => 'ada2', 'email' => 'ada@example.com']));
+        $app(new Request('POST', '/users', ['name' => 'ada2', 'email' => 'ada@example.com', ...self::PASSWORD]));
 
         self::assertSame(['sign-up with ada@example.com, already taken'], $log->lines);
     }
