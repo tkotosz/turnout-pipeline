@@ -76,7 +76,8 @@ vendor/bin/pipeline view --traces var/traces
 ```
 
 - **The runs** of the pipeline on the board are listed in the panel, newest first: time, label,
-  outcome, duration. Click one to replay it.
+  outcome, duration. Click one to replay it. Runs the application records while the viewer is
+  open come in by themselves (the list is asked for every 2 seconds while the tab is shown).
 - **The path** the run took is lit along the rails, the rest faded: read it left to right to see
   where it switched to the error rail and where a handler switched it back. Each lit segment
   carries what passed there (the value when it fits, its class otherwise; all of it on hover).
@@ -91,6 +92,14 @@ vendor/bin/pipeline view --traces var/traces
   say what came in and what went out. A value kept opens to all of it: every field, nested ones
   indented (up to 4 levels, 50 items, 1000 characters a string).
 - **Close the run** with its button, or Esc.
+
+## Comparing two runs
+
+While a run is replayed, every other run in the list has a ⇄ button: compare the run replayed
+with it. Where the two went another way (one ran a chip and the other not, or one ended well and
+the other with an error or an exception), the chip is marked, with what the other run did there;
+the other run's path, where it is not this one's, is drawn dashed. Click a chip to see what it
+took and gave in both runs. Typical use: a run that failed, compared with one that went well.
 
 Try it on the example application: `php examples/record.php` records a few requests into
 `var/traces`, then `php bin/pipeline view --pipelines examples/pipelines.php --traces var/traces`.
