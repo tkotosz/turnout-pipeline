@@ -25,6 +25,11 @@ final class ExampleAppTest extends TestCase
         yield 'a user found' => [new Request('GET', '/users/ada'), 200, 'ada <ada@example.com>'];
         yield 'every user listed' => [new Request('GET', '/users'), 200, 'ada <ada@example.com>'];
         yield 'no such user' => [new Request('GET', '/users/bob'), 404, 'no user bob'];
+        yield 'users imported' => [new Request('POST', '/users/import', rows: [['name' => 'grace', 'email' => 'grace@example.com'], ['name' => 'linus', 'email' => 'linus@example.com']]), 201, 'imported 2 users'];
+        yield 'every invalid row at once' => [new Request('POST', '/users/import', rows: [['name' => 'x', 'email' => 'x@example.com'], ['name' => 'grace', 'email' => 'grace@example.com'], ['name' => 'linus', 'email' => 'nope']]), 422, 'row 1: name: at least 2 characters; row 3: email: an email address, with an @'];
+        yield 'an import stopped by an email taken' => [new Request('POST', '/users/import', rows: [['name' => 'ada2', 'email' => 'ada@example.com']]), 409, 'ada@example.com is taken'];
+        yield 'a profile' => [new Request('GET', '/profile/ada'), 200, 'ada <ada@example.com>, one of 1 users'];
+        yield 'no such profile' => [new Request('GET', '/profile/bob'), 404, 'no user bob'];
         yield 'no such page' => [new Request('GET', '/nowhere'), 404, 'no such page'];
     }
 
