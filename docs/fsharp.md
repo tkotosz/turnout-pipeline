@@ -1,0 +1,34 @@
+# Where it comes from
+
+The library is **railway-oriented programming**: a flow as two tracks, steps that can fail
+composed one after another, the error track running past the steps to where errors are handled.
+The idea is at home in F#, where it is written with a `Result` type and a few combinators. The
+library follows it where it helps, and differs where PHP makes things simpler.
+
+## The same things, by their other names
+
+| Here | In F# and functional programming |
+| --- | --- |
+| a step returning `Value\|SomeError` | a switch function returning `Result<'Value, 'Error>` |
+| `pipe()` | `bind`, Kleisli composition `>=>`; `map` for a step that cannot fail |
+| `tee()` | `tee` |
+| `pipeError()` | `mapError`, `orElse`, recovering |
+| `BrokenPipe` | `tryCatch`, here for every step |
+| `Pipeline<Request, Response, never>` | an exhaustive match on the error type |
+| `Construct::choose()` | `choose` in Suave and Giraffe (a handler giving `None` declines); `Alternative`, `<\|>` |
+| `Construct::each()` | `traverse`, stopping at the first error |
+| `Construct::all()->into()` | applicative combination: `liftA2`, `<*>`, `mapN` |
+| `Construct::validateAll()`, `validateEach()` | applicative validation: `Validation`, `Validated` |
+
+## What is different
+
+- **No `Result` type.** A step returns `User|UserNotFound`: PHP's union types already tell the
+  value from the error, so there is nothing to wrap and unwrap.
+- **Errors grow by themselves.** In F# a workflow's errors are mapped by hand into a bigger error
+  type; here the union grows as steps are added, and shrinks as handlers take errors.
+- **Exceptions are errors by default.** Every exception becomes a `BrokenPipe` on the error
+  track, except in code marked `#[NoThrow]`, whose claim PHPStan checks.
+- **Combining is written out.** `all()->into(fn (A $a, B $b) => …)` combines with a function you
+  write, one parameter per part, checked by PHPStan against the parts.
+- **Validation collects domain errors only.** `validateAll` and `validateEach` gather every
+  problem into one `Invalid`; a `BrokenPipe` is not a validation problem, and is given as it is.

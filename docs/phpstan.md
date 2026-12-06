@@ -1,0 +1,116 @@
+# PHPStan
+
+The library is typed with PHPDoc generics, and its PHPStan extension (`extension.neon`) works out
+what PHPDoc alone cannot. With `phpstan/extension-installer` it is picked up by itself; otherwise
+include it:
+
+```neon
+includes:
+    - vendor/pipeline/pipeline/extension.neon
+```
+
+## What it types
+
+| Call | Type it gives |
+| --- | --- |
+| `Pipeline::for(A::class)` | `Pipeline<A, A, never>` |
+| `->pipe($step)`, step returning `B\|E` | value `B`; errors grow by `E`, and by `BrokenPipe` unless the step is `#[NoThrow]` or a pipeline |
+| `->tee($action)` | value unchanged; errors grow by what the action returns, and by `BrokenPipe` unless it is marked |
+| `->pipeError($handler)`, taking `E`, returning `R\|F` | errors lose `E`, grow by `F` (and `BrokenPipe` unless marked); the value grows by `R` |
+| `Construct::choose(...)` | the pipelines' values; their errors, `NotAccepted` replaced by `NoneAccepted` |
+| `Construct::each($p)` | `Pipeline<list<In>, list<Out>, Err>` |
+| `Construct::all(...)->into($f)` | value: what `$f` returns; errors: the parts', and `$f`'s |
+| `Construct::validateAll(...)->into($f)` | errors: `Invalid<the parts' errors>`, a part's `BrokenPipe` as it is |
+| `Construct::validateEach($p)` | `Pipeline<list<In>, list<Out>, Invalid<Err>\|BrokenPipe>` |
+
+A step's return type is the source of everything: write it (`User|UserNotFound`). A step without
+one is `mixed`, and the pipeline knows nothing after it.
+
+## What it checks
+
+### Every error handled
+
+Not a rule of its own: declare the pipeline at the edge `Pipeline<…, …, never>` and PHPStan's own
+type check reports a pipeline that can still end with an error (see
+[Getting started](getting-started.md)).
+
+### The combining function of all and validateAll
+
+Its parameters must take, in order, what each part gives, and their number must match the parts:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+// PHPStan: Part 2 of all() gives int, but the combining function takes string for $label.
+
+use Pipeline\Construct;
+use Pipeline\Pipeline;
+
+require 'vendor/autoload.php';
+
+final readonly class Item
+{
+    public function __construct(public string $name, public int $stock)
+    {
+    }
+}
+
+$describe = Construct::all(
+    Pipeline::for(Item::class, 'name')->pipe(static fn (Item $i): string => $i->name),
+    Pipeline::for(Item::class, 'stock')->pipe(static fn (Item $i): int => $i->stock),
+)->into(static fn (string $name, string $label): string => "$name: $label");
+```
+
+### Every #[NoThrow] claim
+
+A marked body must not throw, nor call code that does not say it throws nothing:
+
+- an explicit `throw`, or a call whose `@throws` (or PHP's own stubs) name an exception, is
+  reported: `intdiv()`, `/` and `%` by what may be zero, `json_decode()` with the throw flag,
+  date parsing;
+- a call into code that is neither `#[NoThrow]` nor `@throws void` is reported (a function, a
+  method, a constructor, an invokable object);
+- PHP's built-in functions are trusted: their stubs name what they really throw;
+- an exception caught in the body (`catch (\Throwable)`) is not thrown.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+// PHPStan: is #[NoThrow] but throws DivisionByZeroError.
+
+use Pipeline\NoThrow;
+
+require 'vendor/autoload.php';
+
+final class Share
+{
+    #[NoThrow]
+    public function __invoke(int $people): int
+    {
+        return intdiv(100, $people);
+    }
+}
+```
+
+## The setting
+
+```neon
+parameters:
+    pipeline:
+        noThrowTrustsBuiltins: true   # a #[NoThrow] body may call PHP's built-in functions
+```
+
+## Limits
+
+- **PHPDoc on an arrow function is not read** by PHPStan: a handler reading what an `Invalid`
+  holds (`@param Invalid<Problem> $invalid`) is a function or a method.
+- **A marked arrow function may not call anything** (nor `new`, `throw`, divide): PHPStan does
+  not say which call in an arrow function may throw. Use a closure or a method for more.
+- **A marked body may not call a closure value**: what the closure calls cannot be checked from
+  where it is called. Use a method marked `#[NoThrow]`.
+- **Types written only in PHPDoc** (`@return list<User>`) type the pipeline, but the viewer's
+  description reads the native type (`array`).

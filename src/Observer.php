@@ -17,6 +17,9 @@ interface Observer
     /** The step gave a value or a domain error. */
     public function gave(StepDescription $step, mixed $output): void;
 
-    /** The step threw: the exception becomes a BrokenPipe (a step) or goes on (a handler). */
+    /**
+     * The step threw: the exception becomes a BrokenPipe, unless the step is marked NoThrow (then
+     * it leaves the run).
+     */
     public function failed(StepDescription $step, \Throwable $exception): void;
 }
