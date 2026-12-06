@@ -332,6 +332,24 @@ final class PipelineTest extends TestCase
         self::assertSame(TooShort::class, $description->steps[2]->input);
     }
 
+    public function testADescriptionReadsTypesWrittenInPHPDoc(): void
+    {
+        $steps = Pipeline::for(Text::class)
+            ->pipe(new Words())
+            ->pipe(/** @param list<string> $words */ static fn (array $words): int => count($words))
+            ->pipe(
+                /** @return array<string, int|float>|TooLong */
+                static fn (int $count): array|TooLong => $count > 9 ? new TooLong() : ['count' => $count],
+            )
+            ->pipeError(new CountInvalid())
+            ->describe()->steps;
+
+        self::assertSame(['list<string>', 'int'], [$steps[0]->output, $steps[1]->output]);
+        self::assertSame('list<string>', $steps[1]->input, 'a closure\'s @param');
+        self::assertSame('array<string, int|float>|' . TooLong::class, $steps[2]->output, 'a class in PHPDoc gets its full name');
+        self::assertSame(Invalid::class . '<TooShort>', $steps[3]->input, 'a handler\'s @param');
+    }
+
     public function testTheObserverIsToldAboutEveryStepNestedOnesToo(): void
     {
         $observer = new class implements Observer {
@@ -418,5 +436,23 @@ final class MarkedInvoke
     public function __invoke(Text $text): Text
     {
         return $text;
+    }
+}
+
+final class Words
+{
+    /** @return list<string> */
+    public function __invoke(Text $text): array
+    {
+        return array_values(array_filter(explode(' ', $text->value)));
+    }
+}
+
+final class CountInvalid
+{
+    /** @param Invalid<TooShort> $invalid */
+    public function __invoke(Invalid $invalid): int
+    {
+        return count($invalid->errors);
     }
 }
