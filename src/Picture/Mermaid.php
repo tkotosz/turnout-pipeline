@@ -81,7 +81,7 @@ final class Mermaid
         $open = [];
         foreach ($pipeline->steps as $step) {
             if ($step->kind === 'handler') {
-                $handler = $this->node('{{' . self::text(self::short($step->label) . "\n" . self::types($step->input) . ' → ' . self::types($step->output)) . '}}');
+                $handler = $this->node('{{' . self::text(self::named($step->label, self::types($step->input) . ' → ' . self::types($step->output))) . '}}');
                 $this->arrows[] = "    style $handler stroke:#c0392b";
                 $taken = self::classes($step->input);
                 $still = [];
@@ -124,7 +124,7 @@ final class Mermaid
             case 'step':
             case 'tee':
                 $shape = $step->kind === 'tee' ? ['[/', '/]'] : ['[', ']'];
-                $node = $this->node($shape[0] . self::text(($step->kind === 'tee' ? 'tee ' : '') . self::short($step->label) . "\n" . self::types($step->input) . ' → ' . self::types($step->output)) . $shape[1]);
+                $node = $this->node($shape[0] . self::text(($step->kind === 'tee' ? 'tee ' : '') . self::named($step->label, self::types($step->input) . ' → ' . self::types($step->output))) . $shape[1]);
                 $this->edges($from, $node);
 
                 return ['values' => [$node], 'errors' => self::from($node, self::errorsOf($step->output))];
@@ -176,7 +176,7 @@ final class Mermaid
                         $values = [...$values, ...$drawn['values']];
                         $errors = [...$errors, ...$drawn['errors']];
                     }
-                    $combine = $this->node('[' . self::text('into ' . self::short($step->label) . "\n→ " . self::types($step->output)) . ']');
+                    $combine = $this->node('[' . self::text(self::isClosure($step->label) ? 'into ' . self::types($step->output) : 'into ' . self::short($step->label) . "\n→ " . self::types($step->output)) . ']');
                     $this->edges($values, $combine);
                     $errors = $step->kind === 'all' ? $errors : self::collected($errors, $this->current);
 
@@ -311,6 +311,20 @@ final class Mermaid
     private static function types(string $type): string
     {
         return implode('|', array_map(self::short(...), self::parts($type))) ?: 'mixed';
+    }
+
+    /**
+     * A node's text: a named step's name above its types; a closure's types alone (where it is
+     * written, its file and line, says nothing about what it does).
+     */
+    private static function named(string $label, string $types): string
+    {
+        return self::isClosure($label) ? $types : self::short($label) . "\n" . $types;
+    }
+
+    private static function isClosure(string $label): bool
+    {
+        return str_starts_with($label, 'closure at ');
     }
 
     private static function short(string $class): string
