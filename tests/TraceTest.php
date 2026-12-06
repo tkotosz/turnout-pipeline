@@ -106,12 +106,12 @@ final class TraceTest extends TestCase
         $traces->run('Users', $app, new Request('GET', '/users/ada'));
         $traces->run('Users', $app, new Request('GET', '/users/bob'));      // a 404 answered: the flow working
         $traces->run('Fragile', $fragile, new Text('fine'));
-        $traces->run('Fragile', $fragile, new Text(''));
+        $traces->run('Fragile', $fragile, new Text(''), 'an empty text');
 
         self::assertSame([], $traces->runs('Users'));
         $runs = $traces->runs('Fragile');
         self::assertCount(1, $runs);
-        self::assertSame(['value', true, 'string'], [$runs[0]['outcome'], $runs[0]['failed'], $runs[0]['result']['type']]);
+        self::assertSame(['value', true, 'string', 'an empty text'], [$runs[0]['outcome'], $runs[0]['failed'], $runs[0]['result']['type'], $runs[0]['label']]);
         $trace = $traces->trace('Fragile', $runs[0]['id']);
         self::assertNotNull($trace);
         self::assertSame(['Fragile', 'failed'], [$trace['pipeline'], $trace['events'][1]['event'] ?? null]);

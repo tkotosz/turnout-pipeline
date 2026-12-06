@@ -13,8 +13,8 @@ use Pipeline\Pipeline;
  * removed first. The viewer replays them (`pipeline view --traces <folder>`).
  *
  * @phpstan-import-type Event from Recorder
- * @phpstan-type Trace array{id: string, pipeline: string, at: string, ms: float, outcome: 'value'|'error'|'thrown', failed: bool, input: array<string, mixed>, result: array<string, mixed>, events: list<Event>}
- * @phpstan-type Run array{id: string, at: string, ms: float, outcome: 'value'|'error'|'thrown', failed: bool, result: array<string, mixed>}
+ * @phpstan-type Trace array{id: string, pipeline: string, label: ?string, at: string, ms: float, outcome: 'value'|'error'|'thrown', failed: bool, input: array<string, mixed>, result: array<string, mixed>, events: list<Event>}
+ * @phpstan-type Run array{id: string, label: ?string, at: string, ms: float, outcome: 'value'|'error'|'thrown', failed: bool, result: array<string, mixed>}
  */
 final readonly class Traces
 {
@@ -28,7 +28,8 @@ final readonly class Traces
 
     /**
      * Runs the pipeline on the input, as `$pipeline($input)` does, and keeps the trace. An
-     * exception leaving the run is recorded, then thrown on.
+     * exception leaving the run is recorded, then thrown on. The label tells the run apart in the
+     * viewer's list (`GET /users/ada`): the application chooses what it may show.
      *
      * @template TIn
      * @template TOut
@@ -37,16 +38,16 @@ final readonly class Traces
      * @param TIn $input
      * @return TOut|TErr
      */
-    public function run(string $name, Pipeline $pipeline, mixed $input): mixed
+    public function run(string $name, Pipeline $pipeline, mixed $input, ?string $label = null): mixed
     {
         $recorder = new Recorder($pipeline, $this->values);
         try {
             $result = $pipeline->run($input, $recorder);
         } catch (\Throwable $exception) {
-            $this->keep($name, $recorder, $input, 'thrown', $exception);
+            $this->keep($name, $label, $recorder, $input, 'thrown', $exception);
             throw $exception;
         }
-        $this->keep($name, $recorder, $input, $result instanceof DomainError ? 'error' : 'value', $result);
+        $this->keep($name, $label, $recorder, $input, $result instanceof DomainError ? 'error' : 'value', $result);
 
         return $result;
     }
@@ -64,7 +65,7 @@ final readonly class Traces
         foreach ($files as $file) {
             $trace = self::read($file);
             if ($trace !== null) {
-                $runs[] = ['id' => $trace['id'], 'at' => $trace['at'], 'ms' => $trace['ms'], 'outcome' => $trace['outcome'], 'failed' => $trace['failed'], 'result' => $trace['result']];
+                $runs[] = ['id' => $trace['id'], 'label' => $trace['label'] ?? null, 'at' => $trace['at'], 'ms' => $trace['ms'], 'outcome' => $trace['outcome'], 'failed' => $trace['failed'], 'result' => $trace['result']];
             }
         }
 
@@ -86,7 +87,7 @@ final readonly class Traces
     }
 
     /** @param 'value'|'error'|'thrown' $outcome */
-    private function keep(string $name, Recorder $recorder, mixed $input, string $outcome, mixed $result): void
+    private function keep(string $name, ?string $label, Recorder $recorder, mixed $input, string $outcome, mixed $result): void
     {
         $events = $recorder->events();
         // something broke (a step threw), or the run did not end with a value; a domain error handled
@@ -104,6 +105,7 @@ final readonly class Traces
         $trace = [
             'id' => $id,
             'pipeline' => $name,
+            'label' => $label,
             'at' => $now->format(\DATE_ATOM),
             'ms' => $recorder->elapsed(),
             'outcome' => $outcome,
