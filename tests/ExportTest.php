@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Pipeline\Tests;
 
 use PHPUnit\Framework\TestCase;
+use Pipeline\BrokenPipe;
 use Pipeline\Construct;
 use Pipeline\Description\PipelineDescription;
 use Pipeline\Examples\Users\App;
@@ -58,6 +59,42 @@ final class ExportTest extends TestCase
         $each = self::at($nested, 'pipeline', 'stages', 1);
         self::assertSame(['each', 'list<User>', 'Describe a user'], [self::at($each, 'kind'), self::at($each, 'input'), self::at($each, 'pipeline', 'name')]);
         self::assertSame(['tee', ['list<string>']], [self::at($list, 'stages', 2, 'kind'), self::at($list, 'stages', 2, 'value')], 'a tee passes on its value');
+    }
+
+    public function testExceptionsAreTracedToWhereTheyCanHappen(): void
+    {
+        $users = self::json(App::pipeline(new Users())->describe());
+        $create = self::at($users, 'stages', 0, 'choices', 0);
+        $flags = static fn (mixed $stage): array => [self::at($stage, 'title'), self::at($stage, 'breaks'), self::at($stage, 'escapes')];
+
+        // a step marked NoThrow gives no BrokenPipe, one that is not does; a marked handler lets nothing out
+        self::assertSame([
+            ['Route', false, false],
+            ['validate all', false, false],
+            ['SaveUser', true, false],
+            ['Created', false, false],
+            ['Answer a conflict', true, false],
+            ['ReportInvalid', false, false],
+        ], array_map($flags, self::list($create, 'stages')));
+        // the handler pipeline: its unmarked tee may break, so a BrokenPipe can leave it
+        self::assertTrue(self::at($create, 'stages', 4, 'pipeline', 'broken'));
+        // the app: every BrokenPipe taken, every handler marked
+        self::assertSame([false, []], [self::at($users, 'broken'), self::at($users, 'escapes')]);
+    }
+
+    public function testAHandlerThatMayThrowIsWhereAnExceptionLeavesTheRun(): void
+    {
+        $exported = self::json(Pipeline::for(Word::class, 'Outer')
+            ->pipe(Pipeline::for(Word::class, 'Inner')
+                ->pipe(static fn (Word $w): string|Long => strlen($w->value) > 10 ? new Long() : $w->value)
+                ->pipeError(static fn (Long $e): string => 'long'))
+            ->pipeError(static fn (BrokenPipe $e): string => 'broken')
+            ->describe());
+
+        // neither handler is marked: an exception can leave the run from both, the nested one too
+        self::assertSame([false, ['Long → string', 'BrokenPipe → string']], [self::at($exported, 'broken'), self::at($exported, 'escapes')]);
+        self::assertSame([true, true], [self::at($exported, 'stages', 0, 'breaks'), self::at($exported, 'stages', 0, 'escapes')]);
+        self::assertSame(['BrokenPipe → string', false, true], [self::at($exported, 'stages', 1, 'title'), self::at($exported, 'stages', 1, 'breaks'), self::at($exported, 'stages', 1, 'escapes')]);
     }
 
     public function testErrorsNoHandlerTakesLeaveThePipeline(): void
