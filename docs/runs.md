@@ -88,7 +88,8 @@ vendor/bin/pipeline view --traces var/traces
   while it runs, `not yet` for what is to come), and the bar says where it is: `step 12 of 24:
   Users › choose › Create a user › SaveUser gives UserAlreadyExists(…)`. **Whole run** goes back.
 - **Click a chip** to see what it took and gave in this run, in the panel; the Input and Output
-  say what came in and what went out.
+  say what came in and what went out. A value kept opens to all of it: every field, nested ones
+  indented (up to 4 levels, 50 items, 1000 characters a string).
 - **Close the run** with its button, or Esc.
 
 Try it on the example application: `php examples/record.php` records a few requests into
