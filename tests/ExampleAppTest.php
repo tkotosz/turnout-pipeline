@@ -56,6 +56,24 @@ final class ExampleAppTest extends TestCase
         self::assertSame([409, 'ada@example.com is taken'], [$response->status, $response->body]);
     }
 
+    public function testAStoreThatIsDownIsAnsweredWithA500(): void
+    {
+        $app = App::pipeline(new Users(up: false));
+
+        $response = $app(new Request('POST', '/users', ['name' => 'linus', 'email' => 'linus@example.com', ...self::PASSWORD]));
+
+        self::assertSame([500, 'something broke'], [$response->status, $response->body]);
+    }
+
+    public function testAPasswordTooShortIsReported(): void
+    {
+        $app = App::pipeline(new Users());
+
+        $response = $app(new Request('POST', '/users', ['name' => 'grace', 'email' => 'grace@example.com', 'password' => 'short', 'confirm' => 'short', 'terms' => 'yes']));
+
+        self::assertSame([422, 'password: at least 8 characters'], [$response->status, $response->body]);
+    }
+
     public function testAConflictIsLogged(): void
     {
         $log = new Log();
