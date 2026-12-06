@@ -1,5 +1,23 @@
 # The PHPStan extension of the library: picked up by phpstan/extension-installer, or included by hand.
+parameters:
+    pipeline:
+        # a NoThrow callable may call PHP's built-in functions: their stubs name what they throw
+        noThrowTrustsBuiltins: true
+
+parametersSchema:
+    pipeline: structure([
+        noThrowTrustsBuiltins: bool()
+    ])
+
 services:
+    -
+        class: Pipeline\PHPStan\NoThrowCheck
+        arguments:
+            trustBuiltins: %pipeline.noThrowTrustsBuiltins%
+    -
+        class: Pipeline\PHPStan\PipeReturnType
+        tags:
+            - phpstan.broker.dynamicMethodReturnTypeExtension
     -
         class: Pipeline\PHPStan\PipeErrorReturnType
         tags:
@@ -21,3 +39,7 @@ services:
 
 rules:
     - Pipeline\PHPStan\AllIntoRule
+    - Pipeline\PHPStan\NoThrowMethodRule
+    - Pipeline\PHPStan\NoThrowFunctionRule
+    - Pipeline\PHPStan\NoThrowClosureRule
+    - Pipeline\PHPStan\NoThrowArrowFunctionRule

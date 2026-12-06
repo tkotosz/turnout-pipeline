@@ -57,13 +57,19 @@ final readonly class IntoReturnType implements DynamicMethodReturnTypeExtension
         $brokenPipe = new ObjectType(BrokenPipe::class);
         $errors = $parts->getTemplateType($this->parts, 'TErr');
         if ($this->collects) {
-            $errors = new GenericObjectType(Invalid::class, [TypeCombinator::remove($errors, $brokenPipe)]);
+            // the domain errors together as one Invalid; a BrokenPipe of a part stays as it is
+            $errors = TypeCombinator::union(
+                new GenericObjectType(Invalid::class, [TypeCombinator::remove($errors, $brokenPipe)]),
+                TypeCombinator::intersect($errors, $brokenPipe),
+            );
         }
+        // the combining function's exception: a BrokenPipe, unless it is marked NoThrow
+        $own = Marked::throwsNothingOfItsOwn($combine->value, $scope) ? [] : [$brokenPipe];
 
         return new GenericObjectType(Pipeline::class, [
             $parts->getTemplateType($this->parts, 'TIn'),
             TypeCombinator::remove($returned, $domainError),
-            TypeCombinator::union($errors, TypeCombinator::intersect($returned, $domainError), $brokenPipe),
+            TypeCombinator::union($errors, TypeCombinator::intersect($returned, $domainError), ...$own),
         ]);
     }
 }

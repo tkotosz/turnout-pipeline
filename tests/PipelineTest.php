@@ -150,6 +150,8 @@ final class PipelineTest extends TestCase
     {
         $exception = new \RuntimeException('the claim was wrong');
         $marked = Pipeline::for(Text::class)
+            // a wrong claim, on purpose: the library's PHPStan rule reports it, the runtime must not hide it
+            // @phpstan-ignore pipeline.noThrow.arrowFunction
             ->pipe(Pipeline::for(Text::class)->pipe(#[NoThrow] static fn (Text $t): string => throw $exception))
             ->pipeError(static fn (BrokenPipe $e): string => 'turned into a BrokenPipe');
         $unmarked = Pipeline::for(Text::class)
@@ -171,7 +173,7 @@ final class PipelineTest extends TestCase
             ->tee(#[NoThrow] static function (Text $t): void {
             })
             ->pipe(Construct::all(Pipeline::for(Text::class))->into(#[NoThrow] static fn (Text $t): Text => $t))
-            ->pipeError(#[NoThrow] static fn (TooShort $e): Text => new Text('short'))
+            ->pipeError(#[NoThrow] static fn (TooShort $e): string => 'short')
             ->describe()->steps;
 
         // the all is used as a step: a nested pipeline (which throws nothing of its own) holding it

@@ -27,7 +27,24 @@ final class StaticAnalysisTest extends TestCase
             [21, 'The combining function takes 1 parameter(s), but all() has 2 part(s): one parameter per part, in order.'],
             [24, "Part 1 of validateAll() gives $class\\User, but the combining function takes $class\\Orders for \$o."],
             [24, "Part 2 of validateAll() gives $class\\Orders, but the combining function takes $class\\User for \$u."],
-        ], $this->analyse('tests/Fixtures/Rules'));
+        ], $this->analyse('tests/Fixtures/Rules/all.php'));
+    }
+
+    public function testANoThrowClaimIsChecked(): void
+    {
+        $class = 'Pipeline\Tests\Fixtures\Rules\NoThrow';
+        $says = 'which does not say it throws nothing (#[NoThrow] or @throws void).';
+        $arrow = 'PHPStan cannot check an arrow function call by call: use a closure, or a class.';
+        // nothing reported for Passes, the marked closure creating a Marked, the arrow functions that call nothing
+        self::assertSame([
+            [37, "$class\\Reported::__invoke() is #[NoThrow] but calls new $class\\Plain(), $says"],
+            [38, "$class\\Reported::__invoke() is #[NoThrow] but throws DivisionByZeroError."],
+            [39, "$class\\Reported::__invoke() is #[NoThrow] but throws JsonException."],
+            [41, "$class\\Reported::__invoke() is #[NoThrow] but calls helper(), $says"],
+            [41, "$class\\Reported::__invoke() is #[NoThrow] but throws DivisionByZeroError."],
+            [46, 'The closure is #[NoThrow] but throws RuntimeException.'],
+            [52, "The arrow function is #[NoThrow] but calls a function. $arrow"],
+        ], $this->analyse('tests/Fixtures/Rules/nothrow.php'));
     }
 
     public function testAnApplicationThatLeavesAnErrorUnhandledIsReported(): void
