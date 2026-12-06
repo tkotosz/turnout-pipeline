@@ -91,3 +91,7 @@ vendor/bin/phpstan analyse    # level max
 pipelines (`assertType()`), `Rules` and `Edge` hold the mistakes that must be reported. Every
 PHP block of this README and of `docs/` is run and analysed by `tests/DocsTest.php`; a text
 block right after one is what it prints.
+
+## License
+
+MIT, see `LICENSE`.

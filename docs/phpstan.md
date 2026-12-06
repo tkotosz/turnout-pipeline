@@ -4,7 +4,7 @@ The library is typed with PHPDoc generics, and its PHPStan extension (`extension
 what PHPDoc alone cannot. With `phpstan/extension-installer` it is picked up by itself; otherwise
 include it:
 
-```neon
+```yaml
 includes:
     - vendor/pipeline/pipeline/extension.neon
 ```
@@ -104,7 +104,7 @@ final class Share
 
 ## The setting
 
-```neon
+```yaml
 parameters:
     pipeline:
         noThrowTrustsBuiltins: true   # a #[NoThrow] body may call PHP's built-in functions

@@ -17,7 +17,7 @@ whether every one is handled, whether a step that says it does not throw really 
 extension is in `extension.neon`. With `phpstan/extension-installer` it is picked up by itself;
 otherwise include it in your `phpstan.neon`:
 
-```neon
+```yaml
 includes:
     - vendor/pipeline/pipeline/extension.neon
 ```
