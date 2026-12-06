@@ -12,21 +12,27 @@ use PHPStan\Type\Generic\GenericObjectType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
-use Pipeline\AllParts;
 use Pipeline\BrokenPipe;
 use Pipeline\DomainError;
+use Pipeline\Invalid;
 use Pipeline\Pipeline;
 
 /**
  * The type of `Construct::all(…)->into($combine)`: a pipeline taking what the parts take, giving
  * what the function returns (split into the value and domain errors, as for a step), with the
- * parts' errors and a BrokenPipe.
+ * parts' errors and a BrokenPipe. For `validateAll(…)->into()` (`collects`), the parts' errors come
+ * together in one Invalid, the BrokenPipe beside it.
  */
-final class IntoReturnType implements DynamicMethodReturnTypeExtension
+final readonly class IntoReturnType implements DynamicMethodReturnTypeExtension
 {
+    /** @param class-string $parts AllParts or ValidateAllParts */
+    public function __construct(private string $parts, private bool $collects)
+    {
+    }
+
     public function getClass(): string
     {
-        return AllParts::class;
+        return $this->parts;
     }
 
     public function isMethodSupported(MethodReflection $methodReflection): bool
@@ -38,7 +44,7 @@ final class IntoReturnType implements DynamicMethodReturnTypeExtension
     {
         $parts = $scope->getType($methodCall->var);
         $combine = $methodCall->getArgs()[0] ?? null;
-        if (!new ObjectType(AllParts::class)->isSuperTypeOf($parts)->yes() || $combine === null) {
+        if (!new ObjectType($this->parts)->isSuperTypeOf($parts)->yes() || $combine === null) {
             return null;
         }
         $acceptor = $scope->getType($combine->value)->getCallableParametersAcceptors($scope)[0] ?? null;
@@ -48,14 +54,16 @@ final class IntoReturnType implements DynamicMethodReturnTypeExtension
         $returned = $acceptor->getReturnType();
         $domainError = new ObjectType(DomainError::class);
 
+        $brokenPipe = new ObjectType(BrokenPipe::class);
+        $errors = $parts->getTemplateType($this->parts, 'TErr');
+        if ($this->collects) {
+            $errors = new GenericObjectType(Invalid::class, [TypeCombinator::remove($errors, $brokenPipe)]);
+        }
+
         return new GenericObjectType(Pipeline::class, [
-            $parts->getTemplateType(AllParts::class, 'TIn'),
+            $parts->getTemplateType($this->parts, 'TIn'),
             TypeCombinator::remove($returned, $domainError),
-            TypeCombinator::union(
-                $parts->getTemplateType(AllParts::class, 'TErr'),
-                TypeCombinator::intersect($returned, $domainError),
-                new ObjectType(BrokenPipe::class),
-            ),
+            TypeCombinator::union($errors, TypeCombinator::intersect($returned, $domainError), $brokenPipe),
         ]);
     }
 }

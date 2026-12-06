@@ -14,10 +14,12 @@ use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use Pipeline\AllParts;
 use Pipeline\Construct;
+use Pipeline\ValidateAllParts;
 
 /**
- * The type of `Construct::all($a, $b, …)`: what the parts take, the values they give in order (a
- * list shape, `array{User, Orders}`), and every error any of them can end with.
+ * The type of `Construct::all($a, $b, …)` and `Construct::validateAll($a, $b, …)`: what the parts
+ * take, the values they give in order (a list shape, `array{User, Orders}`), and every error any
+ * of them can end with.
  */
 final class AllReturnType implements DynamicStaticMethodReturnTypeExtension
 {
@@ -28,7 +30,7 @@ final class AllReturnType implements DynamicStaticMethodReturnTypeExtension
 
     public function isStaticMethodSupported(MethodReflection $methodReflection): bool
     {
-        return $methodReflection->getName() === 'all';
+        return in_array($methodReflection->getName(), ['all', 'validateAll'], true);
     }
 
     public function getTypeFromStaticMethodCall(MethodReflection $methodReflection, StaticCall $methodCall, Scope $scope): ?Type
@@ -49,7 +51,7 @@ final class AllReturnType implements DynamicStaticMethodReturnTypeExtension
             return null;
         }
 
-        return new GenericObjectType(AllParts::class, [
+        return new GenericObjectType($methodReflection->getName() === 'all' ? AllParts::class : ValidateAllParts::class, [
             TypeCombinator::intersect(...$inputs),
             $values->getArray(),
             TypeCombinator::union(...$errors),

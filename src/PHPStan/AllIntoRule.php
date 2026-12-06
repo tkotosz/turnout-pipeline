@@ -13,10 +13,11 @@ use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\VerbosityLevel;
 use Pipeline\AllParts;
+use Pipeline\ValidateAllParts;
 
 /**
- * `Construct::all($a, $b)->into($combine)`: the function takes one parameter per part, in order,
- * each taking what its part gives.
+ * `Construct::all($a, $b)->into($combine)` and `validateAll(…)->into()`: the function takes one
+ * parameter per part, in order, each taking what its part gives.
  *
  * @implements Rule<MethodCall>
  */
@@ -34,10 +35,15 @@ final class AllIntoRule implements Rule
         }
         $parts = $scope->getType($node->var);
         $combine = $node->getArgs()[0] ?? null;
-        if (!new ObjectType(AllParts::class)->isSuperTypeOf($parts)->yes() || $combine === null) {
+        $class = null;
+        foreach ([AllParts::class, ValidateAllParts::class] as $candidate) {
+            $class = new ObjectType($candidate)->isSuperTypeOf($parts)->yes() ? $candidate : $class;
+        }
+        if ($class === null || $combine === null) {
             return [];
         }
-        $shapes = $parts->getTemplateType(AllParts::class, 'TValues')->getConstantArrays();
+        $construct = $class === AllParts::class ? 'all()' : 'validateAll()';
+        $shapes = $parts->getTemplateType($class, 'TValues')->getConstantArrays();
         $acceptor = $scope->getType($combine->value)->getCallableParametersAcceptors($scope)[0] ?? null;
         if (count($shapes) !== 1 || $acceptor === null) {
             return [];
@@ -46,7 +52,7 @@ final class AllIntoRule implements Rule
         $parameters = $acceptor->getParameters();
         $errors = [];
         if (count($parameters) !== count($values)) {
-            $errors[] = RuleErrorBuilder::message(sprintf('The combining function takes %d parameter(s), but all() has %d part(s): one parameter per part, in order.', count($parameters), count($values)))
+            $errors[] = RuleErrorBuilder::message(sprintf('The combining function takes %d parameter(s), but %s has %d part(s): one parameter per part, in order.', count($parameters), $construct, count($values)))
                 ->identifier('pipeline.allCount')
                 ->build();
         }
@@ -54,8 +60,9 @@ final class AllIntoRule implements Rule
             $parameter = $parameters[$index] ?? null;
             if ($parameter !== null && !$parameter->getType()->isSuperTypeOf($value)->yes()) {
                 $errors[] = RuleErrorBuilder::message(sprintf(
-                    'Part %d of all() gives %s, but the combining function takes %s for $%s.',
+                    'Part %d of %s gives %s, but the combining function takes %s for $%s.',
                     $index + 1,
+                    $construct,
                     $value->describe(VerbosityLevel::typeOnly()),
                     $parameter->getType()->describe(VerbosityLevel::typeOnly()),
                     $parameter->getName(),

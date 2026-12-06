@@ -9,6 +9,7 @@ use Pipeline\BrokenPipe;
 use Pipeline\Construct;
 use Pipeline\Description\StepDescription;
 use Pipeline\DomainError;
+use Pipeline\Invalid;
 use Pipeline\NoneAccepted;
 use Pipeline\NotAccepted;
 use Pipeline\Observer;
@@ -160,6 +161,50 @@ final class PipelineTest extends TestCase
         self::assertInstanceOf(TooShort::class, $returns(new Text('')));
         self::assertEquals(new Text('x'), $returns(new Text('x')));
         self::assertInstanceOf(BrokenPipe::class, $throws(new Text('x')));
+    }
+
+    public function testValidateAllRunsEveryPartAndGivesEveryError(): void
+    {
+        $ran = [];
+        $notEmpty = Pipeline::for(Text::class)->pipe(static function (Text $t) use (&$ran): string|TooShort {
+            $ran[] = 'not empty';
+
+            return $t->value === '' ? new TooShort() : $t->value;
+        });
+        $short = Pipeline::for(Text::class)->pipe(static function (Text $t) use (&$ran): int|TooLong {
+            $ran[] = 'short';
+
+            return strlen($t->value) > 3 ? new TooLong() : strlen($t->value);
+        });
+        $validate = Construct::validateAll($notEmpty, $short)->into(static fn (string $s, int $n): Pair => new Pair($n, $s));
+
+        self::assertEquals(new Pair(2, 'hi'), $validate(new Text('hi')));
+        $invalid = $validate(new Text('toolong'));
+        self::assertInstanceOf(Invalid::class, $invalid);
+        self::assertEquals([1 => new TooLong()], $invalid->errors, 'by the position of the part');
+        $ran = [];
+        $empty = Pipeline::for(Text::class)->pipe(static fn (Text $t): TooShort => new TooShort());
+        $both = Construct::validateAll($empty, $short)->into(static fn (string $s, int $n): Pair => new Pair($n, $s));
+        self::assertEquals(new Invalid([new TooShort()]), $both(new Text('x')), 'the second part worked: only the first error');
+        self::assertSame(['short'], $ran, 'every part ran');
+    }
+
+    public function testValidateEachRunsEveryItemAndGivesEveryErrorByItem(): void
+    {
+        $length = Pipeline::for(Text::class)->pipe(static fn (Text $t): int|TooShort => $t->value === '' ? new TooShort() : strlen($t->value));
+        $validate = Construct::validateEach($length);
+
+        self::assertSame([1, 2], $validate([new Text('a'), new Text('bb')]));
+        self::assertEquals(new Invalid([1 => new TooShort(), 3 => new TooShort()]), $validate([new Text('a'), new Text(''), new Text('c'), new Text('')]));
+    }
+
+    public function testABrokenPipeIsNotAValidationProblem(): void
+    {
+        $breaks = Pipeline::for(Text::class)->pipe(static fn (Text $t): int => throw new \RuntimeException('db down'));
+        $short = Pipeline::for(Text::class)->pipe(static fn (Text $t): TooShort => new TooShort());
+
+        self::assertInstanceOf(BrokenPipe::class, Construct::validateAll($short, $breaks)->into(static fn (int $a, int $b): int => $a + $b)(new Text('x')));
+        self::assertInstanceOf(BrokenPipe::class, Construct::validateEach($breaks)([new Text('x')]));
     }
 
     public function testConstructsNestAsSteps(): void

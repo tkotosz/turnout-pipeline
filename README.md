@@ -30,6 +30,13 @@ function app(): Pipeline { … Construct::choose($createUser, $getUser) … }
   (over a list; the first item that fails gives its error),
   `Construct::all($a, $b)->into(fn (A $a, B $b) => …)` (several pipelines on one input, their
   values combined by a function you write, one parameter per part, in order).
+- **Validation**: `Construct::validateAll($a, $b)->into(fn …)` and
+  `Construct::validateEach($p)` run every part (every item) whatever fails, and give one
+  `Invalid` error holding every problem by its position: a form shows all its errors at once.
+  PHPStan knows what it holds (`Invalid<NameTooShort|EmailInvalid>`); a handler reading it says
+  so in its PHPDoc (`@param Invalid<InvalidField> $invalid`, on a method or a function: PHPStan
+  does not read it on an arrow function), since PHP's own type cannot. A
+  `BrokenPipe` is never inside: something broken is not a validation problem.
 - **`describe()`** gives a pipeline's structure (steps, handlers, constructs, their types), and
   `run($input, $observer)` tells an `Observer` about every step: the ground for showing flows
   and tracing runs.
@@ -52,6 +59,7 @@ another. The names its F# home uses, for the same things:
 | `Construct::choose()` | `choose` in Suave and Giraffe (a handler giving `None` declines); `Alternative`, `<\|>` |
 | `Construct::each()` | `traverse` (stopping at the first error) |
 | `Construct::all()->into()` | applicative combination: `liftA2`, `<*>`, `mapN` |
+| `Construct::validateAll()`, `validateEach()` | applicative validation: `Validation`, `Validated` |
 
 ## PHPStan
 

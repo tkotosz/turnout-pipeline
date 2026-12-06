@@ -13,7 +13,7 @@ namespace Pipeline\Description;
 final readonly class StepDescription
 {
     /**
-     * @param 'step'|'tee'|'handler'|'pipeline'|'choose'|'all'|'each' $kind
+     * @param 'step'|'tee'|'handler'|'pipeline'|'choose'|'all'|'each'|'validateAll'|'validateEach' $kind
      * @param array<int|string, PipelineDescription> $holds
      */
     public function __construct(
