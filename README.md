@@ -1,0 +1,51 @@
+# pipeline (working name)
+
+Typed two-track pipelines for PHP. A flow is written by hand as a chain of small steps: values
+travel on one track, domain errors on the other, and PHPStan knows, for every pipeline, what it
+takes, the value it gives and every error it can end with.
+
+```php
+$createUser = Pipeline::for(Request::class, 'Create a user')
+    ->pipe(new Route('POST', '/users'))      // Request → Request | NotAccepted
+    ->pipe(new ParseUser())                  // Request → User | InvalidRequest
+    ->pipe(new SaveUser($users))             // User → User | UserAlreadyExists
+    ->pipe(new Created())                    // User → Response
+    ->pipeError(static fn (UserAlreadyExists $e): Response => new Response(409, "$e->email is taken"))
+    ->pipeError(static fn (InvalidRequest $e): Response => new Response(400, $e->why));
+
+/** @return Pipeline<Request, Response, never> */      // every error handled: PHPStan checks it
+function app(): Pipeline { … Construct::choose($createUser, $getUser) … }
+```
+
+- **Steps** are callables taking one value and returning the next value or a **domain error**
+  (an object implementing `DomainError`, returned, never thrown). A step that throws gives a
+  `BrokenPipe` error holding the exception, so nothing escapes a pipeline.
+- **Error handlers** (`pipeError()`) take the errors their parameter names (a class or a
+  union) and return a value (recovered) or another error. Other errors pass by. An exception
+  thrown by a handler is not caught.
+- **Constructs**, each a pipeline itself: `Construct::choose(...)` (the first pipeline whose
+  guard does not give `NotAccepted`; `NoneAccepted` when none does), `Construct::each($p)`
+  (over a list), `Construct::all(Into::class, name: $p, …)` (several pipelines on one input,
+  joined into a class by its constructor's parameter names).
+- **`describe()`** gives a pipeline's structure (steps, handlers, constructs, their types), and
+  `run($input, $observer)` tells an `Observer` about every step: the ground for showing flows
+  and tracing runs.
+
+The whole example is in `examples/Users`.
+
+## PHPStan
+
+`extension.neon` types what PHPDoc alone cannot: the errors an error handler removes, and
+`Construct::all()`, whose parts are checked against the constructor they are joined into. It
+is picked up by `phpstan/extension-installer`, or included by hand.
+
+## Developing it
+
+```sh
+composer install
+vendor/bin/phpunit            # runtime, the example, and PHPStan run on tests/Fixtures
+vendor/bin/phpstan analyse    # level max
+```
+
+`tests/Fixtures` holds files PHPStan analyses in the tests: `Types` asserts the types of
+pipelines (`assertType()`), `Rules` and `Edge` hold the mistakes that must be reported.

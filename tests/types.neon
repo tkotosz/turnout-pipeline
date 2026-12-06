@@ -1,0 +1,6 @@
+# PHPStan on the fixtures, as an application would run it: with the library's extension.
+includes:
+    - ../extension.neon
+
+parameters:
+    level: 6

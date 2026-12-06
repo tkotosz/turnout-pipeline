@@ -1,0 +1,13 @@
+# The PHPStan extension of the library: picked up by phpstan/extension-installer, or included by hand.
+services:
+    -
+        class: Pipeline\PHPStan\PipeErrorReturnType
+        tags:
+            - phpstan.broker.dynamicMethodReturnTypeExtension
+    -
+        class: Pipeline\PHPStan\AllReturnType
+        tags:
+            - phpstan.broker.dynamicStaticMethodReturnTypeExtension
+
+rules:
+    - Pipeline\PHPStan\AllPartsRule

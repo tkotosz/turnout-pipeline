@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Pipeline\Tests;
+
+use PHPUnit\Framework\TestCase;
+
+/**
+ * What PHPStan, with the library's extension, says about pipelines: the real `phpstan analyse`
+ * an application runs, on fixtures. Type fixtures assert types (`assertType()`): they pass when
+ * PHPStan reports nothing. Rule and edge fixtures pass when it reports exactly what is expected.
+ */
+final class StaticAnalysisTest extends TestCase
+{
+    public function testThePipelinesHaveTheTypesTheFixturesAssert(): void
+    {
+        self::assertSame([], $this->analyse('tests/Fixtures/Types'));
+    }
+
+    public function testThePartsOfAllAreCheckedAgainstTheConstructor(): void
+    {
+        $class = 'Pipeline\Tests\Fixtures\Rules';
+        self::assertSame([
+            [21, "The part orders gives $class\\User, but $class\\UserWithOrders::__construct() takes $class\\Orders for \$orders."],
+            [21, "The part user gives $class\\Orders, but $class\\UserWithOrders::__construct() takes $class\\User for \$user."],
+            [22, "No part gives \$orders of $class\\UserWithOrders::__construct()."],
+            [23, "$class\\UserWithOrders has no constructor parameter \$extra for this part."],
+        ], $this->analyse('tests/Fixtures/Rules'));
+    }
+
+    public function testAnApplicationThatLeavesAnErrorUnhandledIsReported(): void
+    {
+        $errors = $this->analyse('tests/Fixtures/Edge');
+
+        self::assertCount(1, $errors);
+        self::assertSame(22, $errors[0][0]);
+        self::assertStringContainsString('expects Pipeline\Pipeline<Pipeline\Tests\Fixtures\Edge\Request, Pipeline\Tests\Fixtures\Edge\Response, never>', $errors[0][1]);
+        self::assertStringContainsString('Pipeline\BrokenPipe|Pipeline\Tests\Fixtures\Edge\Missing> given', $errors[0][1]);
+    }
+
+    /** @return list<array{int, string}> the errors PHPStan reports, line and message */
+    private function analyse(string $path): array
+    {
+        $root = dirname(__DIR__);
+        // the result cache does not see changes to the extension: analysed afresh every time
+        $command = sprintf(
+            'cd %1$s && vendor/bin/phpstan clear-result-cache -c tests/types.neon >/dev/null 2>&1; vendor/bin/phpstan analyse --no-progress --error-format=json -c tests/types.neon %2$s 2>/dev/null',
+            escapeshellarg($root),
+            escapeshellarg($path),
+        );
+        $output = json_decode((string) shell_exec($command), true);
+        self::assertIsArray($output, 'PHPStan ran');
+        self::assertSame([], $output['errors'] ?? null, 'PHPStan itself had no errors (an extension that crashes reports nothing on the files)');
+        self::assertIsArray($output['files']);
+        $errors = [];
+        foreach ($output['files'] as $file) {
+            self::assertIsArray($file);
+            self::assertIsArray($file['messages']);
+            foreach ($file['messages'] as $message) {
+                self::assertIsArray($message);
+                self::assertIsInt($message['line']);
+                self::assertIsString($message['message']);
+                $errors[] = [$message['line'], $message['message']];
+            }
+        }
+
+        return $errors;
+    }
+}

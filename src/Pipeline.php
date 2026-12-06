@@ -1,0 +1,131 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Pipeline;
+
+use Pipeline\Description\PipelineDescription;
+use Pipeline\Internal\HandlerStage;
+use Pipeline\Internal\Stage;
+use Pipeline\Internal\StepStage;
+
+/**
+ * A pipeline: steps on the value track, handlers on the error track, run in order. PHPStan knows
+ * what it takes (TIn), the value it gives (TOut) and every domain error it can end with (TErr),
+ * growing as steps are added and shrinking as handlers recover (see the PHPStan extension that
+ * comes with it).
+ *
+ * @template-contravariant TIn
+ * @template-covariant TOut
+ * @template-covariant TErr of DomainError
+ */
+final readonly class Pipeline
+{
+    /** @param list<Stage> $stages */
+    private function __construct(
+        private string $name,
+        private string $input,
+        private array $stages,
+    ) {
+    }
+
+    /**
+     * Starts a pipeline taking a value of this class.
+     *
+     * @template T of object
+     * @param class-string<T> $input
+     * @param string|null $name what people read; the input's short class name when not given
+     * @return Pipeline<T, T, never>
+     */
+    public static function for(string $input, ?string $name = null): self
+    {
+        /** @var Pipeline<T, T, never> */
+        return new self($name ?? substr($input, (int) strrpos("\\$input", '\\')), $input, []);
+    }
+
+    /**
+     * Adds a step on the value track. Its return type is split into the next value and the domain
+     * errors it can give; a step that throws gives a BrokenPipe.
+     *
+     * @template TStep
+     * @param callable(TOut): TStep $step a callable, or another pipeline
+     * @return Pipeline<TIn, (TStep is DomainError ? never : TStep), TErr|(TStep is DomainError ? TStep : never)|BrokenPipe>
+     */
+    public function pipe(callable $step): self
+    {
+        /** @var callable(mixed): mixed $step */
+        $stage = new StepStage($step);
+
+        /** @var Pipeline<TIn, (TStep is DomainError ? never : TStep), TErr|(TStep is DomainError ? TStep : never)|BrokenPipe> */
+        return new self($this->name, $this->input, [...$this->stages, $stage]);
+    }
+
+    /**
+     * Adds a handler on the error track: it takes the domain errors its parameter names, and
+     * returns a value (recovered) or a domain error. Typed by the PHPStan extension: the errors
+     * it takes are gone, what it returns joins the value or the error track.
+     *
+     * @param callable $handler its first parameter names the errors it takes
+     * @return Pipeline<TIn, mixed, DomainError>
+     */
+    public function pipeError(callable $handler): self
+    {
+        /** @var callable(DomainError): mixed $handler */
+        return new self($this->name, $this->input, [...$this->stages, new HandlerStage($handler)]);
+    }
+
+    /**
+     * The same pipeline under another name.
+     *
+     * @return Pipeline<TIn, TOut, TErr>
+     */
+    public function named(string $name): self
+    {
+        /** @var Pipeline<TIn, TOut, TErr> */
+        return new self($name, $this->input, $this->stages);
+    }
+
+    /**
+     * Runs it: the value it ends with, or the domain error.
+     *
+     * @param TIn $input
+     * @return TOut|TErr
+     */
+    public function __invoke(mixed $input): mixed
+    {
+        return $this->run($input);
+    }
+
+    /**
+     * Runs it, telling the observer about every step and handler it goes through.
+     *
+     * @param TIn $input
+     * @return TOut|TErr
+     */
+    public function run(mixed $input, ?Observer $observer = null): mixed
+    {
+        $value = $input;
+        foreach ($this->stages as $stage) {
+            $value = $stage->run($value, $observer);
+        }
+        /** @var TOut|TErr $value */
+
+        return $value;
+    }
+
+    /** What it is: its name, what it takes, its steps and handlers in order. */
+    public function describe(): PipelineDescription
+    {
+        return new PipelineDescription($this->name, $this->input, array_map(static fn (Stage $stage) => $stage->describe(), $this->stages));
+    }
+
+    /**
+     * @internal a pipeline of one stage: a construct
+     *
+     * @return Pipeline<mixed, mixed, DomainError>
+     */
+    public static function ofStage(string $name, string $input, Stage $stage): self
+    {
+        return new self($name, $input, [$stage]);
+    }
+}

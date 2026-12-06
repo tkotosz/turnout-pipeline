@@ -1,0 +1,198 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Pipeline\Tests;
+
+use PHPUnit\Framework\TestCase;
+use Pipeline\BrokenPipe;
+use Pipeline\Construct;
+use Pipeline\Description\StepDescription;
+use Pipeline\DomainError;
+use Pipeline\NoneAccepted;
+use Pipeline\NotAccepted;
+use Pipeline\Observer;
+use Pipeline\Pipeline;
+
+final readonly class Text
+{
+    public function __construct(public string $value)
+    {
+    }
+}
+
+final readonly class TooShort implements DomainError
+{
+}
+
+final readonly class TooLong implements DomainError
+{
+}
+
+final readonly class Pair
+{
+    public function __construct(public int $length, public string $upper)
+    {
+    }
+}
+
+/** The runtime: the two tracks, handlers, exceptions, the constructs, descriptions, the observer. */
+final class PipelineTest extends TestCase
+{
+    public function testValuesGoThroughTheStepsInOrder(): void
+    {
+        $pipeline = Pipeline::for(Text::class)
+            ->pipe(static fn (Text $t): string => strtoupper($t->value))
+            ->pipe(static fn (string $s): int => strlen($s));
+
+        self::assertSame(5, $pipeline(new Text('hello')));
+    }
+
+    public function testAnErrorSkipsTheStepsAfterItUntilAHandlerTakesIt(): void
+    {
+        $steps = [];
+        $pipeline = Pipeline::for(Text::class)
+            ->pipe(static fn (Text $t): Text|TooShort => strlen($t->value) < 3 ? new TooShort() : $t)
+            ->pipe(static function (Text $t) use (&$steps): string {
+                $steps[] = 'upper';
+
+                return strtoupper($t->value);
+            })
+            ->pipeError(static fn (TooLong $e): string => 'long')
+            ->pipeError(static fn (TooShort $e): string => 'short');
+
+        self::assertSame('short', $pipeline(new Text('hi')));
+        self::assertSame([], $steps, 'the step after the error did not run');
+        self::assertSame('HELLO', $pipeline(new Text('hello')));
+    }
+
+    public function testAHandlerTakesTheErrorsItsUnionNamesAndMayGiveAnotherError(): void
+    {
+        $short = Pipeline::for(Text::class)
+            ->pipe(static fn (Text $t): TooShort|TooLong => strlen($t->value) < 3 ? new TooShort() : new TooLong())
+            ->pipeError(static fn (TooShort|TooLong $e): TooLong => new TooLong());
+
+        self::assertInstanceOf(TooLong::class, $short(new Text('a')));
+    }
+
+    public function testAnExceptionInAStepBecomesABrokenPipeNamingTheStep(): void
+    {
+        $pipeline = Pipeline::for(Text::class)
+            ->pipe(static fn (Text $t): string => throw new \RuntimeException('boom'));
+
+        $result = $pipeline(new Text('x'));
+
+        self::assertInstanceOf(BrokenPipe::class, $result);
+        self::assertSame('boom', $result->exception->getMessage());
+        self::assertStringStartsWith('closure at PipelineTest.php:', $result->step);
+    }
+
+    public function testAnExceptionInAHandlerGoesOn(): void
+    {
+        $pipeline = Pipeline::for(Text::class)
+            ->pipe(static fn (Text $t): TooShort => new TooShort())
+            ->pipeError(static fn (TooShort $e): string => throw new \LogicException('handling failed'));
+
+        $this->expectExceptionMessage('handling failed');
+        $pipeline(new Text('x'));
+    }
+
+    public function testChooseTakesTheFirstPipelineThatAcceptsTheInput(): void
+    {
+        $short = Pipeline::for(Text::class, 'short')
+            ->pipe(static fn (Text $t): Text|NotAccepted => strlen($t->value) <= 3 ? $t : new NotAccepted())
+            ->pipe(static fn (Text $t): string => 'short');
+        $long = Pipeline::for(Text::class, 'long')
+            ->pipe(static fn (Text $t): Text|NotAccepted => strlen($t->value) > 3 ? $t : new NotAccepted())
+            ->pipe(static fn (Text $t): string => 'long');
+        $empty = Pipeline::for(Text::class, 'none')->pipe(static fn (Text $t): NotAccepted => new NotAccepted());
+        $choose = Construct::choose($short, $long);
+
+        self::assertSame(['short', 'long'], [$choose(new Text('abc')), $choose(new Text('abcd'))]);
+        self::assertInstanceOf(NoneAccepted::class, Construct::choose($empty)(new Text('x')));
+    }
+
+    public function testEachGivesTheValuesOrTheFirstError(): void
+    {
+        $length = Pipeline::for(Text::class)->pipe(static fn (Text $t): int|TooShort => $t->value === '' ? new TooShort() : strlen($t->value));
+        $each = Construct::each($length);
+
+        self::assertSame([1, 2], $each([new Text('a'), new Text('bb')]));
+        self::assertInstanceOf(TooShort::class, $each([new Text('a'), new Text(''), new Text('ccc')]));
+    }
+
+    public function testAllJoinsThePartsIntoAClassByName(): void
+    {
+        $length = Pipeline::for(Text::class)->pipe(static fn (Text $t): int => strlen($t->value));
+        $upper = Pipeline::for(Text::class)->pipe(static fn (Text $t): string|TooShort => $t->value === '' ? new TooShort() : strtoupper($t->value));
+        $all = Construct::all(Pair::class, length: $length, upper: $upper);
+
+        self::assertEquals(new Pair(2, 'HI'), $all(new Text('hi')));
+        self::assertInstanceOf(TooShort::class, $all(new Text('')));
+    }
+
+    public function testConstructsNestAsSteps(): void
+    {
+        $length = Pipeline::for(Text::class)->pipe(static fn (Text $t): int => strlen($t->value));
+        $pipeline = Pipeline::for(Text::class)
+            ->pipe(Construct::all(Pair::class, length: $length, upper: Pipeline::for(Text::class)->pipe(static fn (Text $t): string => strtoupper($t->value))))
+            ->pipe(static fn (Pair $p): string => "$p->upper:$p->length");
+
+        self::assertSame('HI:2', $pipeline(new Text('hi')));
+    }
+
+    public function testAPipelineDescribesItself(): void
+    {
+        $inner = Pipeline::for(Text::class, 'Inner')->pipe(new Upper());
+        $pipeline = Pipeline::for(Text::class, 'Outer')
+            ->pipe($inner)
+            ->pipe(static fn (string $s): int => strlen($s))
+            ->pipeError(static fn (TooShort $e): int => 0);
+
+        $description = $pipeline->describe();
+
+        self::assertSame(['Outer', Text::class], [$description->name, $description->input]);
+        self::assertSame(['pipeline', 'step', 'handler'], array_map(static fn (StepDescription $s): string => $s->kind, $description->steps));
+        self::assertSame([Upper::class, Text::class, 'string'], [$description->steps[0]->holds[0]->steps[0]->label, $description->steps[0]->holds[0]->steps[0]->input, $description->steps[0]->holds[0]->steps[0]->output]);
+        self::assertSame(['string', 'int'], [$description->steps[1]->input, $description->steps[1]->output]);
+        self::assertSame(TooShort::class, $description->steps[2]->input);
+    }
+
+    public function testTheObserverIsToldAboutEveryStepNestedOnesToo(): void
+    {
+        $observer = new class implements Observer {
+            /** @var list<string> */
+            public array $seen = [];
+
+            public function started(StepDescription $step, mixed $input): void
+            {
+                $this->seen[] = "start $step->kind";
+            }
+
+            public function gave(StepDescription $step, mixed $output): void
+            {
+                $this->seen[] = "gave $step->kind";
+            }
+
+            public function failed(StepDescription $step, \Throwable $exception): void
+            {
+                $this->seen[] = "failed $step->kind";
+            }
+        };
+        $pipeline = Pipeline::for(Text::class)
+            ->pipe(Pipeline::for(Text::class)->pipe(new Upper()))
+            ->pipe(static fn (string $s): int => throw new \RuntimeException('no'))
+            ->pipeError(static fn (BrokenPipe $e): int => -1);
+
+        self::assertSame(-1, $pipeline->run(new Text('a'), $observer));
+        self::assertSame(['start pipeline', 'start step', 'gave step', 'gave pipeline', 'start step', 'failed step', 'start handler', 'gave handler'], $observer->seen);
+    }
+}
+
+final class Upper
+{
+    public function __invoke(Text $text): string
+    {
+        return strtoupper($text->value);
+    }
+}

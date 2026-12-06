@@ -1,0 +1,23 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Pipeline\Tests\Fixtures\Edge;
+
+use Pipeline\BrokenPipe;
+use Pipeline\DomainError;
+use Pipeline\Pipeline;
+
+final class Request { public string $id = ''; }
+final class Response {}
+final class Missing implements DomainError {}
+final class Find { public function __invoke(Request $r): Response|Missing { return $r->id === '' ? new Missing() : new Response(); } }
+
+/** @param Pipeline<Request, Response, never> $app */
+function serve(Pipeline $app): void
+{
+}
+
+$app = Pipeline::for(Request::class)->pipe(new Find());
+serve($app);                                                                            // errors left: reported
+serve($app->pipeError(static fn (Missing|BrokenPipe $e): Response => new Response()));  // all handled: fine
