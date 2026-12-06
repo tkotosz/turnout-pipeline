@@ -83,8 +83,9 @@ final readonly class Pipeline
 
     /**
      * Adds a handler on the error track: it takes the domain errors its parameter names, and
-     * returns a value (recovered) or a domain error. Typed by the PHPStan extension: the errors
-     * it takes are gone, what it returns joins the value or the error track.
+     * returns a value (recovered) or a domain error; its exception becomes a BrokenPipe (unless
+     * it is marked NoThrow). Typed by the PHPStan extension: the errors it takes are gone, what it
+     * returns joins the value or the error track.
      *
      * @param callable $handler its first parameter names the errors it takes
      * @return Pipeline<TIn, mixed, DomainError>

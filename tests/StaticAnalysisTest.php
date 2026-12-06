@@ -35,26 +35,31 @@ final class StaticAnalysisTest extends TestCase
         $class = 'Pipeline\Tests\Fixtures\Rules\NoThrow';
         $says = 'which does not say it throws nothing (#[NoThrow] or @throws void).';
         $arrow = 'PHPStan cannot check an arrow function call by call: use a closure, or a class.';
-        // nothing reported for Passes, the marked closure creating a Marked, the arrow functions that call nothing
+        // nothing reported for Passes (marked callees, built-ins, a marked invokable), the marked
+        // closure creating a Marked, the arrow functions that call nothing
         self::assertSame([
-            [37, "$class\\Reported::__invoke() is #[NoThrow] but calls new $class\\Plain(), $says"],
-            [38, "$class\\Reported::__invoke() is #[NoThrow] but throws DivisionByZeroError."],
-            [39, "$class\\Reported::__invoke() is #[NoThrow] but throws JsonException."],
-            [41, "$class\\Reported::__invoke() is #[NoThrow] but calls helper(), $says"],
+            [40, "$class\\Reported::__invoke() is #[NoThrow] but calls new $class\\Plain(), $says"],
             [41, "$class\\Reported::__invoke() is #[NoThrow] but throws DivisionByZeroError."],
-            [46, 'The closure is #[NoThrow] but throws RuntimeException.'],
-            [52, "The arrow function is #[NoThrow] but calls a function. $arrow"],
+            [42, "$class\\Reported::__invoke() is #[NoThrow] but throws JsonException."],
+            [44, "$class\\Reported::__invoke() is #[NoThrow] but calls __invoke(), $says"],
+            [44, "$class\\Reported::__invoke() is #[NoThrow] but calls helper(), $says"],
+            [44, "$class\\Reported::__invoke() is #[NoThrow] but throws DivisionByZeroError."],
+            [49, 'The closure is #[NoThrow] but throws RuntimeException.'],
+            [55, "The arrow function is #[NoThrow] but calls a function. $arrow"],
         ], $this->analyse('tests/Fixtures/Rules/nothrow.php'));
     }
 
     public function testAnApplicationThatLeavesAnErrorUnhandledIsReported(): void
     {
         $errors = $this->analyse('tests/Fixtures/Edge');
+        $edge = 'Pipeline\Pipeline<Pipeline\Tests\Fixtures\Edge\Request, Pipeline\Tests\Fixtures\Edge\Response, never>';
 
-        self::assertCount(1, $errors);
-        self::assertSame(22, $errors[0][0]);
-        self::assertStringContainsString('expects Pipeline\Pipeline<Pipeline\Tests\Fixtures\Edge\Request, Pipeline\Tests\Fixtures\Edge\Response, never>', $errors[0][1]);
-        self::assertStringContainsString('Pipeline\BrokenPipe|Pipeline\Tests\Fixtures\Edge\Missing> given', $errors[0][1]);
+        self::assertSame([23, 24], array_column($errors, 0));
+        // a domain error left
+        self::assertStringContainsString("expects $edge", $errors[0][1] ?? '');
+        self::assertStringContainsString('Pipeline\BrokenPipe|Pipeline\Tests\Fixtures\Edge\Missing> given', $errors[0][1] ?? '');
+        // every error handled, but by a handler that may throw: a BrokenPipe of its own is left
+        self::assertStringContainsString('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Edge\Request, Pipeline\Tests\Fixtures\Edge\Response, Pipeline\BrokenPipe> given', $errors[1][1] ?? '');
     }
 
     /** @return list<array{int, string}> the errors PHPStan reports, line and message */

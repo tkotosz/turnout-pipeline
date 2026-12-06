@@ -11,6 +11,9 @@ final class Marked { #[NoThrow] public function __construct(public string $value
 final class Declared { /** @throws void */ public function __construct(public string $value) {} }
 function helper(string $value): string { return $value; }
 
+final class Shout { #[NoThrow] public function __invoke(string $value): string { return "$value!"; } }
+final class Loud { public function __invoke(string $value): string { return "$value!"; } }
+
 final class Passes
 {
     #[NoThrow]
@@ -19,7 +22,7 @@ final class Passes
         $marked = new Marked(strtoupper(trim($value)));
         $declared = new Declared($value);
 
-        return $marked->value . $declared->value . $this->shout($value) . ($value === '' ? '' : strlen($value) / 2);
+        return $marked->value . $declared->value . $this->shout($value) . ($value === '' ? '' : strlen($value) / 2) . new Shout()($value);
     }
 
     #[NoThrow]
@@ -38,7 +41,7 @@ final class Reported
         $length = intdiv(10, strlen($value));
         $decoded = json_decode($value, flags: JSON_THROW_ON_ERROR);
 
-        return [$plain, $length, $decoded, helper($value), 10 % strlen($value)];
+        return [$plain, $length, $decoded, helper($value), 10 % strlen($value), new Loud()($value)];
     }
 }
 

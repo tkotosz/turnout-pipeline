@@ -6,6 +6,7 @@ namespace Pipeline\Tests\Fixtures\Edge;
 
 use Pipeline\BrokenPipe;
 use Pipeline\DomainError;
+use Pipeline\NoThrow;
 use Pipeline\Pipeline;
 
 final class Request { public string $id = ''; }
@@ -20,4 +21,7 @@ function serve(Pipeline $app): void
 
 $app = Pipeline::for(Request::class)->pipe(new Find());
 serve($app);                                                                            // errors left: reported
-serve($app->pipeError(static fn (Missing|BrokenPipe $e): Response => new Response()));  // all handled: fine
+serve($app->pipeError(static fn (Missing|BrokenPipe $e): Response => new Response()));  // the handler may throw: reported
+serve($app->pipeError(#[NoThrow] static function (Missing|BrokenPipe $e): Response {  // all handled, and the handler throws nothing: fine
+    return new Response();
+}));

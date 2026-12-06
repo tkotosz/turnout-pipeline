@@ -12,7 +12,7 @@ final class Call
 {
     /**
      * @param \Closure(): mixed $call
-     * @param \Closure(\Throwable): mixed|null $caught what a thrown exception becomes; null: it leaves the run
+     * @param \Closure(\Throwable): mixed|null $caught what a thrown exception becomes; null (marked NoThrow): it leaves the run
      */
     public static function through(StepDescription $step, mixed $input, ?Observer $observer, \Closure $call, ?\Closure $caught): mixed
     {

@@ -74,6 +74,13 @@ final readonly class NoThrowCheck
 
             return ($this->trustBuiltins && $function->isBuiltin()) || self::marked($function->getAttributes());
         }
+        if ($call instanceof Expr\FuncCall && $call->name instanceof Expr) {
+            // an invokable object called: PHPStan also gives the call to its __invoke, which is
+            // checked there (marked or not); this point is the same call
+            $classes = $scope->getType($call->name)->getObjectClassReflections();
+
+            return $classes !== [] && array_all($classes, static fn ($class): bool => $class->hasMethod('__invoke'));
+        }
         if ($call instanceof Expr\New_ && $call->class instanceof Node\Name) {
             $class = $scope->resolveName($call->class);
             if (!$this->reflection->hasClass($class)) {

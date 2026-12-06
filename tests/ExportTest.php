@@ -28,7 +28,7 @@ final class ExportTest extends TestCase
         self::assertSame(['handler', ['UserAlreadyExists']], [self::at($handler, 'kind'), self::at($handler, 'takes')]);
         // the handler is a pipeline: it gives what its pipeline gives, and holds it
         self::assertSame(['Answer a conflict', ['Response']], [self::at($handler, 'title'), self::at($handler, 'value')]);
-        self::assertSame(['UserAlreadyExists', ['LogConflict', 'Conflict']], [
+        self::assertSame(['UserAlreadyExists', ['LogConflict', 'Conflict', 'AnswerWithoutLog']], [
             self::at($handler, 'pipeline', 'input'),
             array_map(static fn (mixed $stage): mixed => self::at($stage, 'title'), self::list($handler, 'pipeline', 'stages')),
         ]);
@@ -65,24 +65,25 @@ final class ExportTest extends TestCase
     {
         $users = self::json(App::pipeline(new Users())->describe());
         $create = self::at($users, 'stages', 0, 'choices', 0);
-        $flags = static fn (mixed $stage): array => [self::at($stage, 'title'), self::at($stage, 'breaks'), self::at($stage, 'escapes')];
+        $breaks = static fn (mixed $stage): array => [self::at($stage, 'title'), self::at($stage, 'breaks')];
 
-        // a step marked NoThrow gives no BrokenPipe, one that is not does; a marked handler lets nothing out
+        // a callable marked NoThrow gives no BrokenPipe, one that is not does
         self::assertSame([
-            ['Route', false, false],
-            ['validate all', false, false],
-            ['SaveUser', true, false],
-            ['Created', false, false],
-            ['Answer a conflict', true, false],
-            ['ReportInvalid', false, false],
-        ], array_map($flags, self::list($create, 'stages')));
-        // the handler pipeline: its unmarked tee may break, so a BrokenPipe can leave it
-        self::assertTrue(self::at($create, 'stages', 4, 'pipeline', 'broken'));
-        // the app: every BrokenPipe taken, every handler marked
-        self::assertSame([false, []], [self::at($users, 'broken'), self::at($users, 'escapes')]);
+            ['Route', false],
+            ['validate all', false],
+            ['SaveUser', true],
+            ['Created', false],
+            ['Answer a conflict', false],
+            ['ReportInvalid', false],
+        ], array_map($breaks, self::list($create, 'stages')));
+        // the handler pipeline: its log's failure is a domain error, answered inside it
+        self::assertSame(['LogUnavailable'], self::at($create, 'stages', 4, 'pipeline', 'stages', 0, 'errors'));
+        self::assertSame([], self::at($create, 'stages', 4, 'errors'));
+        // the app: every BrokenPipe taken, by a handler that throws nothing
+        self::assertFalse(self::at($users, 'broken'));
     }
 
-    public function testAHandlerThatMayThrowIsWhereAnExceptionLeavesTheRun(): void
+    public function testAnUnmarkedHandlerGivesABrokenPipeLikeAStep(): void
     {
         $exported = self::json(Pipeline::for(Word::class, 'Outer')
             ->pipe(Pipeline::for(Word::class, 'Inner')
@@ -91,10 +92,11 @@ final class ExportTest extends TestCase
             ->pipeError(static fn (BrokenPipe $e): string => 'broken')
             ->describe());
 
-        // neither handler is marked: an exception can leave the run from both, the nested one too
-        self::assertSame([false, ['Long → string', 'BrokenPipe → string']], [self::at($exported, 'broken'), self::at($exported, 'escapes')]);
-        self::assertSame([true, true], [self::at($exported, 'stages', 0, 'breaks'), self::at($exported, 'stages', 0, 'escapes')]);
-        self::assertSame(['BrokenPipe → string', false, true], [self::at($exported, 'stages', 1, 'title'), self::at($exported, 'stages', 1, 'breaks'), self::at($exported, 'stages', 1, 'escapes')]);
+        // the inner handler may break: the nested pipeline does; the outer handler takes it, and may break itself
+        self::assertTrue(self::at($exported, 'stages', 0, 'pipeline', 'stages', 1, 'breaks'));
+        self::assertTrue(self::at($exported, 'stages', 0, 'breaks'));
+        self::assertSame(['BrokenPipe → string', true], [self::at($exported, 'stages', 1, 'title'), self::at($exported, 'stages', 1, 'breaks')]);
+        self::assertTrue(self::at($exported, 'broken'), 'a BrokenPipe of the last handler is left');
     }
 
     public function testErrorsNoHandlerTakesLeaveThePipeline(): void

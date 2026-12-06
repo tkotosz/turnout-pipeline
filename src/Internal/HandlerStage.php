@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pipeline\Internal;
 
+use Pipeline\BrokenPipe;
 use Pipeline\Description\StepDescription;
 use Pipeline\DomainError;
 use Pipeline\Observer;
@@ -12,8 +13,8 @@ use Pipeline\Pipeline;
 /**
  * @internal A handler on the error track: it takes the errors its parameter names; a value and
  * the other errors pass by. What it returns goes on: a value back on the value track, an error
- * on the error track. An exception it throws is not caught: it leaves the run, from however deep
- * it is nested, and is thrown to the caller.
+ * on the error track. An exception it throws becomes a BrokenPipe, for the handlers after it,
+ * unless it is marked NoThrow.
  */
 final readonly class HandlerStage implements Stage
 {
@@ -51,7 +52,9 @@ final readonly class HandlerStage implements Stage
             ? static fn (): mixed => $handler->track($error, $observer)
             : static fn (): mixed => Failed::ifError($handler($error));
 
-        return Call::through($this->description, $error, $observer, $call, null);
+        // its exception becomes a BrokenPipe, going on to the handlers after it, unless it is marked
+        // NoThrow (then the claim was wrong: it leaves the run)
+        return Call::through($this->description, $error, $observer, $call, $this->description->noThrow ? null : fn (\Throwable $e): Failed => new Failed(new BrokenPipe($e, $this->description->label)));
     }
 
     private function takes(DomainError $error): bool
