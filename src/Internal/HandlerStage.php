@@ -12,7 +12,8 @@ use Pipeline\Pipeline;
 /**
  * @internal A handler on the error track: it takes the errors its parameter names; a value and
  * the other errors pass by. What it returns goes on: a value back on the value track, an error
- * on the error track. An exception it throws is not caught.
+ * on the error track. An exception it throws is not caught: it leaves the run, from however deep
+ * it is nested, and is thrown to the caller.
  */
 final readonly class HandlerStage implements Stage
 {
@@ -34,7 +35,7 @@ final readonly class HandlerStage implements Stage
             $this->description = new StepDescription('handler', $pipeline->name, $pipeline->input, 'mixed', [$pipeline]);
             $this->accepts = [$pipeline->input];
         } else {
-            $this->description = new StepDescription('handler', Callables::label($handler), Callables::input($handler), Callables::output($handler));
+            $this->description = new StepDescription('handler', Callables::label($handler), Callables::input($handler), Callables::output($handler), [], Callables::noThrow($handler));
             $this->accepts = Callables::accepts($handler);
         }
     }

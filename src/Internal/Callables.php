@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Pipeline\Internal;
 
+use Pipeline\NoThrow;
+
 /** @internal What a step or handler is, read by reflection: its name and its types as written. */
 final class Callables
 {
@@ -26,6 +28,19 @@ final class Callables
         }
 
         return sprintf('closure at %s:%d', basename((string) $function->getFileName()), (int) $function->getStartLine());
+    }
+
+    /** Whether it is marked NoThrow: on its class or its __invoke (an invokable object), or itself. */
+    public static function noThrow(callable $callable): bool
+    {
+        if (is_object($callable) && !$callable instanceof \Closure) {
+            $class = new \ReflectionClass($callable);
+
+            return $class->getAttributes(NoThrow::class) !== []
+                || ($class->hasMethod('__invoke') && $class->getMethod('__invoke')->getAttributes(NoThrow::class) !== []);
+        }
+
+        return self::reflect($callable)->getAttributes(NoThrow::class) !== [];
     }
 
     public static function input(callable $callable): string
