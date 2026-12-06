@@ -43,7 +43,7 @@ final class ExportTest extends TestCase
         $choose = self::at($users, 'stages', 0);
 
         self::assertSame('choose', self::at($choose, 'kind'));
-        self::assertSame(['Create a user', 'List users', 'Get a user'], array_map(static fn (mixed $c): mixed => self::at($c, 'name'), self::list($choose, 'choices')));
+        self::assertSame(['Create a user', 'Import users', 'List users', 'Get a user', 'Show a profile'], array_map(static fn (mixed $c): mixed => self::at($c, 'name'), self::list($choose, 'choices')));
         self::assertSame(['NoneAccepted'], self::at($choose, 'errors'), 'a choice not taking the request is not an error of choose');
         self::assertSame(['NoneAccepted' => self::at($users, 'stages', 1, 'id')], self::at($choose, 'routes'));
 
@@ -53,12 +53,30 @@ final class ExportTest extends TestCase
         self::assertSame(['Invalid'], self::at($validate, 'errors'), "the fields' errors come together");
         self::assertSame(['into User', ['User']], [self::at($validate, 'combine', 'title'), self::at($validate, 'combine', 'value')]);
 
-        $list = self::at($choose, 'choices', 1);
+        $list = self::at($choose, 'choices', 2);
         $nested = self::at($list, 'stages', 1);
         self::assertSame(['pipeline', 'Describe every user', ['list<string>']], [self::at($nested, 'kind'), self::at($nested, 'title'), self::at($nested, 'value')]);
         $each = self::at($nested, 'pipeline', 'stages', 1);
         self::assertSame(['each', 'list<User>', 'Describe a user'], [self::at($each, 'kind'), self::at($each, 'input'), self::at($each, 'pipeline', 'name')]);
         self::assertSame(['tee', ['list<string>']], [self::at($list, 'stages', 2, 'kind'), self::at($list, 'stages', 2, 'value')], 'a tee passes on its value');
+
+        // an import: every row checked (the problems collected), then each saved
+        $import = self::at($choose, 'choices', 1);
+        self::assertSame(['validateEach', 'list<Row>', ['list<User>'], ['Invalid']], [
+            self::at($import, 'stages', 2, 'kind'),
+            self::at($import, 'stages', 2, 'input'),
+            self::at($import, 'stages', 2, 'value'),
+            self::at($import, 'stages', 2, 'errors'),
+        ]);
+        self::assertSame(['each', ['UserAlreadyExists']], [self::at($import, 'stages', 3, 'kind'), self::at($import, 'stages', 3, 'errors')]);
+        // a profile: two parts, combined; the first error stops it
+        $profile = self::at($choose, 'choices', 4, 'stages', 1);
+        self::assertSame(['all', ['the user', 'every user'], 'Profile', ['UserNotFound']], [
+            self::at($profile, 'kind'),
+            array_map(static fn (mixed $part): mixed => self::at($part, 'name'), self::list($profile, 'parts')),
+            self::at($profile, 'combine', 'title'),
+            self::at($profile, 'errors'),
+        ]);
     }
 
     public function testExceptionsAreTracedToWhereTheyCanHappen(): void
