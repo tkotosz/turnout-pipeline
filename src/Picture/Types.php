@@ -75,6 +75,7 @@ final class Types
     {
         $class = preg_replace('/^closure at /', '', $class) ?? $class;
 
-        return str_contains($class, '\\') ? substr($class, (int) strrpos($class, '\\') + 1) : $class;
+        // every class named, also inside a generic type: list<App\User> → list<User>
+        return preg_replace('/(?:\\\\?[A-Za-z_]\\w*\\\\)+(?=[A-Za-z_])/', '', $class) ?? $class;
     }
 }

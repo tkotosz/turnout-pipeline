@@ -17,8 +17,8 @@ use Pipeline\NotAccepted;
  *
  * - Every stage: an `id`, its `kind`, a `title` people read, a `detail` (its class, or a closure
  *   with its file and line), its `input`, its `value` (the types it gives on the value track) and
- *   its `errors` (the domain errors it gives, short names), and `routes`: each error → the id of
- *   the handler after it that takes it, or `out`.
+ *   its `errors` (the domain errors it gives, short names), and `routes` (an object): each error →
+ *   the id of the handler after it that takes it, or `out`.
  * - A handler also lists the errors it `takes`; its value goes on to the next stage of the value
  *   track, as a step's does.
  * - A nested pipeline (`pipeline`, `each`, `validateEach`) holds it as `pipeline`; `choose` holds
@@ -55,6 +55,10 @@ final class Export
         $value = [Types::short($pipeline->input)];
         foreach ($pipeline->steps as $step) {
             $stage = $this->stage($step);
+            if ($step->kind === 'tee') {
+                // a tee passes on the value it was given
+                $stage['value'] = $value;
+            }
             $index = count($stages);
             $value = $step->kind === 'handler' ? array_values(array_unique([...$value, ...$stage['value']])) : $stage['value'];
             if ($step->kind === 'handler') {
@@ -92,6 +96,8 @@ final class Export
             'throws' => $throws,
             'stages' => array_map(static function (array $stage): array {
                 unset($stage['classes']);
+                // an object in JSON, also when no error leaves the stage
+                $stage['routes'] = (object) $stage['routes'];
 
                 return $stage;
             }, $stages),
