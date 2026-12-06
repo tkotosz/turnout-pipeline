@@ -70,18 +70,3 @@ final class PictureTest extends TestCase
         return $arrows;
     }
 }
-
-final readonly class Word
-{
-    public function __construct(public string $value)
-    {
-    }
-}
-
-final readonly class Empty_ implements \Pipeline\DomainError
-{
-}
-
-final readonly class Long implements \Pipeline\DomainError
-{
-}

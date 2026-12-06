@@ -22,6 +22,7 @@ final class ExampleAppTest extends TestCase
         yield 'every invalid field at once' => [new Request('POST', '/users', ['name' => 'x', 'email' => 'nope']), 422, 'name: at least 2 characters; email: an email address, with an @'];
         yield 'one invalid field' => [new Request('POST', '/users', ['name' => 'grace', 'email' => 'nope']), 422, 'email: an email address, with an @'];
         yield 'a user found' => [new Request('GET', '/users/ada'), 200, 'ada <ada@example.com>'];
+        yield 'every user listed' => [new Request('GET', '/users'), 200, 'ada <ada@example.com>'];
         yield 'no such user' => [new Request('GET', '/users/bob'), 404, 'no user bob'];
         yield 'no such page' => [new Request('GET', '/nowhere'), 404, 'no such page'];
     }

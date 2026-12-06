@@ -50,7 +50,7 @@ final class Mermaid
     public static function of(PipelineDescription $pipeline): string
     {
         $picture = new self();
-        $in = $picture->node('([' . self::text('▶ ' . self::short($pipeline->input)) . '])');
+        $in = $picture->node('([' . self::text('▶ ' . Types::short($pipeline->input)) . '])');
         $drawn = $picture->pipeline($pipeline, [$in]);
         $out = $picture->node('([' . self::text('✔ ' . $pipeline->name) . '])');
         foreach ($drawn['values'] as $from) {
@@ -59,7 +59,7 @@ final class Mermaid
         if ($drawn['errors'] !== []) {
             $left = $picture->node('([' . self::text('✖ errors out') . '])');
             foreach ($drawn['errors'] as [$from, $error]) {
-                $picture->arrows[] = "    $from -. " . self::text(self::short($error)) . " .-> $left";
+                $picture->arrows[] = "    $from -. " . self::text(Types::short($error)) . " .-> $left";
             }
             $picture->arrows[] = "    style $left stroke:#c0392b,color:#c0392b";
         }
@@ -81,25 +81,25 @@ final class Mermaid
         $open = [];
         foreach ($pipeline->steps as $step) {
             if ($step->kind === 'handler') {
-                $handler = $this->node('{{' . self::text(self::named($step->label, self::types($step->input) . ' → ' . self::types($step->output))) . '}}');
+                $handler = $this->node('{{' . self::text(self::named($step->label, Types::types($step->input) . ' → ' . Types::types($step->output))) . '}}');
                 $this->arrows[] = "    style $handler stroke:#c0392b";
-                $taken = self::classes($step->input);
+                $taken = Types::classes($step->input);
                 $still = [];
                 foreach ($open as [$source, $error]) {
-                    if (self::takes($taken, $error)) {
-                        $this->arrows[] = "    $source -. " . self::text(self::short($error)) . " .-> $handler";
+                    if (Types::takes($taken, $error)) {
+                        $this->arrows[] = "    $source -. " . self::text(Types::short($error)) . " .-> $handler";
                     } else {
                         $still[] = [$source, $error];
                     }
                 }
-                if (self::takes($taken, BrokenPipe::class) && in_array(BrokenPipe::class, $taken, true)) {
+                if (Types::takes($taken, BrokenPipe::class) && in_array(BrokenPipe::class, $taken, true)) {
                     $this->arrows[] = '    ' . $this->throws() . " -. BrokenPipe .-> $handler";
                 }
                 $open = $still;
-                foreach (self::errorsOf($step->output) as $error) {
+                foreach (Types::errorsOf($step->output) as $error) {
                     $open[] = [$handler, $error];
                 }
-                if (self::valuesOf($step->output) !== []) {
+                if (Types::valuesOf($step->output) !== []) {
                     $current[] = $handler;
                 }
                 continue;
@@ -124,10 +124,10 @@ final class Mermaid
             case 'step':
             case 'tee':
                 $shape = $step->kind === 'tee' ? ['[/', '/]'] : ['[', ']'];
-                $node = $this->node($shape[0] . self::text(($step->kind === 'tee' ? 'tee ' : '') . self::named($step->label, self::types($step->input) . ' → ' . self::types($step->output))) . $shape[1]);
+                $node = $this->node($shape[0] . self::text(($step->kind === 'tee' ? 'tee ' : '') . self::named($step->label, Types::types($step->input) . ' → ' . Types::types($step->output))) . $shape[1]);
                 $this->edges($from, $node);
 
-                return ['values' => [$node], 'errors' => self::from($node, self::errorsOf($step->output))];
+                return ['values' => [$node], 'errors' => self::from($node, Types::errorsOf($step->output))];
             case 'pipeline':
                 $nested = $step->holds[0] ?? throw new \LogicException('no pipeline');
                 $only = count($nested->steps) === 1 ? $nested->steps[0] : null;
@@ -176,11 +176,11 @@ final class Mermaid
                         $values = [...$values, ...$drawn['values']];
                         $errors = [...$errors, ...$drawn['errors']];
                     }
-                    $combine = $this->node('[' . self::text(self::isClosure($step->label) ? 'into ' . self::types($step->output) : 'into ' . self::short($step->label) . "\n→ " . self::types($step->output)) . ']');
+                    $combine = $this->node('[' . self::text(Types::isClosure($step->label) ? 'into ' . Types::types($step->output) : 'into ' . Types::short($step->label) . "\n→ " . Types::types($step->output)) . ']');
                     $this->edges($values, $combine);
                     $errors = $step->kind === 'all' ? $errors : self::collected($errors, $this->current);
 
-                    return ['values' => [$combine], 'errors' => [...$errors, ...self::from($combine, self::errorsOf($step->output))]];
+                    return ['values' => [$combine], 'errors' => [...$errors, ...self::from($combine, Types::errorsOf($step->output))]];
                 });
             default:
                 throw new \LogicException("Unknown stage $step->kind");
@@ -268,70 +268,13 @@ final class Mermaid
         return array_map(static fn (string $error): array => [$node, $error], $errors);
     }
 
-    /** @param list<string> $taken the classes a handler takes; none: every error */
-    private static function takes(array $taken, string $error): bool
-    {
-        if ($taken === [] || in_array(DomainError::class, $taken, true)) {
-            return true;
-        }
-        foreach ($taken as $class) {
-            if (is_a($error, $class, true)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /** @return list<string> the domain error classes in a type as written */
-    private static function errorsOf(string $type): array
-    {
-        return array_values(array_filter(self::classes($type), static fn (string $class): bool => is_a($class, DomainError::class, true)));
-    }
-
-    /** @return list<string> the parts of a type as written that are not domain errors */
-    private static function valuesOf(string $type): array
-    {
-        return array_values(array_filter(self::parts($type), static fn (string $part): bool => !is_a($part, DomainError::class, true)));
-    }
-
-    /** @return list<string> the classes named in a type as written */
-    private static function classes(string $type): array
-    {
-        return array_values(array_filter(self::parts($type), static fn (string $part): bool => class_exists($part) || interface_exists($part)));
-    }
-
-    /** @return list<string> */
-    private static function parts(string $type): array
-    {
-        return array_values(array_filter(array_map(static fn (string $part): string => ltrim(trim($part, ' ()'), '?\\'), explode('|', $type)), static fn (string $part): bool => $part !== '' && $part !== 'null'));
-    }
-
-    /** A type as written, with short class names. */
-    private static function types(string $type): string
-    {
-        return implode('|', array_map(self::short(...), self::parts($type))) ?: 'mixed';
-    }
-
     /**
      * A node's text: a named step's name above its types; a closure's types alone (where it is
      * written, its file and line, says nothing about what it does).
      */
     private static function named(string $label, string $types): string
     {
-        return self::isClosure($label) ? $types : self::short($label) . "\n" . $types;
-    }
-
-    private static function isClosure(string $label): bool
-    {
-        return str_starts_with($label, 'closure at ');
-    }
-
-    private static function short(string $class): string
-    {
-        $class = preg_replace('/^closure at /', '', $class) ?? $class;
-
-        return str_contains($class, '\\') ? substr($class, (int) strrpos($class, '\\') + 1) : $class;
+        return Types::isClosure($label) ? $types : Types::short($label) . "\n" . $types;
     }
 
     /** Text for a Mermaid label: quoted, with line breaks and the characters Mermaid reads otherwise escaped. */
