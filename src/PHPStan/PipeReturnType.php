@@ -50,7 +50,7 @@ final class PipeReturnType implements DynamicMethodReturnTypeExtension
         return new GenericObjectType(Pipeline::class, [
             $in,
             $written[1],
-            TypeCombinator::union($errors, TypeCombinator::intersect($acceptor->getReturnType(), new ObjectType(DomainError::class))),
+            Pipelines::errors(TypeCombinator::union($errors, TypeCombinator::intersect($acceptor->getReturnType(), new ObjectType(DomainError::class)))),
         ]);
     }
 }

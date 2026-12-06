@@ -39,6 +39,12 @@ final class Export
 {
     private int $next = 0;
 
+    /** @var list<int> the descriptions from the root to the stage being exported (their object ids) */
+    private array $path = [];
+
+    /** @var array<string, string> each stage's chain of descriptions (`12/40/41`) → its id */
+    private array $keys = [];
+
     private function __construct()
     {
     }
@@ -47,6 +53,22 @@ final class Export
     public static function of(PipelineDescription $pipeline): array
     {
         return new self()->pipeline($pipeline);
+    }
+
+    /**
+     * The id `of()` gives each stage, by the chain of description objects from the root to it,
+     * object ids joined with `/`. Within the process describing the pipeline, an observer keeping
+     * the same chain while the pipeline runs (started: in, gave or failed: out) finds the stage
+     * of every event, also of a pipeline used in two places.
+     *
+     * @return array<string, string>
+     */
+    public static function keys(PipelineDescription $pipeline): array
+    {
+        $export = new self();
+        $export->pipeline($pipeline);
+
+        return $export->keys;
     }
 
     /** @return Exported */
@@ -121,6 +143,21 @@ final class Export
      * @return array<string, mixed>&array{id: string, classes: list<string>, routes: array<string, string>, value: list<string>, breaks: bool}
      */
     private function stage(StepDescription $step): array
+    {
+        $this->path[] = spl_object_id($step);
+        try {
+            $stage = $this->stageOf($step);
+        } finally {
+            array_pop($this->path);
+        }
+
+        return $stage;
+    }
+
+    /**
+     * @return array<string, mixed>&array{id: string, classes: list<string>, routes: array<string, string>, value: list<string>, breaks: bool}
+     */
+    private function stageOf(StepDescription $step): array
     {
         $stage = [
             'id' => 's' . $this->next++,
@@ -206,6 +243,7 @@ final class Export
             }
         }
         $stage['errors'] = array_map(Types::short(...), $stage['classes']);
+        $this->keys[implode('/', $this->path)] = $stage['id'];
 
         return $stage;
     }
