@@ -3,7 +3,7 @@
 Beyond a straight line of steps, a few constructs cover the shapes flows take: a side effect, a
 reused piece, a handler with steps of its own, a choice between routes, a list, several pieces
 of work on one input, validation that reports every problem at once. Each is a pipeline itself,
-so they nest. The pictures are boards from the [viewer](viewer.md), of the example application.
+so they nest. Each picture is the [viewer](viewer.md)'s board of the example above it.
 
 Each example ends with a handler taking `BrokenPipe` (what an exception becomes), marked
 `#[NoThrow]`: the result is then never an error, and PHPStan knows it is a value. See
@@ -19,6 +19,8 @@ could not be written); an exception becomes a `BrokenPipe`.
 <?php
 
 declare(strict_types=1);
+
+// Viewer: constructs-tee $place
 
 use Pipeline\BrokenPipe;
 use Pipeline\NoThrow;
@@ -49,10 +51,9 @@ order 7 placed
 confirmation for order 7
 ```
 
-On a board a tee is a chip on the value track whose value is the one it was given
-(`Audit` in the example's List users):
+On a board a tee is a chip on the value track whose value is the one it was given:
 
-![List users: a nested pipeline, a tee](images/list-users.png)
+![The pipeline above: a tee, then a step](images/constructs-tee.png)
 
 ## A pipeline as a step
 
@@ -63,6 +64,8 @@ errors it can end with join the outer pipeline's. Use it to name and reuse a pie
 <?php
 
 declare(strict_types=1);
+
+// Viewer: constructs-nesting $shout
 
 use Pipeline\BrokenPipe;
 use Pipeline\DomainError;
@@ -99,6 +102,8 @@ HELLO!
 (nothing to say)
 ```
 
+![The pipeline above: a nested pipeline (it opens)](images/constructs-nesting.png)
+
 ## A pipeline as an error handler
 
 `pipeError()` takes a pipeline too: it handles the errors of the class it starts from, which
@@ -109,6 +114,8 @@ What it gives goes back on the outer value track; its own errors go on the outer
 <?php
 
 declare(strict_types=1);
+
+// Viewer: constructs-handler-pipeline $pay
 
 use Pipeline\BrokenPipe;
 use Pipeline\DomainError;
@@ -152,7 +159,7 @@ Your card was declined.
 declined: over the limit
 ```
 
-![Answer a conflict: a handler that is a pipeline](images/handler-pipeline.png)
+![The pipeline above: a handler that is a pipeline (it opens)](images/constructs-handler-pipeline.png)
 
 ## choose: the first pipeline that accepts the input
 
@@ -165,6 +172,8 @@ gives `NoneAccepted`. Errors other than `NotAccepted` are the choice's own: they
 <?php
 
 declare(strict_types=1);
+
+// Viewer: constructs-choose $cli › choose
 
 use Pipeline\BrokenPipe;
 use Pipeline\Construct;
@@ -200,10 +209,10 @@ Hello! Bye! Unknown command.
 ```
 
 PHPStan types `choose` with the errors of its pipelines, `NotAccepted` replaced by
-`NoneAccepted`. On a board the input comes on the value track into the first choice; what a
-choice does not accept goes on a middle track to the next:
+`NoneAccepted`. On a board (inside the `choose` above) the input comes on the value track into the first
+choice; what a choice does not accept goes on a middle track to the next:
 
-![choose: five routes](images/choose.png)
+![Inside the choose above](images/constructs-choose.png)
 
 ## each: a pipeline for every item of a list
 
@@ -214,6 +223,8 @@ their values. The first item that ends with an error stops it, and that error is
 <?php
 
 declare(strict_types=1);
+
+// Viewer: constructs-each $formatAll
 
 use Pipeline\Construct;
 use Pipeline\DomainError;
@@ -253,6 +264,8 @@ stopped at -5
 
 Its type: `Pipeline<list<Price>, list<string>, Negative|BrokenPipe>`.
 
+![The each above](images/constructs-each.png)
+
 ## all: several pipelines on one input, combined
 
 `Construct::all($a, $b, …)->into($combine)` runs several pipelines on the same input, in order,
@@ -264,6 +277,8 @@ lookups, a user and their settings.
 <?php
 
 declare(strict_types=1);
+
+// Viewer: constructs-all $compare › all
 
 use Pipeline\Construct;
 use Pipeline\DomainError;
@@ -308,7 +323,7 @@ PHPStan checks the combining function against the parts: its parameters, in orde
 what each part gives ("Part 2 of all() gives int, but the combining function takes string for
 $second."), and their number must match.
 
-![all: two parts into Compare](images/all.png)
+![Inside the all above](images/constructs-all.png)
 
 ## validateAll: every check, every problem at once
 
@@ -323,6 +338,8 @@ arrow function).
 <?php
 
 declare(strict_types=1);
+
+// Viewer: constructs-validate-all $signUp › validate all
 
 use Pipeline\BrokenPipe;
 use Pipeline\Construct;
@@ -382,7 +399,7 @@ A `BrokenPipe` is never inside an `Invalid`: something broken is not a validatio
 is given as it is. On a board the parts stand in a column, each going straight into the
 combining chip; their errors are collected into one:
 
-![validate all: five checks](images/validate-all.png)
+![Inside the validateAll above](images/constructs-validate-all.png)
 
 ## validateEach: every item, every problem at once
 
@@ -394,6 +411,8 @@ item's position (an import that reports every bad row).
 <?php
 
 declare(strict_types=1);
+
+// Viewer: constructs-validate-each $importAll
 
 use Pipeline\BrokenPipe;
 use Pipeline\Construct;
@@ -438,7 +457,7 @@ echo $importAll(new Row('ada@example.com')), "\n";
 bad rows: 2, 4
 ```
 
-![Import users: validate each, then each](images/import.png)
+![The pipeline above: a validate each, then the count](images/constructs-validate-each.png)
 
 ## Which one
 

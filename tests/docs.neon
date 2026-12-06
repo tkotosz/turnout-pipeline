@@ -4,3 +4,6 @@ includes:
 
 parameters:
     level: max
+    excludePaths:
+        # the docs' pipelines, for drawing them: not a snippet
+        - ../var/docs/pipelines.php
