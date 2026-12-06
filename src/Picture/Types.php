@@ -42,13 +42,43 @@ final class Types
     /** @return list<string> the classes named in a type as written */
     public static function classes(string $type): array
     {
-        return array_values(array_filter(self::parts($type), static fn (string $part): bool => class_exists($part) || interface_exists($part)));
+        // a generic class (`Invalid<InvalidField>`) is its class
+        $classes = array_map(static fn (string $part): string => (string) preg_replace('/<.*$/s', '', $part), self::parts($type));
+
+        return array_values(array_filter($classes, static fn (string $part): bool => class_exists($part) || interface_exists($part)));
     }
 
     /** @return list<string> */
     public static function parts(string $type): array
     {
-        return array_values(array_filter(array_map(static fn (string $part): string => ltrim(trim($part, ' ()'), '?\\'), explode('|', $type)), static fn (string $part): bool => $part !== '' && $part !== 'null'));
+        return array_values(array_filter(array_map(static fn (string $part): string => ltrim(trim($part, ' ()'), '?\\'), self::split($type)), static fn (string $part): bool => $part !== '' && $part !== 'null'));
+    }
+
+    /**
+     * A union's parts, split at the `|` outside brackets: `list<int|string>|Error` is two parts.
+     *
+     * @return list<string>
+     */
+    public static function split(string $type): array
+    {
+        $parts = [];
+        $depth = 0;
+        $part = '';
+        foreach (str_split($type) as $char) {
+            $depth += match ($char) {
+                '<', '{', '(' => 1,
+                '>', '}', ')' => -1,
+                default => 0,
+            };
+            if ($char === '|' && $depth === 0) {
+                $parts[] = trim($part);
+                $part = '';
+                continue;
+            }
+            $part .= $char;
+        }
+
+        return [...$parts, trim($part)];
     }
 
     /** A type as written, with short class names. */

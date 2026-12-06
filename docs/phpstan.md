@@ -26,6 +26,12 @@ includes:
 A step's return type is the source of everything: write it (`User|UserNotFound`). A step without
 one is `mixed`, and the pipeline knows nothing after it.
 
+A type PHP cannot write (`list<User>`, `array<string, int>`, `Invalid<InvalidField>`) is written in
+PHPDoc, as usual: `@return list<User>` on the step, `@param list<User> $users` on the next one.
+PHPStan types the pipeline with it, and the pipeline's description (what the viewer shows) reads
+it too. A domain error must be in the native type as well (`array|UserNotFound` natively,
+`list<User>|UserNotFound` in PHPDoc), as PHP requires for a returned object anyway.
+
 ## What it checks
 
 ### Every error handled
@@ -112,5 +118,3 @@ parameters:
   not say which call in an arrow function may throw. Use a closure or a method for more.
 - **A marked body may not call a closure value**: what the closure calls cannot be checked from
   where it is called. Use a method marked `#[NoThrow]`.
-- **Types written only in PHPDoc** (`@return list<User>`) type the pipeline, but the viewer's
-  description reads the native type (`array`).
