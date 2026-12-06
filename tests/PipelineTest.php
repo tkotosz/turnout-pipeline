@@ -332,6 +332,22 @@ final class PipelineTest extends TestCase
         self::assertSame(TooShort::class, $description->steps[2]->input);
     }
 
+    public function testAStepCanBeGivenANameForPeopleToRead(): void
+    {
+        $steps = Pipeline::for(Text::class)
+            ->pipe(static fn (Text $t): Text|TooShort => strlen($t->value) < 2 ? new TooShort() : $t, 'Take the text')
+            ->tee(static function (Text $t): void {
+            }, 'Look at it')
+            ->pipe(Construct::all(Pipeline::for(Text::class))->into(static fn (Text $t): Text => $t, 'Keep it'))
+            ->pipeError(static fn (TooShort $e): Text => new Text('short'), 'Answer short')
+            ->pipe(new Upper())
+            ->describe()->steps;
+
+        self::assertSame(['Take the text', 'Look at it', null, 'Answer short', null], array_map(static fn (StepDescription $step): ?string => $step->name, $steps));
+        self::assertSame('Keep it', $steps[2]->holds[0]->steps[0]->name ?? null, 'the combining function of an all');
+        self::assertStringStartsWith('closure at', $steps[0]->label, 'where it is written stays');
+    }
+
     public function testADescriptionReadsTypesWrittenInPHPDoc(): void
     {
         $steps = Pipeline::for(Text::class)

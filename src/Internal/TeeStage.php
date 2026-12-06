@@ -18,9 +18,9 @@ final readonly class TeeStage implements Stage
     private StepDescription $description;
 
     /** @param callable(mixed): mixed $action */
-    public function __construct(private mixed $action)
+    public function __construct(private mixed $action, ?string $name = null)
     {
-        $this->description = new StepDescription('tee', Callables::label($action), Callables::input($action), Callables::output($action), [], Callables::noThrow($action));
+        $this->description = new StepDescription('tee', Callables::label($action), Callables::input($action), Callables::output($action), [], Callables::noThrow($action), $name);
     }
 
     public function run(mixed $value, ?Observer $observer): mixed

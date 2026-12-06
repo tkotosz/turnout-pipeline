@@ -83,7 +83,8 @@ its `name`, `input` (a class) and `steps`, each a `StepDescription`:
 - `input` and `output`: its parameter and return types, as written (in PHPDoc when there, such
   as `list<User>`);
 - `holds`: the pipelines it holds (a nested pipeline, the choices, the parts, the item pipeline);
-- `noThrow`: whether it is marked `#[NoThrow]`.
+- `noThrow`: whether it is marked `#[NoThrow]`;
+- `name`: the name it was given (`pipe($fn, 'Price the order')`), or null.
 
 The viewer's JSON (`Pipeline\Picture\Export::of($pipeline->describe())`) and the Mermaid picture
 (`Pipeline\Picture\Mermaid::of(...)`) are made from it.

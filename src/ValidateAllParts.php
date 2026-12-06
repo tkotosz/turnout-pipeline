@@ -28,11 +28,12 @@ final readonly class ValidateAllParts
      * parameters are checked against the parts.
      *
      * @param callable $combine one parameter per part, in order
+     * @param string|null $name what people read for it (in the viewer), instead of its class or its types
      * @return Pipeline<TIn, mixed, DomainError>
      */
-    public function into(callable $combine): Pipeline
+    public function into(callable $combine, ?string $name = null): Pipeline
     {
-        $stage = new ValidateAllStage($this->parts, $combine);
+        $stage = new ValidateAllStage($this->parts, $combine, $name);
 
         /** @var Pipeline<TIn, mixed, DomainError> */
         return Pipeline::ofStage('validate all into ' . Callables::label($combine), $stage->describe()->input, $stage);

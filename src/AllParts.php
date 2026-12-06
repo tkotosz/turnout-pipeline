@@ -29,11 +29,12 @@ final readonly class AllParts
      * extension; the function's parameters are checked against the parts.
      *
      * @param callable $combine one parameter per part, in order
+     * @param string|null $name what people read for it (in the viewer), instead of its class or its types
      * @return Pipeline<TIn, mixed, DomainError>
      */
-    public function into(callable $combine): Pipeline
+    public function into(callable $combine, ?string $name = null): Pipeline
     {
-        $stage = new AllStage($this->parts, $combine);
+        $stage = new AllStage($this->parts, $combine, $name);
 
         /** @var Pipeline<TIn, mixed, DomainError> */
         return Pipeline::ofStage('all into ' . Callables::label($combine), $stage->describe()->input, $stage);

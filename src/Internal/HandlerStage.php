@@ -29,14 +29,14 @@ final readonly class HandlerStage implements Stage
      *
      * @param callable(DomainError): mixed $handler
      */
-    public function __construct(private mixed $handler)
+    public function __construct(private mixed $handler, ?string $name = null)
     {
         if ($handler instanceof Pipeline) {
             $pipeline = $handler->describe();
-            $this->description = new StepDescription('handler', $pipeline->name, $pipeline->input, 'mixed', [$pipeline]);
+            $this->description = new StepDescription('handler', $pipeline->name, $pipeline->input, 'mixed', [$pipeline], false, $name);
             $this->accepts = [$pipeline->input];
         } else {
-            $this->description = new StepDescription('handler', Callables::label($handler), Callables::input($handler), Callables::output($handler), [], Callables::noThrow($handler));
+            $this->description = new StepDescription('handler', Callables::label($handler), Callables::input($handler), Callables::output($handler), [], Callables::noThrow($handler), $name);
             $this->accepts = Callables::accepts($handler);
         }
     }

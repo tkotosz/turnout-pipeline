@@ -45,7 +45,8 @@ format the viewer reads, for other tools.
   the value rail, the errors so far below the error rail. Read along the error rail to see the
   union grow at each step and shrink at each handler.
 - **A chip** is a step (blue), an error handler (red), a tee (teal), or something that opens
-  (purple: a nested pipeline, a construct). Its title is the class, or a closure's types.
+  (purple: a nested pipeline, a construct). Its title is the name it was given
+  (`pipe($fn, 'Price the order')`), its class, or a closure's types.
 - **The hub** (the white dot) is where a chip switches rails: a step's domain errors curve down
   to the error rail (`+ UserAlreadyExists`), a handler's recovered value curves up (`takes …`).
 - **`⚡ BrokenPipe`** on the error rail is what an exception becomes: it appears after every chip

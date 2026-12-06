@@ -10,9 +10,9 @@ them.
 | Method | What it does | Explained in |
 | --- | --- | --- |
 | `Pipeline::for(string $input, ?string $name = null)` | starts a pipeline taking a value of the class `$input`; `$name` is what people read (the class's short name by default). `Pipeline<A, A, never>` | [Getting started](getting-started.md) |
-| `->pipe(callable $step)` | adds a step: a callable taking the value, or another pipeline | [Concepts](concepts.md), [Constructs](constructs.md#a-pipeline-as-a-step) |
-| `->tee(callable $action)` | adds an action whose result is ignored: the value goes on unchanged (a domain error it returns goes on the error track) | [Constructs](constructs.md#tee-a-side-effect) |
-| `->pipeError(callable $handler)` | adds an error handler: it takes the errors its first parameter names; or a pipeline, taking the errors of the class it starts from | [Concepts](concepts.md#an-error-handler), [Constructs](constructs.md#a-pipeline-as-an-error-handler) |
+| `->pipe(callable $step, ?string $name = null)` | adds a step: a callable taking the value, or another pipeline; `$name` is what people read for it | [Concepts](concepts.md), [Constructs](constructs.md#a-pipeline-as-a-step) |
+| `->tee(callable $action, ?string $name = null)` | adds an action whose result is ignored: the value goes on unchanged (a domain error it returns goes on the error track) | [Constructs](constructs.md#tee-a-side-effect) |
+| `->pipeError(callable $handler, ?string $name = null)` | adds an error handler: it takes the errors its first parameter names; or a pipeline, taking the errors of the class it starts from | [Concepts](concepts.md#an-error-handler), [Constructs](constructs.md#a-pipeline-as-an-error-handler) |
 | `->named(string $name)` | the same pipeline under another name | |
 | `$pipeline($input)` | runs it: the value it ends with, or the domain error (`TOut\|TErr`) | [Concepts](concepts.md#running-it) |
 | `->run(mixed $input, ?Observer $observer = null)` | runs it, telling the observer about every step | [Observing runs](observing.md) |
@@ -24,8 +24,8 @@ them.
 | --- | --- | --- |
 | `Construct::choose(Pipeline ...$choices)` | the first pipeline that accepts the input (does not give `NotAccepted`); `NoneAccepted` when none does | [Constructs](constructs.md#choose-the-first-pipeline-that-accepts-the-input) |
 | `Construct::each(Pipeline $each)` | the pipeline run for every item of a list; the first error stops it | [Constructs](constructs.md#each-a-pipeline-for-every-item-of-a-list) |
-| `Construct::all(Pipeline ...$parts)->into(callable $combine)` | the parts run on one input, their values combined; the first error stops it | [Constructs](constructs.md#all-several-pipelines-on-one-input-combined) |
-| `Construct::validateAll(Pipeline ...$parts)->into(callable $combine)` | every part runs; their values combined, or one `Invalid` with every error | [Constructs](constructs.md#validateall-every-check-every-problem-at-once) |
+| `Construct::all(Pipeline ...$parts)->into(callable $combine, ?string $name = null)` | the parts run on one input, their values combined; the first error stops it | [Constructs](constructs.md#all-several-pipelines-on-one-input-combined) |
+| `Construct::validateAll(Pipeline ...$parts)->into(callable $combine, ?string $name = null)` | every part runs; their values combined, or one `Invalid` with every error | [Constructs](constructs.md#validateall-every-check-every-problem-at-once) |
 | `Construct::validateEach(Pipeline $each)` | every item runs; their values, or one `Invalid` with every item's error | [Constructs](constructs.md#validateeach-every-item-every-problem-at-once) |
 
 `all()` and `validateAll()` give an `AllParts` or a `ValidateAllParts`, whose only method is
@@ -53,7 +53,7 @@ them.
 | Class | Fields |
 | --- | --- |
 | `Description\PipelineDescription` | `$name`, `$input`, `$steps` (a list of `StepDescription`) |
-| `Description\StepDescription` | `$kind`, `$label`, `$input`, `$output`, `$holds` (the pipelines it holds), `$noThrow` |
+| `Description\StepDescription` | `$kind`, `$label`, `$input`, `$output`, `$holds` (the pipelines it holds), `$noThrow`, `$name` (the name given, or null) |
 
 ## Pictures
 
