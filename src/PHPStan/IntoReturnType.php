@@ -69,7 +69,7 @@ final readonly class IntoReturnType implements DynamicMethodReturnTypeExtension
         return new GenericObjectType(Pipeline::class, [
             $parts->getTemplateType($this->parts, 'TIn'),
             TypeCombinator::remove($returned, $domainError),
-            TypeCombinator::union($errors, TypeCombinator::intersect($returned, $domainError), ...$own),
+            Pipelines::errors(TypeCombinator::union($errors, TypeCombinator::intersect($returned, $domainError), ...$own)),
         ]);
     }
 }

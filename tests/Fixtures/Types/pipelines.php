@@ -74,3 +74,6 @@ final class Log { public function __invoke(Taken $e): void {} }
 $answerTaken = Pipeline::for(Taken::class)->tee(new Log())->pipe(static fn (Taken $e): Response => new Response());
 assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\Taken, Pipeline\Tests\Fixtures\Types\Response, Pipeline\BrokenPipe>', $answerTaken);
 assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\Request, Pipeline\Tests\Fixtures\Types\Response, Pipeline\BrokenPipe|Pipeline\Tests\Fixtures\Types\Down|Pipeline\Tests\Fixtures\Types\InvalidRequest>', $saved->pipeError($answerTaken));
+
+// a pipeline with every error handled can be used further: no unresolvable type
+assertType('Pipeline\Pipeline<list<Pipeline\Tests\Fixtures\Types\Request>, list<Pipeline\Tests\Fixtures\Types\Response>, *NEVER*>', Construct::each($all));

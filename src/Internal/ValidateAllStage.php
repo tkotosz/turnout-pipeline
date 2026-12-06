@@ -40,13 +40,17 @@ final readonly class ValidateAllStage implements Stage
         if ($value instanceof Failed) {
             return $value;
         }
-        $values = Collect::run(array_map(static fn (Pipeline $part): array => [$part, $value], $this->parts), $observer);
-        if ($values instanceof Failed) {
-            return $values;
-        }
-        $combine = $this->combine;
+        [$parts, $combine] = [$this->parts, $this->combine];
 
-        return Call::through($this->description, $values, $observer, static fn (): mixed => Failed::ifError($combine(...$values)), $this->description->noThrow ? null : fn (\Throwable $e): Failed => new Failed(new BrokenPipe($e, $this->description->label)));
+        // every part, then the combining function: one stage for the observer, from input to result
+        return Call::through($this->description, $value, $observer, static function () use ($parts, $combine, $value, $observer): mixed {
+            $values = Collect::run(array_map(static fn (Pipeline $part): array => [$part, $value], $parts), $observer);
+            if ($values instanceof Failed) {
+                return $values;
+            }
+
+            return Failed::ifError($combine(...$values));
+        }, $this->description->noThrow ? null : fn (\Throwable $e): Failed => new Failed(new BrokenPipe($e, $this->description->label)));
     }
 
     public function describe(): StepDescription

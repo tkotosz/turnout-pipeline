@@ -40,17 +40,21 @@ final readonly class AllStage implements Stage
         if ($value instanceof Failed) {
             return $value;
         }
-        $values = [];
-        foreach ($this->parts as $part) {
-            $result = $part->track($value, $observer);
-            if ($result instanceof Failed) {
-                return $result;
-            }
-            $values[] = $result;
-        }
-        $combine = $this->combine;
+        [$parts, $combine] = [$this->parts, $this->combine];
 
-        return Call::through($this->description, $values, $observer, static fn (): mixed => Failed::ifError($combine(...$values)), $this->description->noThrow ? null : fn (\Throwable $e): Failed => new Failed(new BrokenPipe($e, $this->description->label)));
+        // the parts, then the combining function: one stage for the observer, from input to result
+        return Call::through($this->description, $value, $observer, static function () use ($parts, $combine, $value, $observer): mixed {
+            $values = [];
+            foreach ($parts as $part) {
+                $result = $part->track($value, $observer);
+                if ($result instanceof Failed) {
+                    return $result;
+                }
+                $values[] = $result;
+            }
+
+            return Failed::ifError($combine(...$values));
+        }, $this->description->noThrow ? null : fn (\Throwable $e): Failed => new Failed(new BrokenPipe($e, $this->description->label)));
     }
 
     public function describe(): StepDescription

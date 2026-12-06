@@ -72,6 +72,9 @@ start handler
 gave handler: 'broken'
 ```
 
+`Pipeline\Trace\Recorder` is an observer recording a run for the viewer to replay: see
+[Runs](runs.md).
+
 ## describe()
 
 `$pipeline->describe()` gives what a pipeline is, as plain objects: a `PipelineDescription` with
