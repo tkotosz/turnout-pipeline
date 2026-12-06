@@ -19,7 +19,12 @@ final class Summary
     /** how many fields of an object are shown */
     private const int FIELDS = 3;
 
-    /** @return array{type: string, error?: true, broken?: true, text?: string} */
+    /** the whole value, as data: how deep, how many items of a list or fields of an object, how long a string */
+    private const int DEPTH = 4;
+    private const int ITEMS = 50;
+    private const int CHARACTERS = 1000;
+
+    /** @return array{type: string, error?: true, broken?: true, text?: string, full?: mixed} */
     public static function of(mixed $value, bool $values): array
     {
         $summary = ['type' => self::type($value)];
@@ -35,6 +40,7 @@ final class Summary
             if ($text !== null) {
                 $summary['text'] = mb_strlen($text) > self::LONGEST ? mb_substr($text, 0, self::LONGEST - 1) . '…' : $text;
             }
+            $summary['full'] = self::full($value, self::DEPTH);
         }
 
         return $summary;
@@ -58,6 +64,52 @@ final class Summary
             is_object($value) => self::object($value, $depth),
             default => null,
         };
+    }
+
+    /**
+     * The whole value as data (for JSON): scalars as they are, a list or an array by its items,
+     * an object as `{"@": its class, field: …}` (its public fields), an exception by its class and
+     * message; down to a depth, a number of items, a length of string (cut: `…`).
+     */
+    private static function full(mixed $value, int $depth): mixed
+    {
+        if (is_string($value)) {
+            return mb_strlen($value) > self::CHARACTERS ? mb_substr($value, 0, self::CHARACTERS) . '…' : $value;
+        }
+        if ($value === null || is_scalar($value)) {
+            return $value;
+        }
+        if ($value instanceof \Throwable) {
+            return ['@' => $value::class, 'message' => self::full($value->getMessage(), 0)];
+        }
+        if ($depth === 0) {
+            return is_object($value) ? ['@' => self::short($value::class), '…' => true] : self::type($value);
+        }
+        if (is_array($value)) {
+            $items = [];
+            foreach (array_slice($value, 0, self::ITEMS, true) as $key => $item) {
+                $items[$key] = self::full($item, $depth - 1);
+            }
+            if (count($value) > self::ITEMS) {
+                $items['…'] = (count($value) - self::ITEMS) . ' more';
+            }
+
+            return $items;
+        }
+        if (is_object($value)) {
+            $fields = ['@' => self::short($value::class)];
+            $all = get_object_vars($value);
+            foreach (array_slice($all, 0, self::ITEMS, true) as $name => $field) {
+                $fields[$name] = self::full($field, $depth - 1);
+            }
+            if (count($all) > self::ITEMS) {
+                $fields['…'] = (count($all) - self::ITEMS) . ' more';
+            }
+
+            return $fields;
+        }
+
+        return get_debug_type($value);
     }
 
     private static function object(object $value, int $depth): string

@@ -169,10 +169,15 @@ final class TraceTest extends TestCase
     {
         $response = new \Pipeline\Examples\Users\Response(409, 'ada@example.com is taken');
 
-        self::assertSame(['type' => 'Response', 'text' => 'Response(status: 409, body: "ada@example.com is taken")'], Summary::of($response, true));
+        self::assertSame(['type' => 'Response', 'text' => 'Response(status: 409, body: "ada@example.com is taken")', 'full' => ['@' => 'Response', 'status' => 409, 'body' => 'ada@example.com is taken']], Summary::of($response, true));
+        // the whole value: every field, nested
+        $request = new Request('POST', '/users', ['name' => 'ada', 'email' => 'ada@example.com'], [['name' => 'x']]);
+        self::assertSame(['@' => 'Request', 'method' => 'POST', 'path' => '/users', 'body' => ['name' => 'ada', 'email' => 'ada@example.com'], 'rows' => [['name' => 'x']]], Summary::of($request, true)['full'] ?? null);
         self::assertSame(['type' => 'Response'], Summary::of($response, false), 'values left out: the type only');
         self::assertSame('Request(method: "GET", path: "/users", body: list(0), …)', Summary::of(new Request('GET', '/users'), true)['text'] ?? null, 'the first three fields, then …');
-        self::assertSame(['type' => 'BrokenPipe: RuntimeException', 'error' => true, 'broken' => true, 'text' => 'disk full'], Summary::of(new BrokenPipe(new \RuntimeException('disk full'), 'Log'), true));
+        $broken = Summary::of(new BrokenPipe(new \RuntimeException('disk full'), 'Log'), true);
+        self::assertSame(['BrokenPipe: RuntimeException', true, true, 'disk full'], [$broken['type'], $broken['error'] ?? null, $broken['broken'] ?? null, $broken['text'] ?? null]);
+        self::assertSame(['@' => 'BrokenPipe', 'exception' => ['@' => 'RuntimeException', 'message' => 'disk full'], 'step' => 'Log'], $broken['full'] ?? null);
     }
 
     public function testAnIdOutsideTheFolderIsRefused(): void
