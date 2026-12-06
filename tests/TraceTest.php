@@ -15,6 +15,7 @@ use Pipeline\Picture\Export;
 use Pipeline\Pipeline;
 use Pipeline\Trace\Keep;
 use Pipeline\Trace\Recorder;
+use Pipeline\Trace\Summary;
 use Pipeline\Trace\Traces;
 
 /** Runs recorded: every event tied to its stage on the board, and kept as files. */
@@ -141,7 +142,7 @@ final class TraceTest extends TestCase
 
         $text = static fn (Traces $t): array => array_values(array_filter(array_map(static fn (array $e): ?string => $e['value']['text'] ?? null, $t->trace('Users', $t->runs('Users')[0]['id'])['events'] ?? [])));
         self::assertSame([], $text($without));
-        self::assertContains('ada <ada@example.com>', $text($with));
+        self::assertContains('"ada <ada@example.com>"', $text($with));
         array_map(unlink(...), [...glob("$this->folder/without/*/*.json") ?: [], ...glob("$this->folder/with/*/*.json") ?: []]);
         array_map(rmdir(...), [...glob("$this->folder/without/*") ?: [], ...glob("$this->folder/with/*") ?: [], "$this->folder/without", "$this->folder/with"]);
     }
@@ -162,6 +163,16 @@ final class TraceTest extends TestCase
             self::assertSame($exception, $thrown);
         }
         self::assertSame(['thrown', 'LogicException'], [$traces->runs('Wrong claim')[0]['outcome'] ?? null, $traces->runs('Wrong claim')[0]['result']['type'] ?? null]);
+    }
+
+    public function testAValueKeptIsShownShort(): void
+    {
+        $response = new \Pipeline\Examples\Users\Response(409, 'ada@example.com is taken');
+
+        self::assertSame(['type' => 'Response', 'text' => 'Response(status: 409, body: "ada@example.com is taken")'], Summary::of($response, true));
+        self::assertSame(['type' => 'Response'], Summary::of($response, false), 'values left out: the type only');
+        self::assertSame('Request(method: "GET", path: "/users", body: list(0), …)', Summary::of(new Request('GET', '/users'), true)['text'] ?? null, 'the first three fields, then …');
+        self::assertSame(['type' => 'BrokenPipe: RuntimeException', 'error' => true, 'broken' => true, 'text' => 'disk full'], Summary::of(new BrokenPipe(new \RuntimeException('disk full'), 'Log'), true));
     }
 
     public function testAnIdOutsideTheFolderIsRefused(): void

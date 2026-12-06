@@ -57,8 +57,10 @@ empty: failed
 - **A label** (the fourth argument) tells runs apart in the viewer's list: `"GET /users/ada"`.
   The application chooses what it may show.
 - **Values are left out** unless asked for (`values: true`): a trace keeps types (`Request`,
-  `list(3)`), domain errors' and exceptions' classes, and times. Values (a string, a number, an
-  exception's message) may be personal data, and traces are files on disk.
+  `list(3)`), domain errors' and exceptions' classes, and times. Values may be personal data, and
+  traces are files on disk. Kept, a value is short: a string quoted, a number, an object as its
+  class and first fields (`Response(status: 409, body: "ada@example.com is taken")`), an
+  exception as its message.
 - An exception leaving the run (from code marked `#[NoThrow]` whose claim was wrong) is
   recorded, then thrown on.
 
@@ -75,13 +77,18 @@ vendor/bin/pipeline view --traces var/traces
 
 - **The runs** of the pipeline on the board are listed in the panel, newest first: time, label,
   outcome, duration. Click one to replay it.
-- **On the board**, the chips that ran are lit and the others dimmed; each lit chip has a badge
-  with what it gave: `→ Response`, an error `✖ UserAlreadyExists`, an exception
-  `⚡ RuntimeException`, and `×3` when it ran several times (the steps of an `each`).
-- **Step inside** a construct or a nested pipeline: the run stays, its chips lit the same way.
-- **Step by step**: ◀ and ▶ go through the run's events in order; the chip of the current one
-  is outlined.
-- **Click a chip** to see what it took and gave in this run, in the panel.
+- **The path** the run took is lit along the rails, the rest faded: read it left to right to see
+  where it switched to the error rail and where a handler switched it back. Each lit segment
+  carries what passed there (the value when it fits, its class otherwise; all of it on hover).
+- **Each chip's header** says how it went: `✓`, an error `✖ UserAlreadyExists`, an exception
+  `⚡ RuntimeException`, `×3` when it ran several times (the steps of an `each`), or `not run`.
+- **Step inside** a construct or a nested pipeline: the run stays, its boards lit the same way.
+- **Step by step**: ◀ and ▶ go through the run in order. The boards the step is on open by
+  themselves, the path is lit only up to the step, the chip of the step is outlined (`running`
+  while it runs, `not yet` for what is to come), and the bar says where it is: `step 12 of 24:
+  Users › choose › Create a user › SaveUser gives UserAlreadyExists(…)`. **Whole run** goes back.
+- **Click a chip** to see what it took and gave in this run, in the panel; the Input and Output
+  say what came in and what went out.
 - **Close the run** with its button, or Esc.
 
 Try it on the example application: `php examples/record.php` records a few requests into
