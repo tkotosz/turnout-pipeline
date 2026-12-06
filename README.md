@@ -19,10 +19,11 @@ function app(): Pipeline { … Construct::choose($createUser, $getUser) … }
 
 - **Steps** are callables taking one value and returning the next value or a **domain error**
   (an object implementing `DomainError`, returned, never thrown). A step that throws gives a
-  `BrokenPipe` error holding the exception, so nothing escapes a pipeline.
+  `BrokenPipe` error holding the exception, so a step's exception does not escape a pipeline.
 - **Error handlers** (`pipeError()`) take the errors their parameter names (a class or a
   union) and return a value (recovered) or another error. Other errors pass by. An exception
-  thrown by a handler is not caught. A handler can be a pipeline: it takes the errors of the class
+  thrown by a handler is not caught: it stops the run and is thrown to the caller, however deep
+  the handler is nested. A handler can be a pipeline: it takes the errors of the class
   it starts from, which come in as its value (`Pipeline::for(UserAlreadyExists::class)->tee($log)->pipe($respond)`);
   exceptions in its steps become a `BrokenPipe`, as in any pipeline.
 - **`tee()`** runs a dead-end action (send a mail, write a log) and passes the value on
@@ -44,6 +45,25 @@ function app(): Pipeline { … Construct::choose($createUser, $getUser) … }
   and tracing runs.
 
 The whole example is in `examples/Users`.
+
+## Steps and handlers that do not throw
+
+`#[NoThrow]` (on a class, its `__invoke`, a function or a closure) says a step, tee, combining
+function or handler throws nothing:
+
+- a marked step adds no `BrokenPipe` to the pipeline's errors, so a pipeline of marked steps
+  needs no BrokenPipe handler to give `never`;
+- a marked handler is not a place an exception can leave the run from: when every handler is
+  marked (and every error handled), the pipeline promises no error value *and* nothing thrown;
+  the viewer says so (`never ✓`), or names the handlers an exception may leave from;
+- PHPStan checks the claim (the library's rules): a marked body must not throw, nor call code
+  that does not say it throws nothing (`#[NoThrow]` or `@throws void`); PHP's built-in
+  functions are trusted, their stubs name what they really throw (`intdiv`, `json_decode`
+  with the throw flag, division by what may be zero are reported). A marked arrow function may
+  not call anything: PHPStan cannot check it call by call; use a closure.
+- At runtime, a marked step that throws after all is not turned into a `BrokenPipe`: the run
+  stops and the exception is thrown, so the types never say less than what happened. What no
+  static check sees: a `TypeError` from untyped data, and fatal errors.
 
 ## Where it comes from
 

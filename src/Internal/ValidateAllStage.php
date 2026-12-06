@@ -30,6 +30,7 @@ final readonly class ValidateAllStage implements Stage
             $parts[0]->describe()->input,
             Callables::output($combine),
             array_map(static fn (Pipeline $part) => $part->describe(), $parts),
+            Callables::noThrow($combine),
         );
     }
 
@@ -44,7 +45,7 @@ final readonly class ValidateAllStage implements Stage
         }
         $combine = $this->combine;
 
-        return Call::through($this->description, $values, $observer, static fn (): mixed => Failed::ifError($combine(...$values)), fn (\Throwable $e): Failed => new Failed(new BrokenPipe($e, $this->description->label)));
+        return Call::through($this->description, $values, $observer, static fn (): mixed => Failed::ifError($combine(...$values)), $this->description->noThrow ? null : fn (\Throwable $e): Failed => new Failed(new BrokenPipe($e, $this->description->label)));
     }
 
     public function describe(): StepDescription

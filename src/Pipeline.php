@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Pipeline;
 
 use Pipeline\Description\PipelineDescription;
+use Pipeline\Internal\Escaping;
 use Pipeline\Internal\Failed;
 use Pipeline\Internal\HandlerStage;
 use Pipeline\Internal\Stage;
@@ -124,7 +125,11 @@ final readonly class Pipeline
      */
     public function run(mixed $input, ?Observer $observer = null): mixed
     {
-        $value = $this->track($input, $observer);
+        try {
+            $value = $this->track($input, $observer);
+        } catch (Escaping $escaping) {
+            throw $escaping->original;
+        }
         /** @var TOut|TErr $value */
         $value = $value instanceof Failed ? $value->error : $value;
 

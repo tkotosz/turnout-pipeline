@@ -15,6 +15,7 @@ namespace Pipeline;
 final readonly class Invalid implements DomainError
 {
     /** @param non-empty-array<int, TErr> $errors by position: the part (validateAll) or the item (validateEach) */
+    #[NoThrow]
     public function __construct(public array $errors)
     {
     }

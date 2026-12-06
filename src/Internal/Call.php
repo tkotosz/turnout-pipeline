@@ -12,17 +12,21 @@ final class Call
 {
     /**
      * @param \Closure(): mixed $call
-     * @param \Closure(\Throwable): mixed|null $caught what a thrown exception becomes; null: it goes on
+     * @param \Closure(\Throwable): mixed|null $caught what a thrown exception becomes; null: it leaves the run
      */
     public static function through(StepDescription $step, mixed $input, ?Observer $observer, \Closure $call, ?\Closure $caught): mixed
     {
         $observer?->started($step, $input);
         try {
             $output = $call();
+        } catch (Escaping $escaping) {
+            // leaving the run from further in: the stage it went through failed with it
+            $observer?->failed($step, $escaping->original);
+            throw $escaping;
         } catch (\Throwable $exception) {
             $observer?->failed($step, $exception);
             if ($caught === null) {
-                throw $exception;
+                throw new Escaping($exception);
             }
 
             return $caught($exception);

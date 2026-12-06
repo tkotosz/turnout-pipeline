@@ -20,7 +20,7 @@ final readonly class StepStage implements Stage
     {
         $this->description = $step instanceof Pipeline
             ? new StepDescription('pipeline', $step->describe()->name, $step->describe()->input, 'mixed', [$step->describe()])
-            : new StepDescription('step', Callables::label($step), Callables::input($step), Callables::output($step));
+            : new StepDescription('step', Callables::label($step), Callables::input($step), Callables::output($step), [], Callables::noThrow($step));
     }
 
     public function run(mixed $value, ?Observer $observer): mixed
@@ -31,7 +31,7 @@ final readonly class StepStage implements Stage
         $step = $this->step;
         $call = $step instanceof Pipeline ? static fn (): mixed => $step->track($value, $observer) : static fn (): mixed => Failed::ifError($step($value));
 
-        return Call::through($this->description, $value, $observer, $call, fn (\Throwable $e): Failed => new Failed(new BrokenPipe($e, $this->description->label)));
+        return Call::through($this->description, $value, $observer, $call, $this->description->noThrow ? null : fn (\Throwable $e): Failed => new Failed(new BrokenPipe($e, $this->description->label)));
     }
 
     public function describe(): StepDescription

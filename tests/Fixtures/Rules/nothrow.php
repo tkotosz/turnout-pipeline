@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Pipeline\Tests\Fixtures\Rules\NoThrow;
+
+use Pipeline\NoThrow;
+
+final class Plain { public function __construct(public string $value) {} }
+final class Marked { #[NoThrow] public function __construct(public string $value) {} }
+final class Declared { /** @throws void */ public function __construct(public string $value) {} }
+function helper(string $value): string { return $value; }
+
+final class Passes
+{
+    #[NoThrow]
+    public function __invoke(string $value): string
+    {
+        $marked = new Marked(strtoupper(trim($value)));
+        $declared = new Declared($value);
+
+        return $marked->value . $declared->value . $this->shout($value) . ($value === '' ? '' : strlen($value) / 2);
+    }
+
+    #[NoThrow]
+    private function shout(string $value): string
+    {
+        return "$value!";
+    }
+}
+
+#[NoThrow]
+final class Reported
+{
+    public function __invoke(string $value): mixed
+    {
+        $plain = new Plain($value);
+        $length = intdiv(10, strlen($value));
+        $decoded = json_decode($value, flags: JSON_THROW_ON_ERROR);
+
+        return [$plain, $length, $decoded, helper($value), 10 % strlen($value)];
+    }
+}
+
+$closure = #[NoThrow] static function (string $value): string {
+    throw new \RuntimeException($value);
+};
+$closureFine = #[NoThrow] static function (string $value): Marked {
+    return new Marked($value);
+};
+$arrowFine = #[NoThrow] static fn (string $value): string => "hello $value";
+$arrowCalls = #[NoThrow] static fn (string $value): int => strlen($value);
+$arrowMatchesAll = #[NoThrow] static fn (string $s): string => match ($s) { 'a' => 'one', default => 'other' };

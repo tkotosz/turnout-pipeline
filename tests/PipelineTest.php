@@ -11,6 +11,7 @@ use Pipeline\Description\StepDescription;
 use Pipeline\DomainError;
 use Pipeline\Invalid;
 use Pipeline\NoneAccepted;
+use Pipeline\NoThrow;
 use Pipeline\NotAccepted;
 use Pipeline\Observer;
 use Pipeline\Pipeline;
@@ -114,14 +115,70 @@ final class PipelineTest extends TestCase
         self::assertStringStartsWith('closure at PipelineTest.php:', $result->step);
     }
 
-    public function testAnExceptionInAHandlerGoesOn(): void
+    /** @return iterable<string, array{\Closure(Pipeline<Text, mixed, \Pipeline\DomainError>): Pipeline<Text, mixed, \Pipeline\DomainError>}> */
+    public static function nestings(): iterable
     {
-        $pipeline = Pipeline::for(Text::class)
-            ->pipe(static fn (Text $t): TooShort => new TooShort())
-            ->pipeError(static fn (TooShort $e): string => throw new \LogicException('handling failed'));
+        yield 'at the top' => [static fn (Pipeline $failing): Pipeline => $failing];
+        yield 'in a nested pipeline' => [static fn (Pipeline $failing): Pipeline => Pipeline::for(Text::class)->pipe($failing)];
+        yield 'in a choice of a choose' => [static fn (Pipeline $failing): Pipeline => Pipeline::for(Text::class)->pipe(Construct::choose($failing))];
+        yield 'in a part of an all' => [static fn (Pipeline $failing): Pipeline => Pipeline::for(Text::class)->pipe(Construct::all($failing)->into(static fn (mixed $v): mixed => $v))];
+        yield 'in a part of a validateAll' => [static fn (Pipeline $failing): Pipeline => Pipeline::for(Text::class)->pipe(Construct::validateAll($failing)->into(static fn (mixed $v): mixed => $v))];
+        yield 'in an item of an each' => [static fn (Pipeline $failing): Pipeline => Pipeline::for(Text::class)->pipe(static fn (Text $t): array => [$t])->pipe(Construct::each($failing))];
+        yield 'in an item of a validateEach' => [static fn (Pipeline $failing): Pipeline => Pipeline::for(Text::class)->pipe(static fn (Text $t): array => [$t])->pipe(Construct::validateEach($failing))];
+    }
 
-        $this->expectExceptionMessage('handling failed');
-        $pipeline(new Text('x'));
+    /** @param \Closure(Pipeline<Text, mixed, \Pipeline\DomainError>): Pipeline<Text, mixed, \Pipeline\DomainError> $nest */
+    #[\PHPUnit\Framework\Attributes\DataProvider('nestings')]
+    public function testAnExceptionInAHandlerLeavesTheRunHoweverDeepItIs(\Closure $nest): void
+    {
+        $exception = new \LogicException('handling failed');
+        $failing = Pipeline::for(Text::class)
+            ->pipe(static fn (Text $t): TooShort => new TooShort())
+            ->pipeError(static fn (TooShort $e): string => throw $exception);
+        // a BrokenPipe handler around it does not get it: it is not a step's exception
+        $pipeline = $nest($failing)->pipeError(static fn (BrokenPipe $e): string => 'turned into a BrokenPipe');
+
+        try {
+            $pipeline(new Text('x'));
+            self::fail('the exception was not thrown');
+        } catch (\LogicException $thrown) {
+            self::assertSame($exception, $thrown, 'the exception the handler threw, as it was');
+        }
+    }
+
+    public function testAStepMarkedNoThrowThatThrowsStopsTheRun(): void
+    {
+        $exception = new \RuntimeException('the claim was wrong');
+        $marked = Pipeline::for(Text::class)
+            // a wrong claim, on purpose: the library's PHPStan rule reports it, the runtime must not hide it
+            // @phpstan-ignore pipeline.noThrow.arrowFunction
+            ->pipe(Pipeline::for(Text::class)->pipe(#[NoThrow] static fn (Text $t): string => throw $exception))
+            ->pipeError(static fn (BrokenPipe $e): string => 'turned into a BrokenPipe');
+        $unmarked = Pipeline::for(Text::class)
+            ->pipe(static fn (Text $t): string => throw $exception)
+            ->pipeError(static fn (BrokenPipe $e): string => 'turned into a BrokenPipe');
+
+        self::assertSame('turned into a BrokenPipe', $unmarked(new Text('x')));
+        $this->expectExceptionObject($exception);
+        $marked(new Text('x'));
+    }
+
+    public function testNoThrowIsReadFromTheClassItsInvokeOrTheClosure(): void
+    {
+        $steps = Pipeline::for(Text::class)
+            ->pipe(new MarkedClass())
+            ->pipe(new MarkedInvoke())
+            ->pipe(#[NoThrow] static fn (Text $t): Text => $t)
+            ->pipe(static fn (Text $t): Text => $t)
+            ->tee(#[NoThrow] static function (Text $t): void {
+            })
+            ->pipe(Construct::all(Pipeline::for(Text::class))->into(#[NoThrow] static fn (Text $t): Text => $t))
+            ->pipeError(#[NoThrow] static fn (TooShort $e): string => 'short')
+            ->describe()->steps;
+
+        // the all is used as a step: a nested pipeline (which throws nothing of its own) holding it
+        self::assertSame([true, true, true, false, true, false, true], array_map(static fn (StepDescription $step): bool => $step->noThrow, $steps));
+        self::assertTrue($steps[5]->holds[0]->steps[0]->noThrow ?? null, 'the combining function');
     }
 
     public function testChooseTakesTheFirstPipelineThatAcceptsTheInput(): void
@@ -289,6 +346,36 @@ final class PipelineTest extends TestCase
         self::assertSame(-1, $pipeline->run(new Text('a'), $observer));
         self::assertSame(['start pipeline', 'start step', 'gave step', 'gave pipeline', 'start step', 'failed step', 'start handler', 'gave handler'], $observer->seen);
     }
+
+    public function testTheObserverSeesAHandlersExceptionAtTheHandlerAndOnTheWayOut(): void
+    {
+        $observer = new class implements Observer {
+            /** @var list<string> */
+            public array $seen = [];
+
+            public function started(StepDescription $step, mixed $input): void
+            {
+            }
+
+            public function gave(StepDescription $step, mixed $output): void
+            {
+            }
+
+            public function failed(StepDescription $step, \Throwable $exception): void
+            {
+                $this->seen[] = "failed $step->kind: {$exception->getMessage()}";
+            }
+        };
+        $pipeline = Pipeline::for(Text::class)->pipe(Pipeline::for(Text::class)
+            ->pipe(static fn (Text $t): TooShort => new TooShort())
+            ->pipeError(static fn (TooShort $e): string => throw new \LogicException('handling failed')));
+
+        try {
+            $pipeline->run(new Text('x'), $observer);
+        } catch (\LogicException) {
+        }
+        self::assertSame(['failed handler: handling failed', 'failed pipeline: handling failed'], $observer->seen);
+    }
 }
 
 final class Upper
@@ -296,5 +383,23 @@ final class Upper
     public function __invoke(Text $text): string
     {
         return strtoupper($text->value);
+    }
+}
+
+#[NoThrow]
+final class MarkedClass
+{
+    public function __invoke(Text $text): Text
+    {
+        return $text;
+    }
+}
+
+final class MarkedInvoke
+{
+    #[NoThrow]
+    public function __invoke(Text $text): Text
+    {
+        return $text;
     }
 }

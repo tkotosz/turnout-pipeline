@@ -20,7 +20,7 @@ final readonly class TeeStage implements Stage
     /** @param callable(mixed): mixed $action */
     public function __construct(private mixed $action)
     {
-        $this->description = new StepDescription('tee', Callables::label($action), Callables::input($action), Callables::output($action));
+        $this->description = new StepDescription('tee', Callables::label($action), Callables::input($action), Callables::output($action), [], Callables::noThrow($action));
     }
 
     public function run(mixed $value, ?Observer $observer): mixed
@@ -29,7 +29,7 @@ final readonly class TeeStage implements Stage
             return $value;
         }
         $action = $this->action;
-        $result = Call::through($this->description, $value, $observer, static fn (): mixed => Failed::ifError($action($value)), fn (\Throwable $e): Failed => new Failed(new BrokenPipe($e, $this->description->label)));
+        $result = Call::through($this->description, $value, $observer, static fn (): mixed => Failed::ifError($action($value)), $this->description->noThrow ? null : fn (\Throwable $e): Failed => new Failed(new BrokenPipe($e, $this->description->label)));
 
         return $result instanceof Failed ? $result : $value;
     }

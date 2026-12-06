@@ -11,6 +11,7 @@ namespace Pipeline;
  */
 final readonly class BrokenPipe implements DomainError
 {
+    #[NoThrow]
     public function __construct(
         public \Throwable $exception,
         public string $step,
