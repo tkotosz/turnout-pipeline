@@ -1,0 +1,90 @@
+# Runs
+
+The [viewer](viewer.md) shows what a pipeline is; recorded runs show what it did. An application
+records its runs with `Pipeline\Trace\Traces`, and the viewer replays them on the board: which
+chips ran, what each gave, where an error started and where it went, what threw.
+
+## Recording
+
+`Traces` runs a pipeline as `$pipeline($input)` does, and keeps the run as a JSON file in a
+folder, one folder per pipeline:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use Pipeline\BrokenPipe;
+use Pipeline\NoThrow;
+use Pipeline\Pipeline;
+use Pipeline\Trace\Keep;
+use Pipeline\Trace\Traces;
+
+require 'vendor/autoload.php';
+
+final readonly class Text
+{
+    public function __construct(public string $value)
+    {
+    }
+}
+
+$shout = Pipeline::for(Text::class)
+    ->pipe(static fn (Text $t): string => $t->value === '' ? throw new \RuntimeException('nothing to shout') : strtoupper($t->value))
+    ->pipeError(#[NoThrow] static fn (BrokenPipe $e): string => 'broken');
+
+$folder = sys_get_temp_dir() . '/docs-traces-' . getmypid();
+$traces = new Traces($folder, Keep::Failures);
+
+echo $traces->run('Shout', $shout, new Text('hi'), 'hi'), ' ', $traces->run('Shout', $shout, new Text(''), 'empty'), "\n";
+
+foreach ($traces->runs('Shout') as $run) {
+    echo $run['label'], ': ', $run['failed'] ? 'failed' : 'fine', "\n";
+}
+array_map(unlink(...), glob("$folder/*/*.json") ?: []);
+array_map(rmdir(...), [...glob("$folder/*") ?: [], $folder]);
+```
+
+```text
+HI broken
+empty: failed
+```
+
+- **What it keeps**: `Keep::Every` keeps every run; `Keep::Failures` (the default) keeps a run
+  where something broke (a step threw) or that did not end with a value. A domain error handled
+  on the way is the flow working (a route not taken, a 404 answered): not a failure.
+- **How many**: at most `most:` files per pipeline (200 by default), the oldest removed first.
+- **A label** (the fourth argument) tells runs apart in the viewer's list: `"GET /users/ada"`.
+  The application chooses what it may show.
+- **Values are left out** unless asked for (`values: true`): a trace keeps types (`Request`,
+  `list(3)`), domain errors' and exceptions' classes, and times. Values (a string, a number, an
+  exception's message) may be personal data, and traces are files on disk.
+- An exception leaving the run (from code marked `#[NoThrow]` whose claim was wrong) is
+  recorded, then thrown on.
+
+`Pipeline\Trace\Recorder` is the [observer](observing.md) underneath, for recording runs any
+other way: `$pipeline->run($input, $recorder)`, then `$recorder->events()`.
+
+## Replaying
+
+Start the viewer with the folder of traces:
+
+```sh
+vendor/bin/pipeline view --traces var/traces
+```
+
+![A run replayed](images/run.png)
+
+- **The runs** of the pipeline on the board are listed in the panel, newest first: time, label,
+  outcome, duration. Click one to replay it.
+- **On the board**, the chips that ran are lit and the others dimmed; each lit chip has a badge
+  with what it gave: `→ Response`, an error `✖ UserAlreadyExists`, an exception
+  `⚡ RuntimeException`, and `×3` when it ran several times (the steps of an `each`).
+- **Step inside** a construct or a nested pipeline: the run stays, its chips lit the same way.
+- **Step by step**: ◀ and ▶ go through the run's events in order; the chip of the current one
+  is outlined.
+- **Click a chip** to see what it took and gave in this run, in the panel.
+- **Close the run** with its button, or Esc.
+
+Try it on the example: `php examples/record.php` records a few requests into `var/traces`, then
+`php bin/pipeline view --pipelines examples/pipelines.php --traces var/traces`.

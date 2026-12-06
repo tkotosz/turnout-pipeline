@@ -55,6 +55,17 @@ them.
 | `Description\PipelineDescription` | `$name`, `$input`, `$steps` (a list of `StepDescription`) |
 | `Description\StepDescription` | `$kind`, `$label`, `$input`, `$output`, `$holds` (the pipelines it holds), `$noThrow`, `$name` (the name given, or null) |
 
+## Runs
+
+| Name | What it is |
+| --- | --- |
+| `Trace\Traces($folder, Keep $keep = Keep::Failures, bool $values = false, int $most = 200)` | runs pipelines recording each run, keeps the traces as files ([Runs](runs.md)) |
+| `->run(string $name, Pipeline $pipeline, mixed $input, ?string $label = null)` | runs it as `$pipeline($input)` does, and keeps the trace |
+| `->runs(string $name)` | the runs kept of a pipeline, newest first |
+| `->trace(string $name, string $id)` | one run kept, or null |
+| `Trace\Keep::Every`, `Keep::Failures` | which runs are kept |
+| `Trace\Recorder` | the observer recording one run: `events()` |
+
 ## Pictures
 
 | Method | What it gives |
@@ -66,7 +77,7 @@ them.
 
 | Command | What it does |
 | --- | --- |
-| `vendor/bin/pipeline view [--pipelines pipelines.php] [--port 8070]` | serves the viewer ([The viewer](viewer.md)) |
+| `vendor/bin/pipeline view [--pipelines pipelines.php] [--port 8070] [--traces var/traces]` | serves the viewer, and the runs kept to replay ([The viewer](viewer.md), [Runs](runs.md)) |
 | `vendor/bin/pipeline export [--pipelines pipelines.php]` | prints the pipelines as JSON |
 
 ## PHPStan

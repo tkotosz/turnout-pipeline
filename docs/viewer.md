@@ -80,6 +80,11 @@ Click a chip to see what it is in the panel on the right: its class (or closure,
 line), what it takes and gives, each error it can give and where that error goes, and what an
 exception in it becomes.
 
+## Runs
+
+Started with `--traces <folder>`, the viewer lists the runs an application recorded, and replays
+one on the board: see [Runs](runs.md).
+
 ## The board moves
 
 Drag the board to move it, and use the mouse wheel to zoom.
