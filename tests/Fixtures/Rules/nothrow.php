@@ -54,3 +54,14 @@ $closureFine = #[NoThrow] static function (string $value): Marked {
 $arrowFine = #[NoThrow] static fn (string $value): string => "hello $value";
 $arrowCalls = #[NoThrow] static fn (string $value): int => strlen($value);
 $arrowMatchesAll = #[NoThrow] static fn (string $s): string => match ($s) { 'a' => 'one', default => 'other' };
+
+final class CallsAClosure
+{
+    #[NoThrow]
+    public function __invoke(string $value): string
+    {
+        $shout = static fn (string $s): string => helper($s);
+
+        return $shout($value);
+    }
+}

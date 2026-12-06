@@ -26,20 +26,21 @@ final class ExampleAppTest extends TestCase
         yield 'every invalid field at once' => [new Request('POST', '/users', ['name' => 'x', 'email' => 'nope', 'password' => 'short', 'confirm' => 'other']), 422, 'name: at least 2 characters; email: an email address, with an @; password: at least 8 characters; confirm: the same password, typed again; terms: accepted'];
         yield 'one invalid field' => [new Request('POST', '/users', ['name' => 'grace', 'email' => 'nope', ...self::PASSWORD]), 422, 'email: an email address, with an @'];
         yield 'a user found' => [new Request('GET', '/users/ada'), 200, 'ada <ada@example.com>'];
-        yield 'every user listed' => [new Request('GET', '/users'), 200, 'ada <ada@example.com>'];
+        yield 'every user listed' => [new Request('GET', '/users'), 200, "ada <ada@example.com>\nalan <alan@example.org>"];
         yield 'no such user' => [new Request('GET', '/users/bob'), 404, 'no user bob'];
         yield 'users imported' => [new Request('POST', '/users/import', rows: [['name' => 'grace', 'email' => 'grace@example.com'], ['name' => 'linus', 'email' => 'linus@example.com']]), 201, 'imported 2 users'];
         yield 'every invalid row at once' => [new Request('POST', '/users/import', rows: [['name' => 'x', 'email' => 'x@example.com'], ['name' => 'grace', 'email' => 'grace@example.com'], ['name' => 'linus', 'email' => 'nope']]), 422, 'row 1: name: at least 2 characters; row 3: email: an email address, with an @'];
         yield 'an import stopped by an email taken' => [new Request('POST', '/users/import', rows: [['name' => 'ada2', 'email' => 'ada@example.com']]), 409, 'ada@example.com is taken'];
-        yield 'a profile' => [new Request('GET', '/profile/ada'), 200, 'ada <ada@example.com>, one of 1 users'];
-        yield 'no such profile' => [new Request('GET', '/profile/bob'), 404, 'no user bob'];
+        yield 'two users compared' => [new Request('GET', '/compare/ada/alan'), 200, 'ada and alan: different email domains'];
+        yield 'a comparison with no such second user' => [new Request('GET', '/compare/ada/bob'), 404, 'no user bob'];
+        yield 'a comparison stopped by the first user missing' => [new Request('GET', '/compare/bob/carl'), 404, 'no user bob'];
         yield 'no such page' => [new Request('GET', '/nowhere'), 404, 'no such page'];
     }
 
     #[DataProvider('requests')]
     public function testEachRequestIsAnswered(Request $request, int $status, string $body): void
     {
-        $app = App::pipeline(new Users(['ada' => new User('ada', 'ada@example.com')]));
+        $app = App::pipeline(new Users(['ada' => new User('ada', 'ada@example.com'), 'alan' => new User('alan', 'alan@example.org')]));
 
         $response = $app($request);
 

@@ -58,7 +58,9 @@ cannot be written: `LogUnavailable`), and the callable is marked.
   that does not say it throws nothing (`#[NoThrow]` or `@throws void`); PHP's built-in
   functions are trusted, their stubs name what they really throw (`intdiv`, `json_decode`
   with the throw flag, division by what may be zero are reported). A marked arrow function may
-  not call anything: PHPStan cannot check it call by call; use a closure.
+  not call anything: PHPStan cannot check it call by call; use a closure. Nor may a marked body
+  call a closure value: what it calls cannot be checked from there; use a method marked
+  `#[NoThrow]`.
 - At runtime, a marked callable that throws after all is not turned into a `BrokenPipe`: the run
   stops and the exception is thrown, so the types never say less than what happened. What no
   static check sees: a `TypeError` from untyped data, and fatal errors.
