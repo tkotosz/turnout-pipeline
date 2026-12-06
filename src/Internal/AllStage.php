@@ -35,20 +35,20 @@ final readonly class AllStage implements Stage
 
     public function run(mixed $value, ?Observer $observer): mixed
     {
-        if ($value instanceof DomainError) {
+        if ($value instanceof Failed) {
             return $value;
         }
         $values = [];
         foreach ($this->parts as $part) {
-            $result = $part->run($value, $observer);
-            if ($result instanceof DomainError) {
+            $result = $part->track($value, $observer);
+            if ($result instanceof Failed) {
                 return $result;
             }
             $values[] = $result;
         }
         $combine = $this->combine;
 
-        return Call::through($this->description, $values, $observer, static fn (): mixed => $combine(...$values), fn (\Throwable $e): BrokenPipe => new BrokenPipe($e, $this->description->label));
+        return Call::through($this->description, $values, $observer, static fn (): mixed => Failed::ifError($combine(...$values)), fn (\Throwable $e): Failed => new Failed(new BrokenPipe($e, $this->description->label)));
     }
 
     public function describe(): StepDescription

@@ -21,17 +21,17 @@ final readonly class ChooseStage implements Stage
 
     public function run(mixed $value, ?Observer $observer): mixed
     {
-        if ($value instanceof DomainError) {
+        if ($value instanceof Failed) {
             return $value;
         }
         foreach ($this->choices as $choice) {
-            $result = $choice->run($value, $observer);
-            if (!$result instanceof NotAccepted) {
+            $result = $choice->track($value, $observer);
+            if (!$result instanceof Failed || !$result->error instanceof NotAccepted) {
                 return $result;
             }
         }
 
-        return new NoneAccepted();
+        return new Failed(new NoneAccepted());
     }
 
     public function describe(): StepDescription

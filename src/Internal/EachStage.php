@@ -19,7 +19,7 @@ final readonly class EachStage implements Stage
 
     public function run(mixed $value, ?Observer $observer): mixed
     {
-        if ($value instanceof DomainError) {
+        if ($value instanceof Failed) {
             return $value;
         }
         if (!is_array($value) || !array_is_list($value)) {
@@ -27,8 +27,8 @@ final readonly class EachStage implements Stage
         }
         $values = [];
         foreach ($value as $item) {
-            $result = $this->each->run($item, $observer);
-            if ($result instanceof DomainError) {
+            $result = $this->each->track($item, $observer);
+            if ($result instanceof Failed) {
                 return $result;
             }
             $values[] = $result;

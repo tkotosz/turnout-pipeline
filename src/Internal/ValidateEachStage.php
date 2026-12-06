@@ -19,7 +19,7 @@ final readonly class ValidateEachStage implements Stage
 
     public function run(mixed $value, ?Observer $observer): mixed
     {
-        if ($value instanceof DomainError) {
+        if ($value instanceof Failed) {
             return $value;
         }
         if (!is_array($value) || !array_is_list($value)) {

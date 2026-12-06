@@ -24,7 +24,7 @@ final class PictureTest extends TestCase
         self::assertContains('SaveUser --> Created', $arrows);
         self::assertContains('Created --> ✔ Users', $arrows);
         // the error track, each error to the handler that takes it
-        self::assertContains('SaveUser -[UserAlreadyExists]-> UserAlreadyExists → Response', $arrows);
+        self::assertContains('SaveUser -[UserAlreadyExists]-> Answer a conflict', $arrows);
         self::assertContains('validate all -[Invalid]-> ReportInvalid', $arrows);
         self::assertContains('FindUser -[UserNotFound]-> UserNotFound → Response', $arrows);
         self::assertContains('⚡ any step throws -[BrokenPipe]-> BrokenPipe → Response', $arrows);

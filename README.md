@@ -22,7 +22,9 @@ function app(): Pipeline { … Construct::choose($createUser, $getUser) … }
   `BrokenPipe` error holding the exception, so nothing escapes a pipeline.
 - **Error handlers** (`pipeError()`) take the errors their parameter names (a class or a
   union) and return a value (recovered) or another error. Other errors pass by. An exception
-  thrown by a handler is not caught.
+  thrown by a handler is not caught. A handler can be a pipeline: it takes the errors of the class
+  it starts from, which come in as its value (`Pipeline::for(UserAlreadyExists::class)->tee($log)->pipe($respond)`);
+  exceptions in its steps become a `BrokenPipe`, as in any pipeline.
 - **`tee()`** runs a dead-end action (send a mail, write a log) and passes the value on
   unchanged; a domain error it returns, or an exception, goes on the error track.
 - **Constructs**, each a pipeline itself: `Construct::choose(...)` (the first pipeline whose

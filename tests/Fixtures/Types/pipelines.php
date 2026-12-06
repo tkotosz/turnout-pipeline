@@ -62,3 +62,10 @@ final class Mailed implements DomainError {}
 final class Mail { public function __invoke(User $u): Mailed|null { return random_int(0, 1) === 0 ? null : new Mailed(); } }
 assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\Request, Pipeline\Tests\Fixtures\Types\User, Pipeline\BrokenPipe|Pipeline\Tests\Fixtures\Types\InvalidRequest>', $parsed->tee(static function (User $u): void {}));
 assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\Request, Pipeline\Tests\Fixtures\Types\User, Pipeline\BrokenPipe|Pipeline\Tests\Fixtures\Types\InvalidRequest|Pipeline\Tests\Fixtures\Types\Mailed>', $parsed->tee(new Mail()));
+
+// a pipeline as an error handler: it takes the error it starts from, as its input; what it gives
+// recovers, its own errors join the rest
+final class Log { public function __invoke(Taken $e): void {} }
+$answerTaken = Pipeline::for(Taken::class)->tee(new Log())->pipe(static fn (Taken $e): Response => new Response());
+assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\Taken, Pipeline\Tests\Fixtures\Types\Response, Pipeline\BrokenPipe>', $answerTaken);
+assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\Request, Pipeline\Tests\Fixtures\Types\Response, Pipeline\BrokenPipe|Pipeline\Tests\Fixtures\Types\Down|Pipeline\Tests\Fixtures\Types\InvalidRequest>', $saved->pipeError($answerTaken));

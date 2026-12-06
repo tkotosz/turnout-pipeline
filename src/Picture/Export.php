@@ -20,7 +20,7 @@ use Pipeline\NotAccepted;
  *   its `errors` (the domain errors it gives, short names), and `routes` (an object): each error →
  *   the id of the handler after it that takes it, or `out`.
  * - A handler also lists the errors it `takes`; its value goes on to the next stage of the value
- *   track, as a step's does.
+ *   track, as a step's does. A pipeline used as a handler holds it as `pipeline`.
  * - A nested pipeline (`pipeline`, `each`, `validateEach`) holds it as `pipeline`; `choose` holds
  *   its `choices`; `all` and `validateAll` hold their `parts` and the `combine` stage (its title,
  *   detail, value and own errors).
@@ -124,6 +124,16 @@ final class Export
             'classes' => Types::errorsOf($step->output),
         ];
         switch ($step->kind) {
+            case 'handler':
+                // a pipeline as a handler: it gives what its pipeline gives
+                $nested = $step->holds[0] ?? null;
+                if ($nested !== null) {
+                    $stage['pipeline'] = $this->pipeline($nested);
+                    $stage['title'] = $nested->name;
+                    $stage['value'] = $stage['pipeline']['value'];
+                    $stage['classes'] = self::left($nested);
+                }
+                break;
             case 'pipeline':
                 $nested = $step->holds[0] ?? throw new \LogicException('no pipeline');
                 $only = count($nested->steps) === 1 ? $nested->steps[0] : null;
