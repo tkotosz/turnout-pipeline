@@ -61,6 +61,15 @@ another. The names its F# home uses, for the same things:
 | `Construct::all()->into()` | applicative combination: `liftA2`, `<*>`, `mapN` |
 | `Construct::validateAll()`, `validateEach()` | applicative validation: `Validation`, `Validated` |
 
+## Pictures
+
+`Mermaid::of($pipeline->describe())` draws a pipeline as a Mermaid flowchart: steps on the value
+track (solid arrows), each domain error a step can give as a dashed arrow named after it, going
+to the handler that takes it (or out of the pipeline when none does), constructs as boxes
+holding their pipelines, and a route of a `choose` that does not take the input passing it on to
+the next. It follows the types written on steps and handlers. `php examples/picture.php` writes
+the example application's picture to `var/pictures/` (`users.html`: open it in a browser).
+
 ## PHPStan
 
 `extension.neon` types what PHPDoc alone cannot: the errors an error handler removes, and
