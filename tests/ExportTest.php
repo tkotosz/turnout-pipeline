@@ -49,7 +49,7 @@ final class ExportTest extends TestCase
 
         $validate = self::at($choose, 'choices', 0, 'stages', 1);
         self::assertSame('validateAll', self::at($validate, 'kind'));
-        self::assertSame(['name', 'email'], array_map(static fn (mixed $p): mixed => self::at($p, 'name'), self::list($validate, 'parts')));
+        self::assertSame(['name', 'email', 'password', 'confirm', 'terms'], array_map(static fn (mixed $p): mixed => self::at($p, 'name'), self::list($validate, 'parts')));
         self::assertSame(['Invalid'], self::at($validate, 'errors'), "the fields' errors come together");
         self::assertSame(['into User', ['User']], [self::at($validate, 'combine', 'title'), self::at($validate, 'combine', 'value')]);
 
