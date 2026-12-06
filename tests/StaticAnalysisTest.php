@@ -18,14 +18,13 @@ final class StaticAnalysisTest extends TestCase
         self::assertSame([], $this->analyse('tests/Fixtures/Types'));
     }
 
-    public function testThePartsOfAllAreCheckedAgainstTheConstructor(): void
+    public function testTheCombiningFunctionOfAllIsCheckedAgainstTheParts(): void
     {
         $class = 'Pipeline\Tests\Fixtures\Rules';
         self::assertSame([
-            [21, "The part orders gives $class\\User, but $class\\UserWithOrders::__construct() takes $class\\Orders for \$orders."],
-            [21, "The part user gives $class\\Orders, but $class\\UserWithOrders::__construct() takes $class\\User for \$user."],
-            [22, "No part gives \$orders of $class\\UserWithOrders::__construct()."],
-            [23, "$class\\UserWithOrders has no constructor parameter \$extra for this part."],
+            [20, "Part 1 of all() gives $class\\User, but the combining function takes $class\\Orders for \$o."],
+            [20, "Part 2 of all() gives $class\\Orders, but the combining function takes $class\\User for \$u."],
+            [21, 'The combining function takes 1 parameter(s), but all() has 2 part(s): one parameter per part, in order.'],
         ], $this->analyse('tests/Fixtures/Rules'));
     }
 
