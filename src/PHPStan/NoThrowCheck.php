@@ -41,6 +41,11 @@ final readonly class NoThrowCheck
                     ->line($point->getNode()->getStartLine())
                     ->identifier('pipeline.noThrow.throws')
                     ->build();
+            } elseif (self::callsAClosure($point)) {
+                $errors[] = RuleErrorBuilder::message(sprintf('%s is #[NoThrow] but calls a closure: what the closure calls cannot be checked from where it is called; use a method marked #[NoThrow].', $what))
+                    ->line($point->getNode()->getStartLine())
+                    ->identifier('pipeline.noThrow.closureCall')
+                    ->build();
             } elseif (!$this->trusted($point)) {
                 $errors[] = RuleErrorBuilder::message(sprintf('%s is #[NoThrow] but calls %s, which does not say it throws nothing (#[NoThrow] or @throws void).', $what, self::callee($point)))
                     ->line($point->getNode()->getStartLine())
@@ -49,7 +54,13 @@ final readonly class NoThrowCheck
             }
         }
 
-        return $errors;
+        // one report per place and message: PHPStan may give the same call more than one throw point
+        $unique = [];
+        foreach ($errors as $error) {
+            $unique[$error->getLine() . ' ' . $error->getMessage()] ??= $error;
+        }
+
+        return array_values($unique);
     }
 
     /** @param list<AttributeReflection> $attributes */
@@ -57,6 +68,22 @@ final readonly class NoThrowCheck
     {
         foreach ($attributes as $attribute) {
             if ($attribute->getName() === NoThrow::class) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** A closure (a value) called: its body was checked, if at all, where it was written. */
+    private static function callsAClosure(ThrowPoint $point): bool
+    {
+        $call = $point->getNode();
+        if (!$call instanceof Expr\FuncCall || !$call->name instanceof Expr) {
+            return false;
+        }
+        foreach ($point->getScope()->getType($call->name)->getObjectClassReflections() as $class) {
+            if ($class->getName() === \Closure::class) {
                 return true;
             }
         }

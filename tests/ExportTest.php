@@ -43,7 +43,7 @@ final class ExportTest extends TestCase
         $choose = self::at($users, 'stages', 0);
 
         self::assertSame('choose', self::at($choose, 'kind'));
-        self::assertSame(['Create a user', 'Import users', 'List users', 'Get a user', 'Show a profile'], array_map(static fn (mixed $c): mixed => self::at($c, 'name'), self::list($choose, 'choices')));
+        self::assertSame(['Create a user', 'Import users', 'List users', 'Get a user', 'Compare two users'], array_map(static fn (mixed $c): mixed => self::at($c, 'name'), self::list($choose, 'choices')));
         self::assertSame(['NoneAccepted'], self::at($choose, 'errors'), 'a choice not taking the request is not an error of choose');
         self::assertSame(['NoneAccepted' => self::at($users, 'stages', 1, 'id')], self::at($choose, 'routes'));
 
@@ -69,9 +69,9 @@ final class ExportTest extends TestCase
             self::at($import, 'stages', 2, 'errors'),
         ]);
         self::assertSame(['each', ['UserAlreadyExists']], [self::at($import, 'stages', 3, 'kind'), self::at($import, 'stages', 3, 'errors')]);
-        // a profile: two parts, combined; the first error stops it
+        // a comparison: two parts, combined; the first error stops it
         $profile = self::at($choose, 'choices', 4, 'stages', 1);
-        self::assertSame(['all', ['the user', 'every user'], 'Profile', ['UserNotFound']], [
+        self::assertSame(['all', ['the first', 'the second'], 'Compare', ['UserNotFound']], [
             self::at($profile, 'kind'),
             array_map(static fn (mixed $part): mixed => self::at($part, 'name'), self::list($profile, 'parts')),
             self::at($profile, 'combine', 'title'),
