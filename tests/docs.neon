@@ -1,0 +1,6 @@
+# PHPStan on the code blocks of the documentation, as an application would run it.
+includes:
+    - ../extension.neon
+
+parameters:
+    level: max
