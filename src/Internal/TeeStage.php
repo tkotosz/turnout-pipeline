@@ -25,13 +25,13 @@ final readonly class TeeStage implements Stage
 
     public function run(mixed $value, ?Observer $observer): mixed
     {
-        if ($value instanceof DomainError) {
+        if ($value instanceof Failed) {
             return $value;
         }
         $action = $this->action;
-        $result = Call::through($this->description, $value, $observer, static fn (): mixed => $action($value), fn (\Throwable $e): BrokenPipe => new BrokenPipe($e, $this->description->label));
+        $result = Call::through($this->description, $value, $observer, static fn (): mixed => Failed::ifError($action($value)), fn (\Throwable $e): Failed => new Failed(new BrokenPipe($e, $this->description->label)));
 
-        return $result instanceof DomainError ? $result : $value;
+        return $result instanceof Failed ? $result : $value;
     }
 
     public function describe(): StepDescription

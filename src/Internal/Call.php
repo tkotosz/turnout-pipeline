@@ -27,7 +27,7 @@ final class Call
 
             return $caught($exception);
         }
-        $observer?->gave($step, $output);
+        $observer?->gave($step, $output instanceof Failed ? $output->error : $output);
 
         return $output;
     }

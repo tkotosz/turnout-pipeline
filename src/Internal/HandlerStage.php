@@ -7,6 +7,7 @@ namespace Pipeline\Internal;
 use Pipeline\Description\StepDescription;
 use Pipeline\DomainError;
 use Pipeline\Observer;
+use Pipeline\Pipeline;
 
 /**
  * @internal A handler on the error track: it takes the errors its parameter names; a value and
@@ -20,21 +21,36 @@ final readonly class HandlerStage implements Stage
     /** @var list<string> */
     private array $accepts;
 
-    /** @param callable(DomainError): mixed $handler */
+    /**
+     * A callable taking the errors its parameter names, or a pipeline taking the errors of the
+     * class it starts from: it gets the error as the input on its value track.
+     *
+     * @param callable(DomainError): mixed $handler
+     */
     public function __construct(private mixed $handler)
     {
-        $this->description = new StepDescription('handler', Callables::label($handler), Callables::input($handler), Callables::output($handler));
-        $this->accepts = Callables::accepts($handler);
+        if ($handler instanceof Pipeline) {
+            $pipeline = $handler->describe();
+            $this->description = new StepDescription('handler', $pipeline->name, $pipeline->input, 'mixed', [$pipeline]);
+            $this->accepts = [$pipeline->input];
+        } else {
+            $this->description = new StepDescription('handler', Callables::label($handler), Callables::input($handler), Callables::output($handler));
+            $this->accepts = Callables::accepts($handler);
+        }
     }
 
     public function run(mixed $value, ?Observer $observer): mixed
     {
-        if (!$value instanceof DomainError || !$this->takes($value)) {
+        if (!$value instanceof Failed || !$this->takes($value->error)) {
             return $value;
         }
+        $error = $value->error;
         $handler = $this->handler;
+        $call = $handler instanceof Pipeline
+            ? static fn (): mixed => $handler->track($error, $observer)
+            : static fn (): mixed => Failed::ifError($handler($error));
 
-        return Call::through($this->description, $value, $observer, static fn (): mixed => $handler($value), null);
+        return Call::through($this->description, $error, $observer, $call, null);
     }
 
     private function takes(DomainError $error): bool

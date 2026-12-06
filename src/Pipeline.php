@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Pipeline;
 
 use Pipeline\Description\PipelineDescription;
+use Pipeline\Internal\Failed;
 use Pipeline\Internal\HandlerStage;
 use Pipeline\Internal\Stage;
 use Pipeline\Internal\StepStage;
@@ -123,11 +124,23 @@ final readonly class Pipeline
      */
     public function run(mixed $input, ?Observer $observer = null): mixed
     {
+        $value = $this->track($input, $observer);
+        /** @var TOut|TErr $value */
+        $value = $value instanceof Failed ? $value->error : $value;
+
+        return $value;
+    }
+
+    /**
+     * @internal Runs it, the input on the value track (whatever its type): the value it ends with,
+     * or the domain error it ends with as Failed.
+     */
+    public function track(mixed $input, ?Observer $observer): mixed
+    {
         $value = $input;
         foreach ($this->stages as $stage) {
             $value = $stage->run($value, $observer);
         }
-        /** @var TOut|TErr $value */
 
         return $value;
     }

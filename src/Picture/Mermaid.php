@@ -81,7 +81,9 @@ final class Mermaid
         $open = [];
         foreach ($pipeline->steps as $step) {
             if ($step->kind === 'handler') {
-                $handler = $this->node('{{' . self::text(self::named($step->label, Types::types($step->input) . ' → ' . Types::types($step->output))) . '}}');
+                // a pipeline as a handler gives what its pipeline gives
+                $output = isset($step->holds[0]) ? implode('|', Export::of($step->holds[0])['value']) : Types::types($step->output);
+                $handler = $this->node('{{' . self::text(self::named($step->label, Types::types($step->input) . ' → ' . $output)) . '}}');
                 $this->arrows[] = "    style $handler stroke:#c0392b";
                 $taken = Types::classes($step->input);
                 $still = [];

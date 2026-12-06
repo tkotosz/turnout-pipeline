@@ -25,6 +25,12 @@ final class ExportTest extends TestCase
 
         self::assertSame(['SaveUser', ['UserAlreadyExists']], [self::at($save, 'title'), self::at($save, 'errors')]);
         self::assertSame(['handler', ['UserAlreadyExists']], [self::at($handler, 'kind'), self::at($handler, 'takes')]);
+        // the handler is a pipeline: it gives what its pipeline gives, and holds it
+        self::assertSame(['Answer a conflict', ['Response']], [self::at($handler, 'title'), self::at($handler, 'value')]);
+        self::assertSame(['UserAlreadyExists', ['LogConflict', 'Conflict']], [
+            self::at($handler, 'pipeline', 'input'),
+            array_map(static fn (mixed $stage): mixed => self::at($stage, 'title'), self::list($handler, 'pipeline', 'stages')),
+        ]);
         self::assertSame(['Response'], self::at($users, 'value'));
         self::assertSame([], self::at($users, 'errors'), 'every error is handled');
         self::assertSame(self::at($users, 'stages', 2, 'id'), self::at($users, 'throws'), 'the last handler takes BrokenPipe');

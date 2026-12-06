@@ -76,6 +76,32 @@ final class PipelineTest extends TestCase
         self::assertInstanceOf(TooLong::class, $short(new Text('a')));
     }
 
+    public function testAPipelineCanBeAHandlerTakingTheErrorItStartsFrom(): void
+    {
+        $seen = [];
+        $handler = Pipeline::for(TooShort::class, 'Answer too short')
+            ->tee(static function (TooShort $e) use (&$seen): void {
+                $seen[] = 'logged';
+            })
+            ->pipe(static fn (TooShort $e): string => 'short');
+        $pipeline = Pipeline::for(Text::class)
+            ->pipe(static fn (Text $t): Text|TooShort|TooLong => match (true) {
+                strlen($t->value) < 3 => new TooShort(),
+                strlen($t->value) > 5 => new TooLong(),
+                default => $t,
+            })
+            ->pipeError($handler);
+
+        self::assertSame('short', $pipeline(new Text('a')));
+        self::assertSame(['logged'], $seen);
+        self::assertInstanceOf(TooLong::class, $pipeline(new Text('too long')), 'an error the pipeline does not start from passes by');
+        self::assertSame(['logged'], $seen);
+
+        $handled = $pipeline->describe()->steps[1];
+        self::assertSame(['handler', 'Answer too short', TooShort::class], [$handled->kind, $handled->label, $handled->input]);
+        self::assertSame(['Answer too short'], array_map(static fn (\Pipeline\Description\PipelineDescription $held): string => $held->name, array_values($handled->holds)));
+    }
+
     public function testAnExceptionInAStepBecomesABrokenPipeNamingTheStep(): void
     {
         $pipeline = Pipeline::for(Text::class)

@@ -25,13 +25,13 @@ final readonly class StepStage implements Stage
 
     public function run(mixed $value, ?Observer $observer): mixed
     {
-        if ($value instanceof DomainError) {
+        if ($value instanceof Failed) {
             return $value;
         }
         $step = $this->step;
-        $call = $step instanceof Pipeline ? static fn (): mixed => $step->run($value, $observer) : static fn (): mixed => $step($value);
+        $call = $step instanceof Pipeline ? static fn (): mixed => $step->track($value, $observer) : static fn (): mixed => Failed::ifError($step($value));
 
-        return Call::through($this->description, $value, $observer, $call, fn (\Throwable $e): BrokenPipe => new BrokenPipe($e, $this->description->label));
+        return Call::through($this->description, $value, $observer, $call, fn (\Throwable $e): Failed => new Failed(new BrokenPipe($e, $this->description->label)));
     }
 
     public function describe(): StepDescription

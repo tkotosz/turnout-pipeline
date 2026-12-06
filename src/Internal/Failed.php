@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Pipeline\Internal;
+
+use Pipeline\DomainError;
+
+/**
+ * @internal A domain error on the error track, while a pipeline runs. The track is kept apart
+ * from the type: a pipeline's input, or a value a tee passes on, may itself be a domain error
+ * object (a pipeline used as an error handler starts from the error it takes) and is still on
+ * the value track.
+ */
+final readonly class Failed
+{
+    public function __construct(public DomainError $error)
+    {
+    }
+
+    /** What a step, a handler or a combining function gave: a domain error goes on the error track. */
+    public static function ifError(mixed $given): mixed
+    {
+        return $given instanceof DomainError ? new self($given) : $given;
+    }
+}
