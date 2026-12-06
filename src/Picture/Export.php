@@ -22,7 +22,8 @@ use Pipeline\NotAccepted;
  * - A handler also lists the errors it `takes`; its value goes on to the next stage of the value
  *   track, as a step's does.
  * - A nested pipeline (`pipeline`, `each`, `validateEach`) holds it as `pipeline`; `choose` holds
- *   its `choices`; `all` and `validateAll` hold their `parts` and the `combine` stage.
+ *   its `choices`; `all` and `validateAll` hold their `parts` and the `combine` stage (its title,
+ *   detail, value and own errors).
  * - The pipeline itself: its `name`, `input`, the `value` it gives (what its last stage gives,
  *   and what handlers after it recover), the `errors` that leave it (handled by none of its
  *   handlers), and `throws`: the handler taking BrokenPipe, if any.
@@ -161,6 +162,7 @@ final class Export
                     'title' => Types::isClosure($step->label) ? 'into ' . Types::types($step->output) : Types::short($step->label),
                     'detail' => $step->label,
                     'value' => array_map(Types::short(...), Types::valuesOf($step->output)),
+                    'errors' => array_map(Types::short(...), Types::errorsOf($step->output)),
                 ];
                 $errors = [];
                 foreach ($step->holds as $part) {
