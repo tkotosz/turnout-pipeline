@@ -401,6 +401,48 @@ final class PipelineTest extends TestCase
         self::assertInstanceOf(BrokenPipe::class, $throws(new Text('x')));
     }
 
+    public function testAPipelineAsATeeIsNestedLikeAStep(): void
+    {
+        $observer = new class implements Observer {
+            /** @var list<string> */
+            public array $seen = [];
+
+            public function started(StepDescription $step, mixed $input): void
+            {
+                $this->seen[] = 'start ' . ($step->name ?? $step->kind);
+            }
+
+            public function gave(StepDescription $step, mixed $output): void
+            {
+                $this->seen[] = 'gave ' . ($step->name ?? $step->kind);
+            }
+
+            public function failed(StepDescription $step, \Throwable $exception): void
+            {
+                $this->seen[] = 'failed ' . ($step->name ?? $step->kind);
+            }
+        };
+        $notify = Pipeline::for(Text::class, 'Notify')
+            ->pipe(static fn (Text $t): string|TooShort => $t->value === '' ? new TooShort() : "mail: $t->value", 'Write a mail')
+            ->pipe(static fn (string $mail): string => $mail === 'mail: down' ? throw new \RuntimeException('mail down') : 'sent', 'Send it');
+        $pipeline = Pipeline::for(Text::class)
+            ->tee($notify)
+            ->pipe(static fn (Text $t): string => strtoupper($t->value));
+
+        // the value goes on unchanged; the pipeline's steps are observed inside the tee
+        self::assertSame('HI', $pipeline->run(new Text('hi'), $observer));
+        self::assertSame(['start tee', 'start Write a mail', 'gave Write a mail', 'start Send it', 'gave Send it', 'gave tee', 'start step', 'gave step'], $observer->seen);
+        // what it ends with on its error track goes on the error track; an exception is a BrokenPipe
+        self::assertInstanceOf(TooShort::class, $pipeline(new Text('')));
+        $broken = $pipeline(new Text('down'));
+        self::assertInstanceOf(BrokenPipe::class, $broken);
+        self::assertSame('Send it', $broken->name);
+
+        $tee = $pipeline->describe()->steps[0];
+        self::assertSame(['tee', 'Notify', Text::class], [$tee->kind, $tee->label, $tee->inputType]);
+        self::assertSame(['Notify'], array_map(static fn (\Turnout\Description\PipelineDescription $held): string => $held->name, array_values($tee->holds)));
+    }
+
     public function testValidateAllRunsEveryPartAndGivesEveryError(): void
     {
         $ran = [];

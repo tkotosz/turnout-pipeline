@@ -145,6 +145,25 @@ final class ExportTest extends TestCase
         self::assertSame(['pipeline', [], ['Long']], [self::at($step, 'stages', 0, 'kind'), self::at($step, 'stages', 0, 'value'), self::at($step, 'stages', 0, 'errors')]);
     }
 
+    public function testAPipelineAsATeeIsHeldByTheTee(): void
+    {
+        $notify = Pipeline::for(Word::class, 'Notify')->pipe(static fn (Word $w): string|Long => strlen($w->value) > 10 ? new Long() : "mail: $w->value");
+        $exported = self::json(Pipeline::for(Word::class, 'Greet')
+            ->tee($notify)
+            ->pipe(static fn (Word $w): string => "hi $w->value")
+            ->describe());
+
+        // the tee passes its own value on; the errors its pipeline can end with go on the error track
+        self::assertSame(['tee', 'Notify', ['Word'], ['Long']], [
+            self::at($exported, 'stages', 0, 'kind'),
+            self::at($exported, 'stages', 0, 'title'),
+            self::at($exported, 'stages', 0, 'value'),
+            self::at($exported, 'stages', 0, 'errors'),
+        ]);
+        self::assertSame(['Notify', ['string']], [self::at($exported, 'stages', 0, 'pipeline', 'name'), self::at($exported, 'stages', 0, 'pipeline', 'value')]);
+        self::assertTrue(self::at($exported, 'stages', 0, 'breaks'), 'a BrokenPipe can leave the pipeline it holds');
+    }
+
     public function testErrorsNoHandlerTakesLeaveThePipeline(): void
     {
         $exported = self::json(Pipeline::for(Word::class, 'Short word')

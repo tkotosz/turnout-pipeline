@@ -84,14 +84,14 @@ final readonly class Pipeline
      * BrokenPipe, unless it declares it throws nothing.
      *
      * @template TResult
-     * @param callable(TOut): TResult $action
+     * @param callable(TOut): TResult $action a callable, or another pipeline
      * @param string|null $name what people read for it (in the viewer), instead of its class or its types
      * @return Pipeline<TIn, TOut, TErr|(TResult is DomainError ? TResult : never)|DeclaredThrows<'action', BrokenPipe>>
      */
     public function tee(callable $action, ?string $name = null): self
     {
         /** @var callable(mixed): mixed $action */
-        $stage = new TeeStage($action, $name);
+        $stage = new TeeStage($action instanceof self ? $action->stages : $action, $name);
 
         /** @var Pipeline<TIn, TOut, TErr|(TResult is DomainError ? TResult : never)|DeclaredThrows<'action', BrokenPipe>> */
         return new self($this->stages->with($stage));

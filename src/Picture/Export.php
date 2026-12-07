@@ -21,7 +21,7 @@ use Turnout\NotAccepted;
  *   and its `errors` (the domain errors it gives, short names), and `routes` (an object): each
  *   error → the id of the handler after it that takes it, or `out`.
  * - A handler also lists the errors it `takes`; its value goes on to the next stage of the value
- *   track, as a step's does. A pipeline used as a handler holds it as `pipeline`.
+ *   track, as a step's does. A pipeline used as a handler or a tee is held as `pipeline`.
  * - A nested pipeline (`pipeline`, `each`, `validateEach`) holds it as `pipeline`; `choose` holds
  *   its `choices`; `all` and `validateAll` hold their `parts`, each under its name (`name`), and
  *   give their values by name (`array{user: User, orders: Orders}`).
@@ -176,6 +176,18 @@ final class Export
         /** @var list<Exported> $inside the pipelines it holds, exported */
         $inside = [];
         switch ($step->kind) {
+            case 'tee':
+                $nested = $step->holds[0] ?? null;
+                if ($nested === null) {
+                    break;
+                }
+                // a pipeline as a tee: the tee passes its own value on; the errors the pipeline
+                // can end with go on the error track (a domain error on its value track too)
+                $inside[] = $stage['pipeline'] = $this->pipeline($nested);
+                $stage['title'] = $step->name ?? $nested->name;
+                [, $given] = self::sorted($stage['pipeline']['value'], $nested);
+                $stage['classes'] = array_values(array_unique([...self::left($nested), ...$given]));
+                break;
             case 'handler':
                 $nested = $step->holds[0] ?? null;
                 if ($nested === null) {
