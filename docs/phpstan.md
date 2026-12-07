@@ -28,6 +28,7 @@ includes:
 | Call | Type it gives |
 | --- | --- |
 | `Pipeline::for(A::class)` | `Pipeline<A, A, never>` |
+| `Pipeline::named('…')->pipe($step)`, step taking `A`, returning `B\|E` | `Pipeline<A, B, E\|BrokenPipe>` (no `BrokenPipe` when the step declares it throws nothing); `tee($action)` first: `Pipeline<A, A, …>` |
 | `->pipe($step)`, step returning `B\|E` | value `B`; errors grow by `E`, and by `BrokenPipe` unless the step declares it throws nothing (`#[NoThrow]`, `@throws void`) or is a pipeline |
 | `->tee($action)` | value unchanged; errors grow by what the action returns, and by `BrokenPipe` unless it declares it throws nothing |
 | `->pipeError($handler)`, taking `E`, returning `R\|F` | errors lose `E`, grow by `F` (and `BrokenPipe` unless it declares it throws nothing); the value grows by `R` |
@@ -140,6 +141,13 @@ and `@throws void`, so for steps use those.
 
 ## Limits
 
+- **A list input needs a function or a class.** A pipeline started with `Pipeline::named()`
+  takes what its first step takes, as PHPStan reads it. PHPStan does not read `@param` on a
+  closure or an arrow function passed as an argument (nor on one kept in a variable): a first
+  step `/** @param list<User> $users */ static function (array $users)` gives a pipeline taking
+  any `array`, and a caller passing something else is not reported. A function
+  (`countUsers(...)`) or an invokable class with that `@param`, or a collection class as the
+  input, gives `list<User>`.
 - **PHPDoc on an arrow function is not read** by PHPStan: a handler reading what an `Invalid`
   holds (`@param Invalid<Problem> $invalid`) is a function or a method.
 - **A marked arrow function may not call anything** (nor `new`, `throw`, divide): PHPStan does

@@ -32,6 +32,20 @@ final class StaticAnalysisTest extends TestCase
         self::assertStringEndsWith("expects $class\\Ask, $class\\Job given.", $errors[4][1] ?? '');
     }
 
+    public function testANamedPipelineTakesWhatItsFirstStepTakes(): void
+    {
+        $class = 'Turnout\Tests\Fixtures\Rules\Named';
+        $errors = $this->analyse('tests/Fixtures/Rules/named.php');
+
+        self::assertSame([13, 18, 21], array_column($errors, 0));
+        // the next step must take what the first gives
+        self::assertStringEndsWith("expects callable(int<0, max>): 'x', Closure($class\\Email): 'x' given.", $errors[0][1] ?? '');
+        // a pipeline from a string is not one from an int
+        self::assertStringEndsWith('expects Turnout\Pipeline<int, string, never>, Turnout\Pipeline<string, string, *NEVER*> given.', $errors[1][1] ?? '');
+        // nothing to handle before the first step
+        self::assertSame('Call to an undefined method Turnout\NamedPipeline::pipeError().', $errors[2][1] ?? '');
+    }
+
     public function testANoThrowClaimIsChecked(): void
     {
         $class = 'Turnout\Tests\Fixtures\Rules\NoThrow';
