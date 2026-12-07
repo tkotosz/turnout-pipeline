@@ -268,11 +268,11 @@ Its type: `Pipeline<list<Price>, list<string>, Negative|BrokenPipe>`.
 
 ## all: several pipelines on one input, their values by name
 
-`Construct::all(first: $a, second: $b, …)` runs several pipelines on the same input, in order,
-each under a name, and gives their values by name: `array{first: int, second: int}`. The first
-part that ends with an error stops it. The step after it does what it likes with the values,
-like any step: you see it on the board, with its own errors. Use it for independent pieces of
-work on one request: two lookups, a user and their settings.
+`Construct::all(['first' => $a, 'second' => $b, …])` runs several pipelines on the same input, in
+order, each under a name, and gives their values by name: `array{first: int, second: int}`. The
+first part that ends with an error stops it. The step after it does what it likes with the values,
+like any step: you see it on the board, with its own errors. Use it for independent pieces of work
+on one request: two lookups, a user and their settings.
 
 ```php
 <?php
@@ -305,10 +305,10 @@ $ages = ['ada' => 36, 'alan' => 41];
 $find = static fn (string $name): int|Unknown => $ages[$name] ?? new Unknown($name);
 
 $compare = Pipeline::for(Request::class)
-    ->pipe(Construct::all(
-        first: Pipeline::for(Request::class)->pipe(static fn (Request $r): int|Unknown => $find($r->first)),
-        second: Pipeline::for(Request::class)->pipe(static fn (Request $r): int|Unknown => $find($r->second)),
-    ))
+    ->pipe(Construct::all([
+        'first' => Pipeline::for(Request::class)->pipe(static fn (Request $r): int|Unknown => $find($r->first)),
+        'second' => Pipeline::for(Request::class)->pipe(static fn (Request $r): int|Unknown => $find($r->second)),
+    ]))
     ->pipe(static fn (array $ages): string => $ages['first'] > $ages['second'] ? 'older' : 'not older', 'Compare');
 
 $result = $compare(new Request('alan', 'ada'));
@@ -356,10 +356,10 @@ final readonly class Profile
 }
 
 $profile = Pipeline::for(Request::class)
-    ->pipe(Construct::all(
-        user: Pipeline::for(Request::class)->pipe(static fn (Request $r): string => "user $r->id"),
-        orders: Pipeline::for(Request::class)->pipe(static fn (Request $r): int => 3),
-    ))
+    ->pipe(Construct::all([
+        'user' => Pipeline::for(Request::class)->pipe(static fn (Request $r): string => "user $r->id"),
+        'orders' => Pipeline::for(Request::class)->pipe(static fn (Request $r): int => 3),
+    ]))
     ->pipe(static fn (array $values): Profile => new Profile(...$values));
 
 $made = $profile(new Request('7'));
@@ -372,12 +372,12 @@ user 7, 3 orders
 
 ## validateAll: every check, every problem at once
 
-`Construct::validateAll(name: $a, email: $b, …)` is `all` for validation: **every** part runs,
-whatever fails. When all succeed, it gives their values by name. Otherwise the result is one
+`Construct::validateAll(['name' => $a, 'email' => $b, …])` is `all` for validation: **every** part
+runs, whatever fails. When all succeed, it gives their values by name. Otherwise the result is one
 `Invalid` error holding every failing part's error, by the part's name: a form shows all its
-problems at once, each by its field. PHPStan knows what an `Invalid` holds (`Invalid<Problem>`);
-a handler reading it says so in its PHPDoc, on a function or a method (PHPStan does not read
-PHPDoc on an arrow function).
+problems at once, each by its field. PHPStan knows what an `Invalid` holds (`Invalid<Problem>`); a
+handler reading it says so in its PHPDoc, on a function or a method (PHPStan does not read PHPDoc
+on an arrow function).
 
 ```php
 <?php
@@ -423,10 +423,10 @@ function report(Invalid $invalid): string
 }
 
 $signUp = Pipeline::for(Form::class)
-    ->pipe(Construct::validateAll(
-        name: Pipeline::for(Form::class)->pipe(static fn (Form $f): string|Problem => strlen($f->name) >= 2 ? $f->name : new Problem('too short')),
-        email: Pipeline::for(Form::class)->pipe(static fn (Form $f): string|Problem => str_contains($f->email, '@') ? $f->email : new Problem('no @')),
-    ))
+    ->pipe(Construct::validateAll([
+        'name' => Pipeline::for(Form::class)->pipe(static fn (Form $f): string|Problem => strlen($f->name) >= 2 ? $f->name : new Problem('too short')),
+        'email' => Pipeline::for(Form::class)->pipe(static fn (Form $f): string|Problem => str_contains($f->email, '@') ? $f->email : new Problem('no @')),
+    ]))
     ->pipe(static fn (array $fields): Account => new Account(...$fields), 'Make the account')
     ->pipe(static fn (Account $a): string => "Welcome, $a->name")
     ->pipeError(report(...))

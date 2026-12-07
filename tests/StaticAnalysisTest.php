@@ -20,16 +20,14 @@ final class StaticAnalysisTest extends TestCase
 
     public function testThePartsOfAllAreNamedAndTheirValuesCheckedWhereTheyAreUsed(): void
     {
+        // all checked by PHPStan itself, from the PHPDoc: parts without names, a name the next step does not take
         $class = 'Pipeline\Tests\Fixtures\Rules';
-        $unnamed = static fn (int $part, string $construct): string => "Part $part of $construct() has no name: name every part, as in $construct(user: \$findUser, orders: \$findOrders).";
-        self::assertSame([
-            [21, $unnamed(1, 'all')],
-            [22, $unnamed(1, 'validateAll')],
-            [22, $unnamed(2, 'validateAll')],
-            // the values spread into a constructor by name: checked by PHPStan itself
-            [23, "Missing parameter \$orders ($class\\Orders) in call to $class\\UserWithOrders constructor."],
-            [23, "Unknown parameter \$order in call to $class\\UserWithOrders constructor."],
-        ], $this->analyse('tests/Fixtures/Rules/all.php'));
+        $errors = $this->analyse('tests/Fixtures/Rules/all.php');
+
+        self::assertSame([21, 21, 22, 22], array_column($errors, 0));
+        self::assertStringStartsWith('Parameter #1 $parts of static method Pipeline\Construct::all() expects non-empty-array<string, ', $errors[0][1] ?? '');
+        self::assertSame("Missing parameter \$orders ($class\\Orders) in call to $class\\UserWithOrders constructor.", $errors[2][1] ?? '');
+        self::assertSame("Unknown parameter \$order in call to $class\\UserWithOrders constructor.", $errors[3][1] ?? '');
     }
 
     public function testANoThrowClaimIsChecked(): void
