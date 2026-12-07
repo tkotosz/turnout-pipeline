@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Turnout\Internal;
 
+use Turnout\DomainError;
 use Turnout\NoThrow;
+use Turnout\Types\Type;
 
 /** @internal What a step or handler is, read by reflection: its name and its types as written. */
 final class Callables
@@ -168,24 +170,59 @@ final class Callables
     }
 
     /**
-     * The classes a handler's parameter names (one, or a union of them); none when it takes any
-     * error (no type, or DomainError itself).
+     * The errors a handler takes, read from its first parameter's type: a class, or a union or an
+     * intersection of them (`Taken|Down`, `DomainError&Retryable`, `(Timeout&Retryable)|Down`).
+     * Every error when it names no class (no type, `object`, `mixed`), or names `DomainError`.
      *
-     * @return list<class-string>
+     * @return Type<mixed>
      */
-    public static function accepts(callable $handler): array
+    public static function takes(callable $handler): Type
     {
         $type = (self::reflect($handler)->getParameters()[0] ?? null)?->getType();
-        $types = $type instanceof \ReflectionUnionType ? $type->getTypes() : ($type === null ? [] : [$type]);
-        $names = [];
-        foreach ($types as $named) {
-            if ($named instanceof \ReflectionNamedType && !$named->isBuiltin()) {
-                /** @var class-string $class a class PHP accepted as the parameter's type */
-                $class = $named->getName();
-                $names[] = $class;
+
+        return ($type === null ? null : self::errors($type)) ?? Type::of(DomainError::class);
+    }
+
+    /**
+     * The errors a parameter type names; null when it takes any (a type naming no class, or a
+     * union with one).
+     *
+     * @return Type<mixed>|null
+     */
+    private static function errors(\ReflectionType $type): ?Type
+    {
+        if ($type instanceof \ReflectionNamedType) {
+            /** @var class-string $class a class PHP accepted as a parameter's type */
+            $class = $type->getName();
+
+            return $type->isBuiltin() ? null : Type::of($class);
+        }
+        if ($type instanceof \ReflectionIntersectionType) {
+            $all = array_map(self::errors(...), $type->getTypes());
+            if (in_array(null, $all, true)) {
+                return null;
             }
+
+            // two at a time: Type::allOf() takes two to four
+            return array_reduce(array_slice($all, 1), static fn (Type $both, Type $one): Type => Type::allOf($both, $one), $all[0]);
+        }
+        if ($type instanceof \ReflectionUnionType) {
+            $any = [];
+            foreach ($type->getTypes() as $part) {
+                // a scalar, an array or null in a union is never an error; object is any
+                if ($part instanceof \ReflectionNamedType && $part->isBuiltin() && $part->getName() !== 'object') {
+                    continue;
+                }
+                $one = self::errors($part);
+                if ($one === null) {
+                    return null;
+                }
+                $any[] = $one;
+            }
+
+            return $any === [] ? null : Type::anyOf($any[0], ...array_slice($any, 1));
         }
 
-        return $names;
+        return null;
     }
 }

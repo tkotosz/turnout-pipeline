@@ -18,7 +18,7 @@ final readonly class Failed
     {
     }
 
-    /** What a step, a handler or a combining function gave: a domain error goes on the error track. */
+    /** What a step, a tee or a handler gave: a domain error goes on the error track. */
     public static function ifError(mixed $given): mixed
     {
         return $given instanceof DomainError ? new self($given) : $given;

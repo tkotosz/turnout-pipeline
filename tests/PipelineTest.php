@@ -36,6 +36,14 @@ final readonly class Unreadable implements DomainError
 {
 }
 
+interface Retryable
+{
+}
+
+final readonly class TimedOut implements DomainError, Retryable
+{
+}
+
 /** @implements \IteratorAggregate<int, Text> */
 final readonly class Texts implements \IteratorAggregate
 {
@@ -97,6 +105,27 @@ final class PipelineTest extends TestCase
         self::assertInstanceOf(TooLong::class, $short(new Text('a')));
     }
 
+    public function testAHandlerTakesWhatItsParameterTypeNamesAnIntersectionToo(): void
+    {
+        $fail = static fn (DomainError $error): Pipeline => Pipeline::for(Text::class)->pipe(static fn (Text $t): DomainError => $error);
+
+        // an intersection: only errors of every one of its types; the others pass by
+        $retry = $fail(new TimedOut())->pipeError(static fn (DomainError&Retryable $e): string => 'retried');
+        self::assertSame('retried', $retry(new Text('x')));
+        $other = $fail(new TooShort())->pipeError(static fn (DomainError&Retryable $e): string => 'retried');
+        self::assertInstanceOf(TooShort::class, $other(new Text('x')), 'not retryable: passes by, no BrokenPipe');
+
+        // a DNF type: an intersection in a union
+        $dnf = static fn (DomainError $error): mixed => $fail($error)->pipeError(static fn ((DomainError&Retryable)|TooLong $e): string => 'handled')(new Text('x'));
+        self::assertSame(['handled', 'handled'], [$dnf(new TimedOut()), $dnf(new TooLong())]);
+        self::assertInstanceOf(TooShort::class, $dnf(new TooShort()));
+
+        // null or a scalar in a union is never an error; object takes any
+        self::assertInstanceOf(TooShort::class, $fail(new TooShort())->pipeError(static fn (TooLong|string|null $e): string => 'long')(new Text('x')));
+        // @phpstan-ignore argument.templateType (a handler PHPStan cannot tell the errors of: checked at run time here)
+        self::assertSame('any', $fail(new TooShort())->pipeError(static fn (?object $e): string => 'any')(new Text('x')));
+    }
+
     public function testAPipelineCanBeAHandlerTakingTheErrorItStartsFrom(): void
     {
         $seen = [];
@@ -121,6 +150,15 @@ final class PipelineTest extends TestCase
         $handled = $pipeline->describe()->steps[1];
         self::assertSame(['handler', 'Answer too short', TooShort::class], [$handled->kind, $handled->label, $handled->input]);
         self::assertSame(['Answer too short'], array_map(static fn (\Turnout\Description\PipelineDescription $held): string => $held->name, array_values($handled->holds)));
+    }
+
+    public function testABrokenPipeCarriesTheNameTheStepWasGiven(): void
+    {
+        $broken = Pipeline::for(Text::class)->pipe(static fn (Text $t): string => throw new \RuntimeException('no'), 'Shout it')(new Text('x'));
+
+        self::assertInstanceOf(BrokenPipe::class, $broken);
+        self::assertSame('Shout it', $broken->name);
+        self::assertStringStartsWith('closure at PipelineTest.php:', $broken->step, 'where it is written stays');
     }
 
     public function testAnExceptionInAStepBecomesABrokenPipeNamingTheStep(): void

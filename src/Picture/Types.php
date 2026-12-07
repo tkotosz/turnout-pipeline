@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Turnout\Picture;
 
 use Turnout\DomainError;
+use Turnout\Internal\ClassName;
 
 /**
  * Reading the types written on steps and handlers, for pictures of pipelines: which parts of a
@@ -103,9 +104,7 @@ final class Types
 
     public static function short(string $class): string
     {
-        $class = preg_replace('/^closure at /', '', $class) ?? $class;
-
-        // every class named, also inside a generic type: list<App\User> → list<User>
-        return preg_replace('/(?:\\\\?[A-Za-z_]\\w*\\\\)+(?=[A-Za-z_])/', '', $class) ?? $class;
+        // a label (`closure at …`) or a type; every class named, also inside a generic type: list<App\User> → list<User>
+        return ClassName::shortIn(preg_replace('/^closure at /', '', $class) ?? $class);
     }
 }

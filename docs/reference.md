@@ -51,7 +51,7 @@ writes it as PHPDoc does. The package's README has the rest.
 | Class | What it is |
 | --- | --- |
 | `DomainError` | the interface every domain error implements: returned, never thrown |
-| `BrokenPipe` | what an exception becomes: `$exception` (the `\Throwable`), `$step` (where it was thrown) |
+| `BrokenPipe` | what an exception becomes: `$exception` (the `\Throwable`), `$step` (where it was thrown), `$name` (the step's name, if it was given one) |
 | `NotAccepted` | what a guard returns when the input is not for its pipeline: `$reason` |
 | `NoneAccepted` | what `choose` gives when no pipeline accepted the input |
 | `Invalid<TErr>` | every problem found by `validateAll` or `validateEach`: `$errors`, by the part's name or the item's position |

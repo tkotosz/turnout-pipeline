@@ -176,9 +176,9 @@ final class TraceTest extends TestCase
         self::assertSame(['@' => 'Request', 'method' => 'POST', 'path' => '/users', 'body' => ['name' => 'ada', 'email' => 'ada@example.com'], 'rows' => [['name' => 'x']]], Summary::of($request, true)['full'] ?? null);
         self::assertSame(['type' => 'Response'], Summary::of($response, false), 'values left out: the type only');
         self::assertSame('Request(method: "GET", path: "/users", body: list(0), …)', Summary::of(new Request('GET', '/users'), true)['text'] ?? null, 'the first three fields, then …');
-        $broken = Summary::of(new BrokenPipe(new \RuntimeException('disk full'), 'Log'), true);
+        $broken = Summary::of(new BrokenPipe(new \RuntimeException('disk full'), 'Log', 'Write the log'), true);
         self::assertSame(['BrokenPipe: RuntimeException', true, true, 'disk full'], [$broken['type'], $broken['error'] ?? null, $broken['broken'] ?? null, $broken['text'] ?? null]);
-        self::assertSame(['@' => 'BrokenPipe', 'exception' => ['@' => 'RuntimeException', 'message' => 'disk full'], 'step' => 'Log'], $broken['full'] ?? null);
+        self::assertSame(['@' => 'BrokenPipe', 'exception' => ['@' => 'RuntimeException', 'message' => 'disk full'], 'step' => 'Log', 'name' => 'Write the log'], $broken['full'] ?? null);
     }
 
     public function testAnIdOutsideTheFolderIsRefused(): void

@@ -39,8 +39,7 @@ final readonly class HandlerStage implements Stage
             $this->takes = $handler->input();
         } else {
             $this->description = new StepDescription('handler', Callables::label($handler), Callables::input($handler), Callables::output($handler), [], Callables::noThrow($handler), $name);
-            $classes = Callables::accepts($handler);
-            $this->takes = $classes === [] ? Type::of(DomainError::class) : Type::anyOf(...$classes);
+            $this->takes = Callables::takes($handler);
         }
     }
 

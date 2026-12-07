@@ -14,4 +14,10 @@ final class ClassName
 
         return $at === false ? $class : substr($class, $at + 1);
     }
+
+    /** A type as written, every class in it without its namespace: `list<App\User>|App\Down` → `list<User>|Down`. */
+    public static function shortIn(string $type): string
+    {
+        return preg_replace('/(?:\\\\?[A-Za-z_]\\w*\\\\)+(?=[A-Za-z_])/', '', $type) ?? $type;
+    }
 }
