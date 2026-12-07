@@ -264,6 +264,11 @@ stopped at -5
 
 Its type: `Pipeline<list<Price>, list<string>, Negative|BrokenPipe>`.
 
+Items need not be objects: an item pipeline started from its name
+([`Pipeline::named()`](getting-started.md#a-pipeline-from-any-value)) takes what its first step
+takes, so `Construct::each(Pipeline::named('Check an email')->pipe($checkEmail))` runs over a
+`list<string>`.
+
 ![The each above](images/constructs-each.png)
 
 ## all: several pipelines on one input, their values by name

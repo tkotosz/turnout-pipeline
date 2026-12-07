@@ -151,6 +151,15 @@ final class ExportTest extends TestCase
         self::assertSame(['all', ['Long']], [self::at($exported, 'stages', 0, 'kind'), self::at($exported, 'stages', 0, 'errors')]);
     }
 
+    public function testANamedPipelineTakesWhatItsFirstStepTakes(): void
+    {
+        $count = self::json(Pipeline::named('Count')->pipe(/** @param list<Word> $words */ static fn (array $words): int => count($words))->describe());
+        $check = self::json(Pipeline::named('Check')->pipe(static fn (string $s): string|Long => strlen($s) > 10 ? new Long() : $s)->describe());
+
+        self::assertSame(['Count', 'list<Word>', ['int']], [self::at($count, 'name'), self::at($count, 'input'), self::at($count, 'value')]);
+        self::assertSame(['Check', 'string', ['string'], ['Long']], [self::at($check, 'name'), self::at($check, 'input'), self::at($check, 'value'), self::at($check, 'errors')]);
+    }
+
     public function testRoutesAreAnObjectInJson(): void
     {
         $json = json_encode(Export::of(Pipeline::for(Word::class, 'Plain')->pipe(static fn (Word $w): string => $w->value)->describe()), JSON_THROW_ON_ERROR);

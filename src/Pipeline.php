@@ -49,6 +49,16 @@ final readonly class Pipeline
     }
 
     /**
+     * Starts a pipeline from its name: its first step (`pipe()` or `tee()`) decides what it takes,
+     * a scalar, an array, a class or a union. A step reading a list needs its `@param` where PHPStan
+     * reads it: on a function or an invokable class, not on a closure.
+     */
+    public static function named(string $name): NamedPipeline
+    {
+        return new NamedPipeline($name);
+    }
+
+    /**
      * Adds a step on the value track. Its return type is split into the next value and the domain
      * errors it can give; a step that throws gives a BrokenPipe, unless it declares it throws
      * nothing (`#[NoThrow]`, `@throws void`).
@@ -112,7 +122,7 @@ final readonly class Pipeline
      *
      * @return Pipeline<TIn, TOut, TErr>
      */
-    public function named(string $name): self
+    public function renamed(string $name): self
     {
         /** @var Pipeline<TIn, TOut, TErr> */
         return new self($name, $this->input, $this->stages);
@@ -175,7 +185,7 @@ final readonly class Pipeline
     }
 
     /**
-     * @internal a pipeline of one stage: a construct
+     * @internal a pipeline of one stage: a construct, or a named pipeline's first step
      *
      * @return Pipeline<mixed, mixed, DomainError>
      */

@@ -90,6 +90,47 @@ PHPStan knows this pipeline as `Pipeline<SignUp, string, InvalidEmail|BrokenPipe
 `SignUp`, gives a `string`, and can end with an `InvalidEmail`, or with a `BrokenPipe` (what an
 exception thrown by a step becomes; see [Exceptions](exceptions.md)).
 
+## A pipeline from any value
+
+`Pipeline::for()` takes a class. A pipeline taking a `string`, an `int`, an array or a union
+starts from its name instead: its first step decides what it takes.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use Turnout\DomainError;
+use Turnout\Pipeline;
+
+require 'vendor/autoload.php';
+
+final readonly class InvalidEmail implements DomainError
+{
+    public function __construct(public string $email)
+    {
+    }
+}
+
+$checkEmail = Pipeline::named('Check an email')
+    ->pipe(static fn (string $email): string|InvalidEmail => str_contains($email, '@') ? $email : new InvalidEmail($email))
+    ->pipe(static fn (string $email): string => strtolower($email));
+
+foreach (['Ada@Example.com', 'nope'] as $email) {
+    $result = $checkEmail($email);
+    echo $result instanceof InvalidEmail ? "Not an email: $result->email" : (is_string($result) ? $result : 'Something broke'), "\n";
+}
+```
+
+```text
+ada@example.com
+Not an email: nope
+```
+
+PHPStan knows it as `Pipeline<string, string, InvalidEmail|BrokenPipe>`. The first step is
+added with `pipe()` or `tee()`, and can be any step: a callable, another pipeline, a construct.
+There is no `pipeError()` before it: there is nothing to handle yet.
+
 ## Every error handled
 
 At the edge of an application (a controller, a command), a pipeline should not end with an

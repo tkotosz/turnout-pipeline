@@ -60,7 +60,8 @@ echo checkout()(new Order(3))->cents, ' ', checkout()(new Order(0))->cents, "\n"
 
 ## The guide
 
-- [Getting started](docs/getting-started.md): install, the PHPStan extension, a first pipeline.
+- [Getting started](docs/getting-started.md): install, the PHPStan extension, a first pipeline,
+  a pipeline from any value.
 - [Concepts](docs/concepts.md): what is what. The two tracks, steps, domain errors, handlers,
   `BrokenPipe`, a pipeline's three types.
 - [Constructs](docs/constructs.md): `tee`, nesting, a pipeline as a handler, `choose`, `each`,

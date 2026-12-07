@@ -352,6 +352,63 @@ final class PipelineTest extends TestCase
         self::assertSame('HI:2', $pipeline(new Text('hi')));
     }
 
+    public function testANamedPipelineTakesWhatItsFirstStepTakes(): void
+    {
+        $check = Pipeline::named('Check a word')
+            ->pipe(static fn (string $word): string|TooShort => strlen($word) < 3 ? new TooShort() : $word)
+            ->pipe(static fn (string $word): int => strlen($word));
+
+        self::assertSame(5, $check('hello'));
+        self::assertInstanceOf(TooShort::class, $check('hi'));
+        self::assertSame([3, 4], Construct::each($check)(['one', 'four']));
+    }
+
+    public function testAnExceptionInANamedPipelinesFirstStepBecomesABrokenPipe(): void
+    {
+        $double = Pipeline::named('Double')->pipe(static fn (int $n): int => throw new \RuntimeException('no'));
+
+        $broken = $double(2);
+
+        self::assertInstanceOf(BrokenPipe::class, $broken);
+        self::assertStringStartsWith('closure at PipelineTest.php:', $broken->step);
+    }
+
+    public function testANamedPipelineCanStartFromAPipelineAConstructOrATee(): void
+    {
+        $length = Pipeline::for(Text::class)->pipe(static fn (Text $t): int => strlen($t->value));
+        $seen = [];
+
+        self::assertSame(2, Pipeline::named('Outer')->pipe($length)(new Text('hi')));
+        self::assertSame(['length' => 2], Pipeline::named('Measure')->pipe(Construct::all(['length' => $length]))(new Text('hi')));
+        $answer = Pipeline::named('Answer short')
+            ->tee(static function (TooShort $e) use (&$seen): void {
+                $seen[] = 'logged';
+            })
+            ->pipe(static fn (TooShort $e): string => 'too short');
+        self::assertSame('too short', $answer(new TooShort()));
+        self::assertSame(['logged'], $seen);
+    }
+
+    public function testANamedPipelineDescribesTheInputItsFirstStepTakes(): void
+    {
+        $describe = static fn (Pipeline $pipeline): array => [$pipeline->describe()->name, $pipeline->describe()->input];
+
+        self::assertSame(['Check a word', 'string'], $describe(Pipeline::named('Check a word')->pipe(static fn (string $w): string => $w)));
+        self::assertSame(['Count', 'list<string>'], $describe(Pipeline::named('Count')->pipe(/** @param list<string> $words */ static fn (array $words): int => count($words))));
+        self::assertSame(['Answer short', TooShort::class], $describe(Pipeline::named('Answer short')->tee(static fn (TooShort $e): null => null)));
+        self::assertSame(['Outer', Text::class], $describe(Pipeline::named('Outer')->pipe(Pipeline::for(Text::class))));
+        self::assertSame(['Untyped', 'mixed'], $describe(Pipeline::named('Untyped')->pipe(static fn ($x): int => 1)));
+    }
+
+    public function testARenamedPipelineIsTheSamePipelineUnderAnotherName(): void
+    {
+        $pipeline = Pipeline::for(Text::class, 'Before')->pipe(static fn (Text $t): int => strlen($t->value));
+        $renamed = $pipeline->renamed('After');
+
+        self::assertSame(['Before', 'After'], [$pipeline->describe()->name, $renamed->describe()->name]);
+        self::assertSame(2, $renamed(new Text('hi')));
+    }
+
     public function testAPipelineDescribesItself(): void
     {
         $inner = Pipeline::for(Text::class, 'Inner')->pipe(new Upper());
