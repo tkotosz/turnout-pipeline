@@ -29,8 +29,9 @@ final readonly class StepStage implements Stage
             return $value;
         }
         $step = $this->step;
+        // what it gives is sorted by type, a nested pipeline's too: a domain error goes on the error track
         $call = $step instanceof Pipeline
-            ? static fn (): mixed => $step->track($value, $observer)
+            ? static fn (): mixed => Failed::ifError($step->track($value, $observer))
             : static fn (): mixed => Failed::ifError($step($value));
 
         return Call::through($this->description, $value, $observer, $call);

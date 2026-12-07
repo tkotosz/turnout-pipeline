@@ -57,8 +57,9 @@ On a board a tee is a chip on the value track whose value is the one it was give
 
 ## A pipeline as a step
 
-A pipeline is a callable: `pipe()` takes another pipeline as a step. Its value goes on, and the
-errors it can end with join the outer pipeline's. Use it to name and reuse a piece of a flow.
+A pipeline is a callable: `pipe()` takes another pipeline as a step. What it ends with is sorted
+by type, as a step's result is: its value goes on, and the errors it can end with join the outer
+pipeline's. Use it to name and reuse a piece of a flow.
 
 ```php
 <?php
@@ -109,7 +110,9 @@ HELLO!
 `pipeError()` takes a pipeline too: it handles the errors it takes (the class given to
 `Pipeline::for()`, or several with `Type::anyOf(Taken::class, Down::class)`), which come in as its
 **value**. Use it when handling an error takes steps of its own: log, then answer.
-What it gives goes back on the outer value track; its own errors go on the outer error track.
+What it ends with is sorted by type, as a handler's result is: a value goes back on the outer
+value track, a domain error on the outer error track. A pipeline that ends with the error it took
+(after logging it, say) keeps it an error.
 
 ```php
 <?php

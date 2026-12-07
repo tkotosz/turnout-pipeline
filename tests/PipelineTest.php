@@ -152,6 +152,35 @@ final class PipelineTest extends TestCase
         self::assertSame(['Answer too short'], array_map(static fn (\Turnout\Description\PipelineDescription $held): string => $held->name, array_values($handled->holds)));
     }
 
+    public function testAHandlerPipelineEndingWithTheErrorItTookKeepsItOnTheErrorTrack(): void
+    {
+        $seen = [];
+        $logAndKeep = Pipeline::for(TooShort::class, 'Log and keep')
+            ->tee(static function (TooShort $e) use (&$seen): void {
+                $seen[] = 'logged';
+            });
+        $pipeline = Pipeline::for(Text::class)
+            ->pipe(static fn (Text $t): Text|TooShort => strlen($t->value) < 3 ? new TooShort() : $t)
+            ->pipeError($logAndKeep)
+            ->pipe(static fn (Text $t): string => $t->value)
+            ->pipeError(static fn (TooShort $e): string => 'too short');
+
+        self::assertSame('too short', $pipeline(new Text('a')), 'the step after it is skipped; the next handler takes it');
+        self::assertSame(['logged'], $seen);
+        self::assertSame('long enough', $pipeline(new Text('long enough')));
+    }
+
+    public function testAPipelineNestedAsAStepEndingWithADomainErrorGivesItOnTheErrorTrack(): void
+    {
+        $keep = Pipeline::for(TooShort::class, 'Keep')->tee(static function (TooShort $e): void {
+        });
+        $answer = Pipeline::for(TooShort::class, 'Answer')
+            ->pipe($keep)
+            ->pipe(static fn (TooShort $e): string => 'answered');
+
+        self::assertInstanceOf(TooShort::class, $answer(new TooShort()), 'what the nested pipeline ends with is sorted by type, as a step\'s result is');
+    }
+
     public function testABrokenPipeCarriesTheNameTheStepWasGiven(): void
     {
         $broken = Pipeline::for(Text::class)->pipe(static fn (Text $t): string => throw new \RuntimeException('no'), 'Shout it')(new Text('x'));

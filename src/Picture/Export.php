@@ -7,6 +7,7 @@ namespace Turnout\Picture;
 use Turnout\BrokenPipe;
 use Turnout\Description\PipelineDescription;
 use Turnout\Description\StepDescription;
+use Turnout\DomainError;
 use Turnout\Invalid;
 use Turnout\NoneAccepted;
 use Turnout\NotAccepted;
@@ -180,11 +181,11 @@ final class Export
                 if ($nested === null) {
                     break;
                 }
-                // a pipeline as a handler: it gives what its pipeline gives
+                // a pipeline as a handler: it gives what its pipeline ends with, sorted by type
                 $inside[] = $stage['pipeline'] = $this->pipeline($nested);
                 $stage['title'] = $step->name ?? $nested->name;
-                $stage['value'] = $stage['pipeline']['value'];
-                $stage['classes'] = self::left($nested);
+                [$stage['value'], $given] = self::sorted($stage['pipeline']['value'], $nested);
+                $stage['classes'] = array_values(array_unique([...self::left($nested), ...$given]));
                 break;
             case 'pipeline':
                 $nested = $step->holds[0] ?? throw new \LogicException('no pipeline');
@@ -193,10 +194,11 @@ final class Export
                     // a construct used as a step: the construct itself
                     return $this->stage($only);
                 }
+                // a pipeline as a step: it gives what it ends with, sorted by type
                 $inside[] = $stage['pipeline'] = $this->pipeline($nested);
                 $stage['title'] = $step->name ?? $nested->name;
-                $stage['value'] = $stage['pipeline']['value'];
-                $stage['classes'] = self::left($nested);
+                [$stage['value'], $given] = self::sorted($stage['pipeline']['value'], $nested);
+                $stage['classes'] = array_values(array_unique([...self::left($nested), ...$given]));
                 break;
             case 'each':
             case 'validateEach':
@@ -267,6 +269,59 @@ final class Export
         }
 
         return array_map(static fn (string $short): string => $classes[$short] ?? $short, $exported['errors']);
+    }
+
+    /**
+     * What a pipeline nested as a step or a handler ends with, sorted by type as a step's result
+     * is: a domain error on its value track (a handler pipeline giving back the error it took)
+     * goes on the error track.
+     *
+     * @param list<string> $value the types it ends with, short names
+     * @return array{list<string>, list<string>} the values, and the domain error classes
+     */
+    private static function sorted(array $value, PipelineDescription $nested): array
+    {
+        $inputs = self::inputClasses($nested);
+        $values = [];
+        $errors = [];
+        foreach ($value as $type) {
+            $parts = Types::split($type);
+            $rest = [];
+            foreach ($parts as $part) {
+                $class = $inputs[$part] ?? null;
+                if ($class !== null && is_a($class, DomainError::class, true)) {
+                    $errors[] = $class;
+                } else {
+                    $rest[] = $part;
+                }
+            }
+            if ($rest !== []) {
+                $values[] = count($rest) === count($parts) ? $type : implode('|', $rest);
+            }
+        }
+
+        return [$values, $errors];
+    }
+
+    /**
+     * The classes a pipeline and the pipelines it holds take, by short name: a value is a domain
+     * error only where a pipeline's input is one (a handler pipeline starts from the error it takes).
+     *
+     * @return array<string, string>
+     */
+    private static function inputClasses(PipelineDescription $pipeline): array
+    {
+        $classes = [];
+        foreach (Types::classes($pipeline->inputType) as $class) {
+            $classes[Types::short($class)] = $class;
+        }
+        foreach ($pipeline->steps as $step) {
+            foreach ($step->holds as $held) {
+                $classes += self::inputClasses($held);
+            }
+        }
+
+        return $classes;
     }
 
     /**
