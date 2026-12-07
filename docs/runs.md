@@ -91,7 +91,10 @@ vendor/bin/pipeline view --traces var/traces
 - **Click a chip** to see what it took and gave in this run, in the panel; the Input and Output
   say what came in and what went out. A value kept opens to all of it: every field, nested ones
   indented (up to 4 levels, 50 items, 1000 characters a string).
-- **Close the run** with its button, or Esc.
+- **Another run**: click it in the list; the replay goes on with it.
+- **Stop replaying** with its button, or Esc on the top board: the board without a run again.
+- **A run in a link** from someone else is replayed when it is kept here too; runs are files on
+  each machine, so the viewer says when it is not.
 
 Try it on the example application: `php examples/record.php` records a few requests into
 `var/traces`, then `php bin/pipeline view --pipelines examples/pipelines.php --traces var/traces`.
