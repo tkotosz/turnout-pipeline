@@ -37,7 +37,7 @@ $answered = $applicant
 assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\Validation\Form, Turnout\Tests\Fixtures\Types\Validation\Response, Turnout\BrokenPipe>', $answered);
 
 $rows = Construct::validateEach($name);
-assertType('Turnout\Pipeline<list<Turnout\Tests\Fixtures\Types\Validation\Form>, list<Turnout\Tests\Fixtures\Types\Validation\Name>, Turnout\BrokenPipe|Turnout\Invalid<Turnout\Tests\Fixtures\Types\Validation\NameTooShort>>', $rows);
+assertType('Turnout\Pipeline<iterable<Turnout\Tests\Fixtures\Types\Validation\Form>, list<Turnout\Tests\Fixtures\Types\Validation\Name>, Turnout\BrokenPipe|Turnout\Invalid<Turnout\Tests\Fixtures\Types\Validation\NameTooShort>>', $rows);
 
 /** @param Invalid<NameTooShort|EmailInvalid> $invalid */
 function messages(Invalid $invalid): void

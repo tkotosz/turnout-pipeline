@@ -36,6 +36,21 @@ final readonly class Unreadable implements DomainError
 {
 }
 
+/** @implements \IteratorAggregate<int, Text> */
+final readonly class Texts implements \IteratorAggregate
+{
+    /** @param list<Text> $texts */
+    public function __construct(private array $texts)
+    {
+    }
+
+    /** @return \ArrayIterator<int, Text> */
+    public function getIterator(): \ArrayIterator
+    {
+        return new \ArrayIterator($this->texts);
+    }
+}
+
 final readonly class Pair
 {
     public function __construct(public int $length, public string $upper)
@@ -248,6 +263,24 @@ final class PipelineTest extends TestCase
         self::assertInstanceOf(TooShort::class, $each([new Text('a'), new Text(''), new Text('ccc')]));
     }
 
+    public function testEachTakesAnyIterableAndGivesAList(): void
+    {
+        $length = Pipeline::for(Text::class)->pipe(static fn (Text $t): int => strlen($t->value));
+        $each = Construct::each($length);
+        $generator = (static function (): \Generator {
+            yield 'x' => new Text('a');
+            yield 'x' => new Text('bb');
+        })();
+
+        self::assertSame([1, 2], $each(new Texts([new Text('a'), new Text('bb')])), 'a collection');
+        self::assertSame([1, 2], $each($generator), 'a generator, its keys repeated');
+        self::assertSame([1, 2], $each(['ada' => new Text('a'), 'bob' => new Text('bb')]), 'an array keyed by name: a list out');
+        // @phpstan-ignore argument.type (the mistake checked here)
+        $broken = $each(new Text('a'));
+        self::assertInstanceOf(BrokenPipe::class, $broken, 'not iterable');
+        self::assertSame('each: expected an iterable, got ' . Text::class, $broken->exception->getMessage());
+    }
+
     public function testAllGivesThePartsValuesByName(): void
     {
         $length = Pipeline::for(Text::class)->pipe(static fn (Text $t): int|TooShort => $t->value === '' ? new TooShort() : strlen($t->value));
@@ -337,6 +370,21 @@ final class PipelineTest extends TestCase
         self::assertEquals(new Invalid([1 => new TooShort(), 3 => new TooShort()]), $validate([new Text('a'), new Text(''), new Text('c'), new Text('')]));
     }
 
+    public function testValidateEachKeysTheErrorsByPositionWhateverTheIterable(): void
+    {
+        $length = Pipeline::for(Text::class)->pipe(static fn (Text $t): int|TooShort => $t->value === '' ? new TooShort() : strlen($t->value));
+        $validate = Construct::validateEach($length);
+
+        self::assertSame([1, 2], $validate(new Texts([new Text('a'), new Text('bb')])));
+        self::assertEquals(new Invalid([1 => new TooShort()]), $validate(['ada' => new Text('a'), 'bob' => new Text('')]), 'by position, not by name');
+        self::assertEquals(new Invalid([0 => new TooShort()]), $validate((static function (): \Generator {
+            yield new Text('');
+            yield new Text('a');
+        })()));
+        // @phpstan-ignore argument.type (the mistake checked here)
+        self::assertInstanceOf(BrokenPipe::class, $validate(new Text('a')), 'not iterable');
+    }
+
     public function testABrokenPipeIsNotAValidationProblem(): void
     {
         $breaks = Pipeline::for(Text::class)->pipe(static fn (Text $t): int => throw new \RuntimeException('db down'));
@@ -398,7 +446,7 @@ final class PipelineTest extends TestCase
         self::assertSame(['list<Text>', 'list<' . Text::class . '>'], $describe(Pipeline::for(Type::listOf(Text::class))), 'named by the type with short class names');
         self::assertSame(['Answer', TooShort::class . '|' . TooLong::class], $describe(Pipeline::for(Type::anyOf(TooShort::class, TooLong::class), 'Answer')));
         self::assertSame(['Text', Text::class], $describe(Pipeline::for(Text::class)));
-        self::assertSame(['each Text', 'list<' . Text::class . '>'], $describe(Construct::each(Pipeline::for(Text::class))));
+        self::assertSame(['each Text', 'iterable<' . Text::class . '>'], $describe(Construct::each(Pipeline::for(Text::class))));
     }
 
     public function testAClassThatDoesNotExistIsRefused(): void

@@ -64,12 +64,12 @@ final class ExportTest extends TestCase
         $nested = self::at($list, 'stages', 1);
         self::assertSame(['pipeline', 'Describe every user', ['list<string>']], [self::at($nested, 'kind'), self::at($nested, 'title'), self::at($nested, 'value')]);
         $each = self::at($nested, 'pipeline', 'stages', 1);
-        self::assertSame(['each', 'list<User>', 'Describe a user'], [self::at($each, 'kind'), self::at($each, 'input'), self::at($each, 'pipeline', 'name')]);
+        self::assertSame(['each', 'iterable<User>', 'Describe a user'], [self::at($each, 'kind'), self::at($each, 'input'), self::at($each, 'pipeline', 'name')]);
         self::assertSame(['tee', ['list<string>']], [self::at($list, 'stages', 2, 'kind'), self::at($list, 'stages', 2, 'value')], 'a tee passes on its value');
 
         // an import: every row checked (the problems collected), then each saved
         $import = self::at($choose, 'choices', 1);
-        self::assertSame(['validateEach', 'list<Row>', ['list<User>'], ['Invalid']], [
+        self::assertSame(['validateEach', 'iterable<Row>', ['list<User>'], ['Invalid']], [
             self::at($import, 'stages', 2, 'kind'),
             self::at($import, 'stages', 2, 'input'),
             self::at($import, 'stages', 2, 'value'),

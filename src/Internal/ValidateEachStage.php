@@ -9,7 +9,7 @@ use Turnout\DomainError;
 use Turnout\Observer;
 use Turnout\Pipeline;
 
-/** @internal A pipeline over every item of a list, every item run: their values, or an Invalid holding every item's error. */
+/** @internal A pipeline over every item of an iterable, every item run: a list of their values, or an Invalid holding every item's error by its position. */
 final readonly class ValidateEachStage implements Stage
 {
     private StepDescription $description;
@@ -18,7 +18,7 @@ final readonly class ValidateEachStage implements Stage
     public function __construct(private Pipeline $each)
     {
         $item = $each->describe();
-        $this->description = new StepDescription('validateEach', 'validate each', 'list<' . $item->input . '>', 'list', [$item]);
+        $this->description = new StepDescription('validateEach', 'validate each', 'iterable<' . $item->input . '>', 'list', [$item]);
     }
 
     public function run(mixed $value, ?Observer $observer): mixed
@@ -29,11 +29,16 @@ final readonly class ValidateEachStage implements Stage
         $each = $this->each;
 
         return Call::through($this->description, $value, $observer, static function () use ($each, $value, $observer): mixed {
-            if (!is_array($value) || !array_is_list($value)) {
-                throw new \InvalidArgumentException(sprintf('validateEach: expected a list, got %s', get_debug_type($value)));
+            if (!is_iterable($value)) {
+                throw new \InvalidArgumentException(sprintf('validateEach: expected an iterable, got %s', get_debug_type($value)));
+            }
+            // by position, in the order the items come (keys may repeat or not be array keys)
+            $runs = [];
+            foreach ($value as $item) {
+                $runs[] = [$each, $item];
             }
 
-            return Collect::run(array_map(static fn (mixed $item): array => [$each, $item], $value), $observer);
+            return Collect::run($runs, $observer);
         });
     }
 

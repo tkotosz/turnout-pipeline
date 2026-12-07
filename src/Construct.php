@@ -39,21 +39,22 @@ final class Construct
     }
 
     /**
-     * A pipeline over every item of a list: the list of their values, or the error of the first
+     * A pipeline over every item of an iterable (an array with any keys, a collection, a
+     * generator): the list of their values in the order the items came, or the error of the first
      * item that ends with one.
      *
      * @template TIn
      * @template TOut
      * @template TErr of DomainError
      * @param Pipeline<TIn, TOut, TErr> $each
-     * @return Pipeline<list<TIn>, list<TOut>, TErr>
+     * @return Pipeline<iterable<TIn>, list<TOut>, TErr>
      */
     public static function each(Pipeline $each): Pipeline
     {
         $stage = new EachStage($each);
 
-        /** @var Pipeline<list<TIn>, list<TOut>, TErr> */
-        return Pipeline::ofStage('each ' . $each->describe()->name, Type::listOf($each->input()), $stage);
+        /** @var Pipeline<iterable<TIn>, list<TOut>, TErr> */
+        return Pipeline::ofStage('each ' . $each->describe()->name, Type::iterableOf($each->input()), $stage);
     }
 
     /**
@@ -95,20 +96,20 @@ final class Construct
 
     /**
      * Like `each()`, but every item runs whatever fails: the list of their values, or an Invalid
-     * holding every item's error by the item's position. A BrokenPipe is given as it is.
+     * holding every item's error by the item's position (0, 1, 2, … in the order they came). A BrokenPipe is given as it is.
      *
      * @template TIn
      * @template TOut
      * @template TErr of DomainError
      * @param Pipeline<TIn, TOut, TErr> $each
-     * @return Pipeline<list<TIn>, list<TOut>, Invalid<(TErr is BrokenPipe ? never : TErr)>|BrokenPipe>
+     * @return Pipeline<iterable<TIn>, list<TOut>, Invalid<(TErr is BrokenPipe ? never : TErr)>|BrokenPipe>
      */
     public static function validateEach(Pipeline $each): Pipeline
     {
         $stage = new ValidateEachStage($each);
 
-        /** @var Pipeline<list<TIn>, list<TOut>, Invalid<(TErr is BrokenPipe ? never : TErr)>|BrokenPipe> */
-        return Pipeline::ofStage('validate each ' . $each->describe()->name, Type::listOf($each->input()), $stage);
+        /** @var Pipeline<iterable<TIn>, list<TOut>, Invalid<(TErr is BrokenPipe ? never : TErr)>|BrokenPipe> */
+        return Pipeline::ofStage('validate each ' . $each->describe()->name, Type::iterableOf($each->input()), $stage);
     }
 
     /**

@@ -46,8 +46,8 @@ assertType('Turnout\Pipeline<list<Turnout\Tests\Fixtures\Types\Input\User>, int<
 
 // each and validateEach over strings
 $check = Pipeline::for(Type::string())->pipe(new CheckEmail());
-assertType('Turnout\Pipeline<list<string>, list<string>, Turnout\BrokenPipe|Turnout\Tests\Fixtures\Types\Input\InvalidEmail>', Construct::each($check));
-assertType('Turnout\Pipeline<list<string>, list<string>, Turnout\BrokenPipe|Turnout\Invalid<Turnout\Tests\Fixtures\Types\Input\InvalidEmail>>', Construct::validateEach($check));
+assertType('Turnout\Pipeline<iterable<string>, list<string>, Turnout\BrokenPipe|Turnout\Tests\Fixtures\Types\Input\InvalidEmail>', Construct::each($check));
+assertType('Turnout\Pipeline<iterable<string>, list<string>, Turnout\BrokenPipe|Turnout\Invalid<Turnout\Tests\Fixtures\Types\Input\InvalidEmail>>', Construct::validateEach($check));
 
 // a handler pipeline from a union of errors
 $answer = Pipeline::for(Type::anyOf(Taken::class, Down::class), 'Answer')->pipe(static fn (Taken|Down $e): Response => new Response());
