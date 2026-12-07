@@ -86,20 +86,12 @@ vendor/bin/pipeline view --traces var/traces
 - **Step inside** a construct or a nested pipeline: the run stays, its boards lit the same way.
 - **Step by step**: ◀ and ▶ go through the run in order. The boards the step is on open by
   themselves, the path is lit only up to the step, the chip of the step is outlined (`running`
-  while it runs, `not yet` for what is to come), and the bar says where it is: `step 12 of 24:
-  Users › choose › Create a user › SaveUser gives UserAlreadyExists(…)`. **Whole run** goes back.
+  while it runs, `not yet` for what is to come), and the bar says what happens: `step 12 of 24 ·
+  SaveUser gives UserAlreadyExists(…)` (the breadcrumb above it says where). **Whole run** goes back.
 - **Click a chip** to see what it took and gave in this run, in the panel; the Input and Output
   say what came in and what went out. A value kept opens to all of it: every field, nested ones
   indented (up to 4 levels, 50 items, 1000 characters a string).
 - **Close the run** with its button, or Esc.
-
-## Comparing two runs
-
-While a run is replayed, every other run in the list has a ⇄ button: compare the run replayed
-with it. Where the two went another way (one ran a chip and the other not, or one ended well and
-the other with an error or an exception), the chip is marked, with what the other run did there;
-the other run's path, where it is not this one's, is drawn dashed. Click a chip to see what it
-took and gave in both runs. Typical use: a run that failed, compared with one that went well.
 
 Try it on the example application: `php examples/record.php` records a few requests into
 `var/traces`, then `php bin/pipeline view --pipelines examples/pipelines.php --traces var/traces`.
