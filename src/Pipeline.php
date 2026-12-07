@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Pipeline;
 
 use Pipeline\Description\PipelineDescription;
+use Pipeline\Internal\ClassName;
 use Pipeline\Internal\Escaping;
 use Pipeline\Internal\Failed;
 use Pipeline\Internal\HandlerStage;
@@ -43,7 +44,7 @@ final readonly class Pipeline
     public static function for(string $input, ?string $name = null): self
     {
         /** @var Pipeline<T, T, never> */
-        return new self($name ?? substr($input, (int) strrpos("\\$input", '\\')), $input, []);
+        return new self($name ?? ClassName::short($input), $input, []);
     }
 
     /**

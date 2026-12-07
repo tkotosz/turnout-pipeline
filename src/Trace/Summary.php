@@ -6,6 +6,7 @@ namespace Pipeline\Trace;
 
 use Pipeline\BrokenPipe;
 use Pipeline\DomainError;
+use Pipeline\Internal\ClassName;
 
 /**
  * What a trace keeps of a value: its type (a class's short name, `list(3)`, `string`), whether it
@@ -33,7 +34,7 @@ final class Summary
         }
         if ($value instanceof BrokenPipe) {
             $summary['broken'] = true;
-            $summary['type'] = 'BrokenPipe: ' . self::short($value->exception::class);
+            $summary['type'] = 'BrokenPipe: ' . ClassName::short($value->exception::class);
         }
         if ($values) {
             $text = self::text($value, 2);
@@ -83,7 +84,7 @@ final class Summary
             return ['@' => $value::class, 'message' => self::full($value->getMessage(), 0)];
         }
         if ($depth === 0) {
-            return is_object($value) ? ['@' => self::short($value::class), '…' => true] : self::type($value);
+            return is_object($value) ? ['@' => ClassName::short($value::class), '…' => true] : self::type($value);
         }
         if (is_array($value)) {
             $items = [];
@@ -97,7 +98,7 @@ final class Summary
             return $items;
         }
         if (is_object($value)) {
-            $fields = ['@' => self::short($value::class)];
+            $fields = ['@' => ClassName::short($value::class)];
             $all = get_object_vars($value);
             foreach (array_slice($all, 0, self::ITEMS, true) as $name => $field) {
                 $fields[$name] = self::full($field, $depth - 1);
@@ -114,7 +115,7 @@ final class Summary
 
     private static function object(object $value, int $depth): string
     {
-        $class = self::short($value::class);
+        $class = ClassName::short($value::class);
         if ($depth === 0) {
             return $class;
         }
@@ -130,16 +131,9 @@ final class Summary
     private static function type(mixed $value): string
     {
         return match (true) {
-            is_object($value) => self::short($value::class),
+            is_object($value) => ClassName::short($value::class),
             is_array($value) => (array_is_list($value) ? 'list' : 'array') . '(' . count($value) . ')',
             default => get_debug_type($value),
         };
-    }
-
-    private static function short(string $class): string
-    {
-        $at = strrpos($class, '\\');
-
-        return $at === false ? $class : substr($class, $at + 1);
     }
 }
