@@ -203,8 +203,14 @@ final class Export
                 $nested = $step->holds[0] ?? throw new \LogicException('no pipeline');
                 $only = count($nested->steps) === 1 ? $nested->steps[0] : null;
                 if ($only !== null && in_array($only->kind, ['choose', 'all', 'validateAll', 'each', 'validateEach'], true)) {
-                    // a construct used as a step: the construct itself
-                    return $this->stage($only);
+                    // a construct used as a step: the construct itself, what it gives sorted as a
+                    // nested pipeline's is
+                    $construct = $this->stage($only);
+                    [$construct['value'], $given] = self::sorted($construct['value'], $nested);
+                    $construct['classes'] = array_values(array_unique([...$construct['classes'], ...$given]));
+                    $construct['errors'] = array_map(Types::short(...), $construct['classes']);
+
+                    return $construct;
                 }
                 // a pipeline as a step: it gives what it ends with, sorted by type
                 $inside[] = $stage['pipeline'] = $this->pipeline($nested);

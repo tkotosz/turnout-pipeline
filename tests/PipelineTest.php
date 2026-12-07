@@ -178,6 +178,12 @@ final class PipelineTest extends TestCase
             ->pipe(static fn (TooShort $e): string => 'answered');
 
         self::assertInstanceOf(TooShort::class, $answer(new TooShort()), 'what the nested pipeline ends with is sorted by type, as a step\'s result is');
+
+        // a construct used as a step is a nested pipeline too
+        $chosen = Pipeline::for(TooShort::class, 'Answer')
+            ->pipe(Pipeline::choose($keep))
+            ->pipe(static fn (TooShort $e): string => 'answered');
+        self::assertInstanceOf(TooShort::class, $chosen(new TooShort()));
     }
 
     public function testABrokenPipeCarriesTheNameTheStepWasGiven(): void

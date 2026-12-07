@@ -143,6 +143,10 @@ final class ExportTest extends TestCase
         // the same, nested as a step: within a handler pipeline, where the value is the error
         $step = self::json(Pipeline::for(Long::class, 'Answer')->pipe($logAndKeep)->describe());
         self::assertSame(['pipeline', [], ['Long']], [self::at($step, 'stages', 0, 'kind'), self::at($step, 'stages', 0, 'value'), self::at($step, 'stages', 0, 'errors')]);
+
+        // and as a choice of a construct used as a step, drawn as the construct itself
+        $chosen = self::json(Pipeline::for(Long::class, 'Answer')->pipe(Pipeline::choose($logAndKeep))->describe());
+        self::assertSame(['choose', [], ['NoneAccepted', 'Long']], [self::at($chosen, 'stages', 0, 'kind'), self::at($chosen, 'stages', 0, 'value'), self::at($chosen, 'stages', 0, 'errors')]);
     }
 
     public function testAPipelineAsATeeIsHeldByTheTee(): void
