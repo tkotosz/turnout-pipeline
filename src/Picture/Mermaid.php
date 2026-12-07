@@ -173,20 +173,17 @@ final class Mermaid
                 return $this->box($step->kind === 'all' ? 'all' : 'validate all', function () use ($step, $from): array {
                     $values = [];
                     $errors = [];
-                    foreach ($step->holds as $part) {
-                        $drawn = $this->box($part->name, fn (): array => $this->pipeline($part, $from));
+                    foreach ($step->holds as $name => $part) {
+                        $drawn = $this->box((string) $name, fn (): array => $this->pipeline($part, $from));
                         $values = [...$values, ...$drawn['values']];
                         $errors = [...$errors, ...$drawn['errors']];
                     }
-                    $combine = $this->node('[' . self::text(match (true) {
-                        $step->name !== null => $step->name . "\n→ " . Types::types($step->output),
-                        Types::isClosure($step->label) => 'into ' . Types::types($step->output),
-                        default => 'into ' . Types::short($step->label) . "\n→ " . Types::types($step->output),
-                    }) . ']');
-                    $this->edges($values, $combine);
+                    // the values together, by name
+                    $gathered = $this->node('[' . self::text('by name: ' . implode(', ', array_map('strval', array_keys($step->holds)))) . ']');
+                    $this->edges($values, $gathered);
                     $errors = $step->kind === 'all' ? $errors : self::collected($errors, $this->current);
 
-                    return ['values' => [$combine], 'errors' => [...$errors, ...self::from($combine, Types::errorsOf($step->output))]];
+                    return ['values' => [$gathered], 'errors' => $errors];
                 });
             default:
                 throw new \LogicException("Unknown stage $step->kind");

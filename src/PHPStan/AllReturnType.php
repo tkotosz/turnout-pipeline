@@ -4,22 +4,30 @@ declare(strict_types=1);
 
 namespace Pipeline\PHPStan;
 
+use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\StaticCall;
+use PHPStan\Analyser\ArgumentsNormalizer;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Type\Constant\ConstantArrayTypeBuilder;
+use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\DynamicStaticMethodReturnTypeExtension;
 use PHPStan\Type\Generic\GenericObjectType;
+use PHPStan\Type\NeverType;
+use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
-use Pipeline\AllParts;
+use Pipeline\BrokenPipe;
 use Pipeline\Construct;
-use Pipeline\ValidateAllParts;
+use Pipeline\Invalid;
+use Pipeline\Pipeline;
 
 /**
- * The type of `Construct::all($a, $b, …)` and `Construct::validateAll($a, $b, …)`: what the parts
- * take, the values they give in order (a list shape, `array{User, Orders}`), and every error any
- * of them can end with.
+ * The type of `Construct::all(user: $a, orders: $b)` and `Construct::validateAll(…)`: a pipeline
+ * taking what the parts take, giving their values by name (`array{user: User, orders: Orders}`),
+ * with every error any of them can end with; for `validateAll`, the domain errors together in
+ * one Invalid, a BrokenPipe beside it. Parts not named: the types written on the methods (and
+ * AllNamedRule reports them).
  */
 final class AllReturnType implements DynamicStaticMethodReturnTypeExtension
 {
@@ -39,22 +47,36 @@ final class AllReturnType implements DynamicStaticMethodReturnTypeExtension
         $values = ConstantArrayTypeBuilder::createEmpty();
         $errors = [];
         foreach ($methodCall->getArgs() as $arg) {
+            // PHPStan hands extensions the arguments by position; the name is on the one written
+            $written = $arg->getAttribute(ArgumentsNormalizer::ORIGINAL_ARG_ATTRIBUTE);
+            $name = $written instanceof Arg ? $written->name : $arg->name;
             $types = Pipelines::types($scope->getType($arg->value));
-            if ($types === null || $arg->unpack) {
+            if ($types === null || $arg->unpack || $name === null) {
                 return null;
             }
             $inputs[] = $types[0];
-            $values->setOffsetValueType(null, $types[1]);
+            $values->setOffsetValueType(new ConstantStringType($name->toString()), $types[1]);
             $errors[] = $types[2];
         }
         if ($inputs === []) {
             return null;
         }
+        $errors = TypeCombinator::union(...$errors);
+        if ($methodReflection->getName() === 'validateAll') {
+            // the domain errors together as one Invalid (none when no part can give one); a
+            // BrokenPipe of a part stays as it is
+            $brokenPipe = new ObjectType(BrokenPipe::class);
+            $problems = TypeCombinator::remove($errors, $brokenPipe);
+            $errors = TypeCombinator::union(
+                $problems instanceof NeverType ? new NeverType() : new GenericObjectType(Invalid::class, [$problems]),
+                TypeCombinator::intersect($errors, $brokenPipe),
+            );
+        }
 
-        return new GenericObjectType($methodReflection->getName() === 'all' ? AllParts::class : ValidateAllParts::class, [
+        return new GenericObjectType(Pipeline::class, [
             TypeCombinator::intersect(...$inputs),
             $values->getArray(),
-            TypeCombinator::union(...$errors),
+            Pipelines::errors($errors),
         ]);
     }
 }

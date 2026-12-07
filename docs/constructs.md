@@ -266,12 +266,13 @@ Its type: `Pipeline<list<Price>, list<string>, Negative|BrokenPipe>`.
 
 ![The each above](images/constructs-each.png)
 
-## all: several pipelines on one input, combined
+## all: several pipelines on one input, their values by name
 
-`Construct::all($a, $b, …)->into($combine)` runs several pipelines on the same input, in order,
-and combines their values with a function you write: one parameter per part, in order. The first
-part that ends with an error stops it. Use it for independent pieces of work on one request: two
-lookups, a user and their settings.
+`Construct::all(first: $a, second: $b, …)` runs several pipelines on the same input, in order,
+each under a name, and gives their values by name: `array{first: int, second: int}`. The first
+part that ends with an error stops it. The step after it does what it likes with the values,
+like any step: you see it on the board, with its own errors. Use it for independent pieces of
+work on one request: two lookups, a user and their settings.
 
 ```php
 <?php
@@ -303,10 +304,12 @@ final readonly class Unknown implements DomainError
 $ages = ['ada' => 36, 'alan' => 41];
 $find = static fn (string $name): int|Unknown => $ages[$name] ?? new Unknown($name);
 
-$compare = Construct::all(
-    Pipeline::for(Request::class, 'the first')->pipe(static fn (Request $r): int|Unknown => $find($r->first)),
-    Pipeline::for(Request::class, 'the second')->pipe(static fn (Request $r): int|Unknown => $find($r->second)),
-)->into(static fn (int $first, int $second): string => $first > $second ? 'older' : 'not older');
+$compare = Pipeline::for(Request::class)
+    ->pipe(Construct::all(
+        first: Pipeline::for(Request::class)->pipe(static fn (Request $r): int|Unknown => $find($r->first)),
+        second: Pipeline::for(Request::class)->pipe(static fn (Request $r): int|Unknown => $find($r->second)),
+    ))
+    ->pipe(static fn (array $ages): string => $ages['first'] > $ages['second'] ? 'older' : 'not older', 'Compare');
 
 $result = $compare(new Request('alan', 'ada'));
 $missing = $compare(new Request('bob', 'carl'));
@@ -319,20 +322,62 @@ older
 no one called bob
 ```
 
-PHPStan checks the combining function against the parts: its parameters, in order, must take
-what each part gives ("Part 2 of all() gives int, but the combining function takes string for
-$second."), and their number must match.
+Every part is named: a part given by position is refused (by PHPStan, and at runtime). PHPStan
+knows the values' shape, so the step after `all` is checked like any step: `$ages['third']` is
+reported, and so is a value of the wrong type.
 
 ![Inside the all above](images/constructs-all.png)
 
+To make an object of the values, spread them into its constructor: the names match its
+parameters, and PHPStan checks they do.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use Pipeline\Construct;
+use Pipeline\Pipeline;
+
+require 'vendor/autoload.php';
+
+final readonly class Request
+{
+    public function __construct(public string $id)
+    {
+    }
+}
+
+final readonly class Profile
+{
+    public function __construct(public string $user, public int $orders)
+    {
+    }
+}
+
+$profile = Pipeline::for(Request::class)
+    ->pipe(Construct::all(
+        user: Pipeline::for(Request::class)->pipe(static fn (Request $r): string => "user $r->id"),
+        orders: Pipeline::for(Request::class)->pipe(static fn (Request $r): int => 3),
+    ))
+    ->pipe(static fn (array $values): Profile => new Profile(...$values));
+
+$made = $profile(new Request('7'));
+echo $made instanceof Profile ? "$made->user, $made->orders orders" : 'an error', "\n";
+```
+
+```text
+user 7, 3 orders
+```
+
 ## validateAll: every check, every problem at once
 
-`Construct::validateAll($a, $b, …)->into($combine)` is `all` for validation: **every** part
-runs, whatever fails. When all succeed, the function combines their values. Otherwise the result
-is one `Invalid` error holding every part's error, by the part's position: a form shows all its
-problems at once. PHPStan knows what an `Invalid` holds (`Invalid<InvalidField>`); a handler
-reading it says so in its PHPDoc, on a function or a method (PHPStan does not read PHPDoc on an
-arrow function).
+`Construct::validateAll(name: $a, email: $b, …)` is `all` for validation: **every** part runs,
+whatever fails. When all succeed, it gives their values by name. Otherwise the result is one
+`Invalid` error holding every failing part's error, by the part's name: a form shows all its
+problems at once, each by its field. PHPStan knows what an `Invalid` holds (`Invalid<Problem>`);
+a handler reading it says so in its PHPDoc, on a function or a method (PHPStan does not read
+PHPDoc on an arrow function).
 
 ```php
 <?php
@@ -366,7 +411,7 @@ final readonly class Account
 
 final readonly class Problem implements DomainError
 {
-    public function __construct(public string $field, public string $what)
+    public function __construct(public string $what)
     {
     }
 }
@@ -374,14 +419,15 @@ final readonly class Problem implements DomainError
 /** @param Invalid<Problem> $invalid */
 function report(Invalid $invalid): string
 {
-    return implode('; ', array_map(static fn (Problem $p): string => "$p->field: $p->what", $invalid->errors));
+    return implode('; ', array_map(static fn (string $field, Problem $p): string => "$field: $p->what", array_keys($invalid->errors), $invalid->errors));
 }
 
 $signUp = Pipeline::for(Form::class)
     ->pipe(Construct::validateAll(
-        Pipeline::for(Form::class, 'name')->pipe(static fn (Form $f): string|Problem => strlen($f->name) >= 2 ? $f->name : new Problem('name', 'too short')),
-        Pipeline::for(Form::class, 'email')->pipe(static fn (Form $f): string|Problem => str_contains($f->email, '@') ? $f->email : new Problem('email', 'no @')),
-    )->into(static fn (string $name, string $email): Account => new Account($name, $email)))
+        name: Pipeline::for(Form::class)->pipe(static fn (Form $f): string|Problem => strlen($f->name) >= 2 ? $f->name : new Problem('too short')),
+        email: Pipeline::for(Form::class)->pipe(static fn (Form $f): string|Problem => str_contains($f->email, '@') ? $f->email : new Problem('no @')),
+    ))
+    ->pipe(static fn (array $fields): Account => new Account(...$fields), 'Make the account')
     ->pipe(static fn (Account $a): string => "Welcome, $a->name")
     ->pipeError(report(...))
     ->pipeError(#[NoThrow] static fn (BrokenPipe $e): string => 'Something broke.');
@@ -396,8 +442,8 @@ name: too short; email: no @
 ```
 
 A `BrokenPipe` is never inside an `Invalid`: something broken is not a validation problem, and
-is given as it is. On a board the parts stand in a column, each going straight into the
-combining chip; their errors are collected into one:
+is given as it is. On a board the parts stand in a column, each named, going straight into the
+chip gathering their values by name; their errors are collected into one:
 
 ![Inside the validateAll above](images/constructs-validate-all.png)
 
@@ -469,5 +515,5 @@ bad rows: 2, 4
 | several routes, the first that fits | `Construct::choose()` with `NotAccepted` guards |
 | a list, stop at the first item that fails | `Construct::each()` |
 | a list, report every item that fails | `Construct::validateEach()` |
-| independent work on one input, combined | `Construct::all()->into()` |
-| checks on one input, report every problem | `Construct::validateAll()->into()` |
+| independent work on one input, the values by name | `Construct::all()` |
+| checks on one input, report every problem | `Construct::validateAll()` |

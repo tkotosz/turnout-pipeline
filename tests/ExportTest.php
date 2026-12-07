@@ -20,7 +20,7 @@ final class ExportTest extends TestCase
     {
         $users = self::json(App::pipeline(new Users())->describe());
         $create = self::at($users, 'stages', 0, 'choices', 0);
-        $save = self::at($create, 'stages', 2);
+        $save = self::at($create, 'stages', 3);
         $route = self::at($save, 'routes', 'UserAlreadyExists');
         $handler = array_values(array_filter(self::list($create, 'stages'), static fn (mixed $stage): bool => self::at($stage, 'id') === $route))[0] ?? null;
 
@@ -56,7 +56,8 @@ final class ExportTest extends TestCase
         self::assertSame('validateAll', self::at($validate, 'kind'));
         self::assertSame(['name', 'email', 'password', 'confirm', 'terms'], array_map(static fn (mixed $p): mixed => self::at($p, 'name'), self::list($validate, 'parts')));
         self::assertSame(['Invalid'], self::at($validate, 'errors'), "the fields' errors come together");
-        self::assertSame(['Make the user', ['User']], [self::at($validate, 'combine', 'title'), self::at($validate, 'combine', 'value')], 'a combining function given a name');
+        self::assertSame(['array{name: string, email: string, password: string, confirm: string, terms: bool}'], self::at($validate, 'value'), 'the values by name');
+        self::assertSame(['Make the user', ['User']], [self::at($choose, 'choices', 0, 'stages', 2, 'title'), self::at($choose, 'choices', 0, 'stages', 2, 'value')], 'the next step makes the user');
 
         $list = self::at($choose, 'choices', 2);
         $nested = self::at($list, 'stages', 1);
@@ -74,13 +75,14 @@ final class ExportTest extends TestCase
             self::at($import, 'stages', 2, 'errors'),
         ]);
         self::assertSame(['each', ['UserAlreadyExists']], [self::at($import, 'stages', 3, 'kind'), self::at($import, 'stages', 3, 'errors')]);
-        // a comparison: two parts, combined; the first error stops it
-        $profile = self::at($choose, 'choices', 4, 'stages', 1);
-        self::assertSame(['all', ['the first', 'the second'], 'Compare', ['UserNotFound']], [
-            self::at($profile, 'kind'),
-            array_map(static fn (mixed $part): mixed => self::at($part, 'name'), self::list($profile, 'parts')),
-            self::at($profile, 'combine', 'title'),
-            self::at($profile, 'errors'),
+        // a comparison: two named parts, the first error stopping it; the next step compares
+        $compare = self::at($choose, 'choices', 4);
+        self::assertSame(['all', ['first', 'second'], ['array{first: User, second: User}'], ['UserNotFound'], 'Compare'], [
+            self::at($compare, 'stages', 1, 'kind'),
+            array_map(static fn (mixed $part): mixed => self::at($part, 'name'), self::list($compare, 'stages', 1, 'parts')),
+            self::at($compare, 'stages', 1, 'value'),
+            self::at($compare, 'stages', 1, 'errors'),
+            self::at($compare, 'stages', 2, 'title'),
         ]);
     }
 
@@ -94,14 +96,15 @@ final class ExportTest extends TestCase
         self::assertSame([
             ['Route', false],
             ['validate all', false],
+            ['Make the user', false],
             ['SaveUser', true],
             ['Created', false],
             ['Answer a conflict', false],
             ['ReportInvalid', false],
         ], array_map($breaks, self::list($create, 'stages')));
         // the handler pipeline: its log's failure is a domain error, answered inside it
-        self::assertSame(['LogUnavailable'], self::at($create, 'stages', 4, 'pipeline', 'stages', 0, 'errors'));
-        self::assertSame([], self::at($create, 'stages', 4, 'errors'));
+        self::assertSame(['LogUnavailable'], self::at($create, 'stages', 5, 'pipeline', 'stages', 0, 'errors'));
+        self::assertSame([], self::at($create, 'stages', 5, 'errors'));
         // the app: every BrokenPipe taken, by a handler that throws nothing
         self::assertFalse(self::at($users, 'broken'));
     }
@@ -139,9 +142,9 @@ final class ExportTest extends TestCase
     {
         $exported = self::json(Pipeline::for(Word::class, 'Both')
             ->pipe(Construct::all(
-                Pipeline::for(Word::class, 'first')->pipe(static fn (Word $w): string => $w->value),
-                Pipeline::for(Word::class, 'second')->pipe(static fn (Word $w): string|Long => strlen($w->value) > 10 ? new Long() : $w->value),
-            )->into(static fn (string $a, string $b): string => $a . $b))
+                first: Pipeline::for(Word::class)->pipe(static fn (Word $w): string => $w->value),
+                second: Pipeline::for(Word::class)->pipe(static fn (Word $w): string|Long => strlen($w->value) > 10 ? new Long() : $w->value),
+            ))
             ->describe());
 
         self::assertCount(1, self::list($exported, 'stages'));

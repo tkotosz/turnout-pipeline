@@ -26,19 +26,9 @@ services:
         class: Pipeline\PHPStan\AllReturnType
         tags:
             - phpstan.broker.dynamicStaticMethodReturnTypeExtension
-    -
-        class: Pipeline\PHPStan\IntoReturnType
-        arguments: [Pipeline\AllParts, false]
-        tags:
-            - phpstan.broker.dynamicMethodReturnTypeExtension
-    -
-        class: Pipeline\PHPStan\IntoReturnType
-        arguments: [Pipeline\ValidateAllParts, true]
-        tags:
-            - phpstan.broker.dynamicMethodReturnTypeExtension
 
 rules:
-    - Pipeline\PHPStan\AllIntoRule
+    - Pipeline\PHPStan\AllNamedRule
     - Pipeline\PHPStan\NoThrowMethodRule
     - Pipeline\PHPStan\NoThrowFunctionRule
     - Pipeline\PHPStan\NoThrowClosureRule

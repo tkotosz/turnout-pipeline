@@ -6,7 +6,8 @@ namespace Pipeline;
 
 /**
  * What `Construct::validateAll()` and `Construct::validateEach()` give when anything failed: one
- * domain error holding every problem, by the position it came from (the part, or the item).
+ * domain error holding every problem, by where it came from: the part's name, or the item's
+ * position.
  * PHPStan knows what it can hold (`Invalid<NameTooShort|EmailInvalid>`). A BrokenPipe is never
  * inside: something broken is not a validation problem, and is given as it is.
  *
@@ -14,7 +15,7 @@ namespace Pipeline;
  */
 final readonly class Invalid implements DomainError
 {
-    /** @param non-empty-array<int, TErr> $errors by position: the part (validateAll) or the item (validateEach) */
+    /** @param non-empty-array<array-key, TErr> $errors by the part's name (validateAll) or the item's position (validateEach) */
     #[NoThrow]
     public function __construct(public array $errors)
     {

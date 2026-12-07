@@ -24,12 +24,9 @@ them.
 | --- | --- | --- |
 | `Construct::choose(Pipeline ...$choices)` | the first pipeline that accepts the input (does not give `NotAccepted`); `NoneAccepted` when none does | [Constructs](constructs.md#choose-the-first-pipeline-that-accepts-the-input) |
 | `Construct::each(Pipeline $each)` | the pipeline run for every item of a list; the first error stops it | [Constructs](constructs.md#each-a-pipeline-for-every-item-of-a-list) |
-| `Construct::all(Pipeline ...$parts)->into(callable $combine, ?string $name = null)` | the parts run on one input, their values combined; the first error stops it | [Constructs](constructs.md#all-several-pipelines-on-one-input-combined) |
-| `Construct::validateAll(Pipeline ...$parts)->into(callable $combine, ?string $name = null)` | every part runs; their values combined, or one `Invalid` with every error | [Constructs](constructs.md#validateall-every-check-every-problem-at-once) |
+| `Construct::all(Pipeline ...$parts)`, every part named | the parts run on one input, their values by name; the first error stops it | [Constructs](constructs.md#all-several-pipelines-on-one-input-their-values-by-name) |
+| `Construct::validateAll(Pipeline ...$parts)`, every part named | every part runs; their values by name, or one `Invalid` with every error by the part's name | [Constructs](constructs.md#validateall-every-check-every-problem-at-once) |
 | `Construct::validateEach(Pipeline $each)` | every item runs; their values, or one `Invalid` with every item's error | [Constructs](constructs.md#validateeach-every-item-every-problem-at-once) |
-
-`all()` and `validateAll()` give an `AllParts` or a `ValidateAllParts`, whose only method is
-`into()`.
 
 ## Errors
 
@@ -39,7 +36,7 @@ them.
 | `BrokenPipe` | what an exception becomes: `$exception` (the `\Throwable`), `$step` (where it was thrown) |
 | `NotAccepted` | what a guard returns when the input is not for its pipeline: `$reason` |
 | `NoneAccepted` | what `choose` gives when no pipeline accepted the input |
-| `Invalid<TErr>` | every problem found by `validateAll` or `validateEach`: `$errors`, by the position of the part or item |
+| `Invalid<TErr>` | every problem found by `validateAll` or `validateEach`: `$errors`, by the part's name or the item's position |
 
 ## Attributes and interfaces
 
