@@ -106,8 +106,9 @@ HELLO!
 
 ## A pipeline as an error handler
 
-`pipeError()` takes a pipeline too: it handles the errors of the class it starts from, which
-come in as its **value**. Use it when handling an error takes steps of its own: log, then answer.
+`pipeError()` takes a pipeline too: it handles the errors it takes (the class given to
+`Pipeline::for()`, or several with `Type::anyOf(Taken::class, Down::class)`), which come in as its
+**value**. Use it when handling an error takes steps of its own: log, then answer.
 What it gives goes back on the outer value track; its own errors go on the outer error track.
 
 ```php
@@ -264,10 +265,9 @@ stopped at -5
 
 Its type: `Pipeline<list<Price>, list<string>, Negative|BrokenPipe>`.
 
-Items need not be objects: an item pipeline started from its name
-([`Pipeline::named()`](getting-started.md#a-pipeline-from-any-value)) takes what its first step
-takes, so `Construct::each(Pipeline::named('Check an email')->pipe($checkEmail))` runs over a
-`list<string>`.
+Items need not be objects: an item pipeline taking a
+[`Type`](getting-started.md#a-pipeline-from-any-value) runs over a list of that type, so
+`Construct::each(Pipeline::for(Type::string())->pipe($checkEmail))` runs over a `list<string>`.
 
 ![The each above](images/constructs-each.png)
 

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Turnout;
 
 use Turnout\Description\PipelineDescription;
-use Turnout\Internal\ClassName;
 use Turnout\Internal\Escaping;
 use Turnout\Internal\Failed;
 use Turnout\Internal\Guarded;
@@ -13,6 +12,8 @@ use Turnout\Internal\HandlerStage;
 use Turnout\Internal\Stage;
 use Turnout\Internal\StepStage;
 use Turnout\Internal\TeeStage;
+use Turnout\Picture\Types;
+use Turnout\Types\Type;
 
 /**
  * A pipeline: steps on the value track, handlers on the error track, run in order. PHPStan knows
@@ -26,36 +27,34 @@ use Turnout\Internal\TeeStage;
  */
 final readonly class Pipeline
 {
-    /** @param list<Stage> $stages */
+    /**
+     * @param Type<mixed> $input
+     * @param list<Stage> $stages
+     */
     private function __construct(
         private string $name,
-        private string $input,
+        private Type $input,
         private array $stages,
     ) {
     }
 
     /**
-     * Starts a pipeline taking a value of this class.
+     * Starts a pipeline taking a value of this type: a class (`User::class`), or any type as a
+     * `Type` (`Type::string()`, `Type::listOf(User::class)`, `Type::anyOf(Taken::class, Down::class)`).
      *
-     * @template T of object
-     * @param class-string<T> $input
-     * @param string|null $name what people read; the input's short class name when not given
+     * @template T
+     * @param class-string<T>|Type<T> $input
+     * @param string|null $name what people read; the type with short class names when not given
      * @return Pipeline<T, T, never>
+     * @throws \InvalidArgumentException when a class string names no class
      */
-    public static function for(string $input, ?string $name = null): self
+    public static function for(string|Type $input, ?string $name = null): self
     {
-        /** @var Pipeline<T, T, never> */
-        return new self($name ?? ClassName::short($input), $input, []);
-    }
+        /** @var Type<mixed> $type a class string is the type of its objects */
+        $type = is_string($input) ? Type::of($input) : $input;
 
-    /**
-     * Starts a pipeline from its name: its first step (`pipe()` or `tee()`) decides what it takes,
-     * a scalar, an array, a class or a union. A step reading a list needs its `@param` where PHPStan
-     * reads it: on a function or an invokable class, not on a closure.
-     */
-    public static function named(string $name): NamedPipeline
-    {
-        return new NamedPipeline($name);
+        /** @var Pipeline<T, T, never> */
+        return new self($name ?? Types::short($type->toString()), $type, []);
     }
 
     /**
@@ -122,7 +121,7 @@ final readonly class Pipeline
      *
      * @return Pipeline<TIn, TOut, TErr>
      */
-    public function renamed(string $name): self
+    public function named(string $name): self
     {
         /** @var Pipeline<TIn, TOut, TErr> */
         return new self($name, $this->input, $this->stages);
@@ -181,15 +180,26 @@ final readonly class Pipeline
     /** What it is: its name, what it takes, its steps and handlers in order. */
     public function describe(): PipelineDescription
     {
-        return new PipelineDescription($this->name, $this->input, array_map(static fn (Stage $stage) => $stage->describe(), $this->stages));
+        return new PipelineDescription($this->name, $this->input->toString(), array_map(static fn (Stage $stage) => $stage->describe(), $this->stages));
     }
 
     /**
-     * @internal a pipeline of one stage: a construct, or a named pipeline's first step
+     * @internal what it takes, as a type: a handler pipeline takes the errors it matches
      *
+     * @return Type<mixed>
+     */
+    public function input(): Type
+    {
+        return $this->input;
+    }
+
+    /**
+     * @internal a pipeline of one stage: a construct
+     *
+     * @param Type<mixed> $input
      * @return Pipeline<mixed, mixed, DomainError>
      */
-    public static function ofStage(string $name, string $input, Stage $stage): self
+    public static function ofStage(string $name, Type $input, Stage $stage): self
     {
         return new self($name, $input, [$stage]);
     }

@@ -12,6 +12,7 @@ use Turnout\Examples\Users\App;
 use Turnout\Examples\Users\Users;
 use Turnout\Picture\Export;
 use Turnout\Pipeline;
+use Turnout\Types\Type;
 
 /** A pipeline as the viewer reads it (its JSON): both tracks worked out, each error routed. */
 final class ExportTest extends TestCase
@@ -151,12 +152,12 @@ final class ExportTest extends TestCase
         self::assertSame(['all', ['Long']], [self::at($exported, 'stages', 0, 'kind'), self::at($exported, 'stages', 0, 'errors')]);
     }
 
-    public function testANamedPipelineTakesWhatItsFirstStepTakes(): void
+    public function testAPipelineTakingAnyTypeShowsItWithShortClassNames(): void
     {
-        $count = self::json(Pipeline::named('Count')->pipe(/** @param list<Word> $words */ static fn (array $words): int => count($words))->describe());
-        $check = self::json(Pipeline::named('Check')->pipe(static fn (string $s): string|Long => strlen($s) > 10 ? new Long() : $s)->describe());
+        $count = self::json(Pipeline::for(Type::listOf(Word::class))->pipe(static fn (array $words): int => count($words))->describe());
+        $check = self::json(Pipeline::for(Type::string(), 'Check')->pipe(static fn (string $s): string|Long => strlen($s) > 10 ? new Long() : $s)->describe());
 
-        self::assertSame(['Count', 'list<Word>', ['int']], [self::at($count, 'name'), self::at($count, 'input'), self::at($count, 'value')]);
+        self::assertSame(['list<Word>', 'list<Word>', ['int']], [self::at($count, 'name'), self::at($count, 'input'), self::at($count, 'value')]);
         self::assertSame(['Check', 'string', ['string'], ['Long']], [self::at($check, 'name'), self::at($check, 'input'), self::at($check, 'value'), self::at($check, 'errors')]);
     }
 

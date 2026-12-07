@@ -4,8 +4,52 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "325efb80f5d3452d999f5405588ac316",
-    "packages": [],
+    "content-hash": "3438027a420d0d62b29ff337456bc88b",
+    "packages": [
+        {
+            "name": "turnout/types",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "../types",
+                "reference": "7432d9834095c46cad91689c09378bfe233b9e28"
+            },
+            "require": {
+                "php": ">=8.4"
+            },
+            "require-dev": {
+                "phpstan/phpstan": "^2.4",
+                "phpunit/phpunit": "^13.5"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Turnout\\Types\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Turnout\\Types\\Tests\\": "tests/"
+                },
+                "classmap": [
+                    "tests/data/"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Types of values as objects PHPStan reads: Type::listOf(User::class) is a Type<list<User>>, checked at run time with matches()",
+            "keywords": [
+                "generics",
+                "phpstan",
+                "runtime types",
+                "types"
+            ],
+            "transport-options": {
+                "relative": true
+            }
+        }
+    ],
     "packages-dev": [
         {
             "name": "myclabs/deep-copy",
@@ -2010,7 +2054,7 @@
             "dist": {
                 "type": "path",
                 "url": "../phpstan-extension",
-                "reference": "7df8b179b465a9d6fd99bfa7800508a5bb00ae69"
+                "reference": "1ea4ae501b0d34dfe67fa60dd6296b421c6aed68"
             },
             "require": {
                 "php": ">=8.4",
@@ -2058,7 +2102,7 @@
             "dist": {
                 "type": "path",
                 "url": "../phpstan-no-throw",
-                "reference": "4411e8e05f9e883ab588ef2b2e1a29e31a392a80"
+                "reference": "98df6a76a255f1bbc3f9dbc895d3723a66990ecd"
             },
             "require": {
                 "php": ">=8.4",
@@ -2109,7 +2153,7 @@
             "dist": {
                 "type": "path",
                 "url": "../phpstan-utility-types",
-                "reference": "0f5129ed895ddb2626268dd64d1b338b379f483a"
+                "reference": "54f6526c1639b1af9822562f89b9d9e04a31b01e"
             },
             "require": {
                 "php": ">=8.4",
@@ -2158,6 +2202,7 @@
     "aliases": [],
     "minimum-stability": "dev",
     "stability-flags": {
+        "turnout/types": 20,
         "turnout/phpstan-extension": 20
     },
     "prefer-stable": true,

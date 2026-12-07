@@ -7,6 +7,7 @@ repository (or from its repository) and require it.
 
 ```sh
 composer config repositories.turnout path ../turnout
+composer config repositories.turnout-types path ../types
 composer require turnout/turnout:@dev
 ```
 
@@ -92,8 +93,9 @@ exception thrown by a step becomes; see [Exceptions](exceptions.md)).
 
 ## A pipeline from any value
 
-`Pipeline::for()` takes a class. A pipeline taking a `string`, an `int`, an array or a union
-starts from its name instead: its first step decides what it takes.
+`Pipeline::for()` takes a class, or any type written with `Type` (from the `turnout/types`
+package, which the library requires): `Type::string()`, `Type::int()`, `Type::listOf(User::class)`,
+`Type::anyOf(Taken::class, Down::class)`. PHPStan reads the type from it.
 
 ```php
 <?php
@@ -102,6 +104,7 @@ declare(strict_types=1);
 
 use Turnout\DomainError;
 use Turnout\Pipeline;
+use Turnout\Types\Type;
 
 require 'vendor/autoload.php';
 
@@ -112,7 +115,7 @@ final readonly class InvalidEmail implements DomainError
     }
 }
 
-$checkEmail = Pipeline::named('Check an email')
+$checkEmail = Pipeline::for(Type::string(), 'Check an email')
     ->pipe(static fn (string $email): string|InvalidEmail => str_contains($email, '@') ? $email : new InvalidEmail($email))
     ->pipe(static fn (string $email): string => strtolower($email));
 
@@ -127,9 +130,9 @@ ada@example.com
 Not an email: nope
 ```
 
-PHPStan knows it as `Pipeline<string, string, InvalidEmail|BrokenPipe>`. The first step is
-added with `pipe()` or `tee()`, and can be any step: a callable, another pipeline, a construct.
-There is no `pipeError()` before it: there is nothing to handle yet.
+PHPStan knows it as `Pipeline<string, string, InvalidEmail|BrokenPipe>`, and the steps' closures
+know what they get: after `Pipeline::for(Type::listOf(User::class))`, a step written
+`static fn (array $users) …` gets a `list<User>`, with no `@param` needed.
 
 ## Every error handled
 

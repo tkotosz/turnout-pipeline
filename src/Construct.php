@@ -9,6 +9,7 @@ use Turnout\Internal\ChooseStage;
 use Turnout\Internal\EachStage;
 use Turnout\Internal\ValidateAllStage;
 use Turnout\Internal\ValidateEachStage;
+use Turnout\Types\Type;
 
 /**
  * The few ways a flow leaves a straight line. Each gives a pipeline, so it is a step itself and
@@ -34,7 +35,7 @@ final class Construct
         $stage = new ChooseStage(array_values($choices));
 
         /** @var Pipeline<TIn, TOut, (TErr is NotAccepted ? never : TErr)|NoneAccepted> */
-        return Pipeline::ofStage('choose', $stage->describe()->input, $stage);
+        return Pipeline::ofStage('choose', $choices[array_key_first($choices)]->input(), $stage);
     }
 
     /**
@@ -52,7 +53,7 @@ final class Construct
         $stage = new EachStage($each);
 
         /** @var Pipeline<list<TIn>, list<TOut>, TErr> */
-        return Pipeline::ofStage('each ' . $each->describe()->name, $stage->describe()->input, $stage);
+        return Pipeline::ofStage('each ' . $each->describe()->name, Type::listOf($each->input()), $stage);
     }
 
     /**
@@ -67,10 +68,11 @@ final class Construct
      */
     public static function all(array $parts): Pipeline
     {
-        $stage = new AllStage(self::named('all', $parts));
+        $parts = self::named('all', $parts);
+        $stage = new AllStage($parts);
 
         /** @var Pipeline<IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>, TemplateTypes<TParts, Pipeline, 'TOut'>, template-type<value-of<TParts>, Pipeline, 'TErr'>> */
-        return Pipeline::ofStage('all', $stage->describe()->input, $stage);
+        return Pipeline::ofStage('all', $parts[array_key_first($parts)]->input(), $stage);
     }
 
     /**
@@ -84,10 +86,11 @@ final class Construct
      */
     public static function validateAll(array $parts): Pipeline
     {
-        $stage = new ValidateAllStage(self::named('validateAll', $parts));
+        $parts = self::named('validateAll', $parts);
+        $stage = new ValidateAllStage($parts);
 
         /** @var Pipeline<IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>, TemplateTypes<TParts, Pipeline, 'TOut'>, (template-type<value-of<TParts>, Pipeline, 'TErr'> is BrokenPipe ? never : Invalid<Exclude<template-type<value-of<TParts>, Pipeline, 'TErr'>, BrokenPipe>>)|(BrokenPipe&template-type<value-of<TParts>, Pipeline, 'TErr'>)> */
-        return Pipeline::ofStage('validate all', $stage->describe()->input, $stage);
+        return Pipeline::ofStage('validate all', $parts[array_key_first($parts)]->input(), $stage);
     }
 
     /**
@@ -105,7 +108,7 @@ final class Construct
         $stage = new ValidateEachStage($each);
 
         /** @var Pipeline<list<TIn>, list<TOut>, Invalid<(TErr is BrokenPipe ? never : TErr)>|BrokenPipe> */
-        return Pipeline::ofStage('validate each ' . $each->describe()->name, $stage->describe()->input, $stage);
+        return Pipeline::ofStage('validate each ' . $each->describe()->name, Type::listOf($each->input()), $stage);
     }
 
     /**

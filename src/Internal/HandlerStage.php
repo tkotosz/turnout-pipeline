@@ -9,6 +9,7 @@ use Turnout\Description\StepDescription;
 use Turnout\DomainError;
 use Turnout\Observer;
 use Turnout\Pipeline;
+use Turnout\Types\Type;
 
 /**
  * @internal A handler on the error track: it takes the errors its parameter names; a value and
@@ -20,12 +21,13 @@ final readonly class HandlerStage implements Stage
 {
     private StepDescription $description;
 
-    /** @var list<string> */
-    private array $accepts;
+    /** @var Type<mixed> the errors it takes */
+    private Type $takes;
 
     /**
-     * A callable taking the errors its parameter names, or a pipeline taking the errors of the
-     * class it starts from: it gets the error as the input on its value track.
+     * A callable taking the errors its parameter names (every error when it names none), or a
+     * pipeline taking the errors its input matches: it gets the error as the input on its value
+     * track.
      *
      * @param callable(DomainError): mixed $handler
      */
@@ -34,10 +36,11 @@ final readonly class HandlerStage implements Stage
         if ($handler instanceof Pipeline) {
             $pipeline = $handler->describe();
             $this->description = new StepDescription('handler', $pipeline->name, $pipeline->input, 'mixed', [$pipeline], false, $name);
-            $this->accepts = [$pipeline->input];
+            $this->takes = $handler->input();
         } else {
             $this->description = new StepDescription('handler', Callables::label($handler), Callables::input($handler), Callables::output($handler), [], Callables::noThrow($handler), $name);
-            $this->accepts = Callables::accepts($handler);
+            $classes = Callables::accepts($handler);
+            $this->takes = $classes === [] ? Type::of(DomainError::class) : Type::anyOf(...$classes);
         }
     }
 
@@ -58,16 +61,7 @@ final readonly class HandlerStage implements Stage
 
     private function takes(DomainError $error): bool
     {
-        if ($this->accepts === []) {
-            return true;
-        }
-        foreach ($this->accepts as $class) {
-            if ($error instanceof $class) {
-                return true;
-            }
-        }
-
-        return false;
+        return $this->takes->matches($error);
     }
 
     public function describe(): StepDescription

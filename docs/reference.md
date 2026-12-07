@@ -9,25 +9,28 @@ them.
 
 | Method | What it does | Explained in |
 | --- | --- | --- |
-| `Pipeline::for(string $input, ?string $name = null)` | starts a pipeline taking a value of the class `$input`; `$name` is what people read (the class's short name by default). `Pipeline<A, A, never>` | [Getting started](getting-started.md) |
-| `Pipeline::named(string $name)` | starts a pipeline from its name: a `NamedPipeline`, whose first step decides what the pipeline takes (a scalar, an array, a class, a union) | [Getting started](getting-started.md#a-pipeline-from-any-value) |
+| `Pipeline::for(string\|Type $input, ?string $name = null)` | starts a pipeline taking a value of the class `$input`, or of the `Type` (`Type::string()`, `Type::listOf(User::class)`, `Type::anyOf(…)`); `$name` is what people read (the type with short class names by default). `Pipeline<A, A, never>` | [Getting started](getting-started.md), [any value](getting-started.md#a-pipeline-from-any-value) |
 | `->pipe(callable $step, ?string $name = null)` | adds a step: a callable taking the value, or another pipeline; `$name` is what people read for it | [Concepts](concepts.md), [Constructs](constructs.md#a-pipeline-as-a-step) |
 | `->tee(callable $action, ?string $name = null)` | adds an action whose result is ignored: the value goes on unchanged (a domain error it returns goes on the error track) | [Constructs](constructs.md#tee-a-side-effect) |
 | `->pipeError(callable $handler, ?string $name = null)` | adds an error handler: it takes the errors its first parameter names; or a pipeline, taking the errors of the class it starts from | [Concepts](concepts.md#an-error-handler), [Constructs](constructs.md#a-pipeline-as-an-error-handler) |
-| `->renamed(string $name)` | the same pipeline under another name | |
+| `->named(string $name)` | the same pipeline under another name | |
 | `$pipeline($input)` | runs it: the value it ends with, or the domain error (`TOut\|TErr`) | [Concepts](concepts.md#running-it) |
 | `->run(mixed $input, ?Observer $observer = null)` | runs it, telling the observer about every step | [Observing runs](observing.md) |
 | `->describe()` | what it is: a `PipelineDescription` | [Describing pipelines](describing.md) |
 
-## NamedPipeline
+## Type
 
-What `Pipeline::named()` gives: a pipeline with a name and no step yet. It has no `pipeError()`:
-there is nothing to handle before the first step.
+`Turnout\Types\Type<T>`, from the `turnout/types` package: a type of value that PHPStan reads.
 
-| Method | What it does | Explained in |
-| --- | --- | --- |
-| `->pipe(callable $step, ?string $name = null)` | adds the first step (a callable, a pipeline, a construct): a `Pipeline` taking what the step takes. `Pipeline<A, B, E\|BrokenPipe>` for a step taking `A` and returning `B\|E` | [Getting started](getting-started.md#a-pipeline-from-any-value) |
-| `->tee(callable $action, ?string $name = null)` | adds an action as the first step: a `Pipeline` taking what the action takes, and giving it on unchanged | [Constructs](constructs.md#tee-a-side-effect) |
+| Helper | The type |
+| --- | --- |
+| `Type::string()`, `Type::int()`, `Type::float()`, `Type::bool()` | `Type<string>`, … |
+| `Type::of(User::class)` | `Type<User>` |
+| `Type::listOf(User::class)`, `Type::listOf(Type::string())` | `Type<list<User>>`, `Type<list<string>>` |
+| `Type::anyOf(Taken::class, Down::class)` | `Type<Taken\|Down>` |
+
+`->matches($value)` tells whether a value is of it (PHPStan narrows the value), `->toString()`
+writes it as PHPDoc does. The package's README has the rest.
 
 ## Construct
 
