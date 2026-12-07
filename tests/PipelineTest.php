@@ -190,6 +190,20 @@ final class PipelineTest extends TestCase
         $marked(new Text('x'));
     }
 
+    public function testAStepDeclaringThrowsVoidThatThrowsStopsTheRun(): void
+    {
+        // @throws void declares it as #[NoThrow] does: the types add no BrokenPipe, so the runtime may not make one
+        $exception = new \RuntimeException('the claim was wrong');
+        $declared = Pipeline::for(Text::class)
+            // a wrong claim, on purpose: the library's PHPStan rule reports it, the runtime must not hide it
+            // @phpstan-ignore pipeline.noThrow.arrowFunction
+            ->pipe(/** @throws void */ static fn (Text $t): string => throw $exception)
+            ->pipeError(static fn (\Pipeline\DomainError $e): string => 'turned into an error');
+
+        $this->expectExceptionObject($exception);
+        $declared(new Text('x'));
+    }
+
     public function testNoThrowIsReadFromTheClassItsInvokeOrTheClosure(): void
     {
         $steps = Pipeline::for(Text::class)

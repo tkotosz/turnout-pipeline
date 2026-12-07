@@ -50,55 +50,61 @@ final readonly class Pipeline
 
     /**
      * Adds a step on the value track. Its return type is split into the next value and the domain
-     * errors it can give; a step that throws gives a BrokenPipe.
+     * errors it can give; a step that throws gives a BrokenPipe, unless it declares it throws
+     * nothing (`#[NoThrow]`, `@throws void`).
      *
      * @template TStep
      * @param callable(TOut): TStep $step a callable, or another pipeline
      * @param string|null $name what people read for it (in the viewer), instead of its class or its types
-     * @return Pipeline<TIn, (TStep is DomainError ? never : TStep), TErr|(TStep is DomainError ? TStep : never)|BrokenPipe>
+     * @return Pipeline<TIn, (TStep is DomainError ? never : TStep), TErr|(TStep is DomainError ? TStep : never)|DeclaredThrows<'step', BrokenPipe>>
      */
     public function pipe(callable $step, ?string $name = null): self
     {
         /** @var callable(mixed): mixed $step */
         $stage = new StepStage($step, $name);
 
-        /** @var Pipeline<TIn, (TStep is DomainError ? never : TStep), TErr|(TStep is DomainError ? TStep : never)|BrokenPipe> */
+        /** @var Pipeline<TIn, (TStep is DomainError ? never : TStep), TErr|(TStep is DomainError ? TStep : never)|DeclaredThrows<'step', BrokenPipe>> */
         return new self($this->name, $this->input, [...$this->stages, $stage]);
     }
 
     /**
      * Adds a dead-end action: it gets the value and the value goes on unchanged (sending a mail,
      * writing a log). A domain error it returns goes on the error track; an exception becomes a
-     * BrokenPipe.
+     * BrokenPipe, unless it declares it throws nothing.
      *
      * @template TResult
      * @param callable(TOut): TResult $action
      * @param string|null $name what people read for it (in the viewer), instead of its class or its types
-     * @return Pipeline<TIn, TOut, TErr|(TResult is DomainError ? TResult : never)|BrokenPipe>
+     * @return Pipeline<TIn, TOut, TErr|(TResult is DomainError ? TResult : never)|DeclaredThrows<'action', BrokenPipe>>
      */
     public function tee(callable $action, ?string $name = null): self
     {
         /** @var callable(mixed): mixed $action */
         $stage = new TeeStage($action, $name);
 
-        /** @var Pipeline<TIn, TOut, TErr|(TResult is DomainError ? TResult : never)|BrokenPipe> */
+        /** @var Pipeline<TIn, TOut, TErr|(TResult is DomainError ? TResult : never)|DeclaredThrows<'action', BrokenPipe>> */
         return new self($this->name, $this->input, [...$this->stages, $stage]);
     }
 
     /**
      * Adds a handler on the error track: it takes the domain errors its parameter names, and
      * returns a value (recovered) or a domain error; its exception becomes a BrokenPipe (unless
-     * it is marked NoThrow). Typed by the PHPStan extension: the errors it takes are gone, what it
-     * returns joins the value or the error track.
+     * it declares it throws nothing). The errors it takes are gone, what it returns joins the value
+     * or the error track.
      *
-     * @param callable $handler its first parameter names the errors it takes
+     * @template THandled of DomainError
+     * @template TResult
+     * @param callable(THandled): TResult $handler its first parameter names the errors it takes
      * @param string|null $name what people read for it (in the viewer), instead of its class or its types
-     * @return Pipeline<TIn, mixed, DomainError>
+     * @return Pipeline<TIn, TOut|(TResult is DomainError ? never : TResult), Exclude<TErr, THandled>|(TResult is DomainError ? TResult : never)|DeclaredThrows<'handler', BrokenPipe>>
      */
     public function pipeError(callable $handler, ?string $name = null): self
     {
         /** @var callable(DomainError): mixed $handler */
-        return new self($this->name, $this->input, [...$this->stages, new HandlerStage($handler, $name)]);
+        $stage = new HandlerStage($handler, $name);
+
+        /** @var Pipeline<TIn, TOut|(TResult is DomainError ? never : TResult), Exclude<TErr, THandled>|(TResult is DomainError ? TResult : never)|DeclaredThrows<'handler', BrokenPipe>> */
+        return new self($this->name, $this->input, [...$this->stages, $stage]);
     }
 
     /**
@@ -113,13 +119,17 @@ final readonly class Pipeline
     }
 
     /**
-     * Runs it: the value it ends with, or the domain error.
+     * Runs it: the value it ends with, or the domain error. It declares it throws nothing: its
+     * steps' exceptions are BrokenPipes, but for code that declared it throws nothing and threw
+     * after all (that exception leaves, as it should).
      *
+     * @throws void
      * @param TIn $input
      * @return TOut|TErr
      */
     public function __invoke(mixed $input): mixed
     {
+        // @phpstan-ignore pipeline.noThrow.mayThrow (run() turns every exception into a BrokenPipe but for one from code that declared it throws nothing, which is meant to leave)
         return $this->run($input);
     }
 

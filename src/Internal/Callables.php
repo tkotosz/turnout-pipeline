@@ -35,12 +35,21 @@ final class Callables
     {
         if (is_object($callable) && !$callable instanceof \Closure) {
             $class = new \ReflectionClass($callable);
+            $invoke = $class->hasMethod('__invoke') ? $class->getMethod('__invoke') : null;
 
             return $class->getAttributes(NoThrow::class) !== []
-                || ($class->hasMethod('__invoke') && $class->getMethod('__invoke')->getAttributes(NoThrow::class) !== []);
+                || ($invoke !== null && ($invoke->getAttributes(NoThrow::class) !== [] || self::throwsVoid($invoke)));
         }
+        $function = self::reflect($callable);
 
-        return self::reflect($callable)->getAttributes(NoThrow::class) !== [];
+        return $function->getAttributes(NoThrow::class) !== [] || self::throwsVoid($function);
+    }
+
+    /** `@throws void` in its PHPDoc: it declares it throws nothing (as PHPStan reads it). */
+    private static function throwsVoid(\ReflectionFunctionAbstract $function): bool
+    {
+        // the tag at the start of a PHPDoc line (after `/**` or `*`), not a mention of it in prose
+        return preg_match('~(?:^|\n)\s*(?:/\*\*|\*)\s*@throws\s+void\b~', (string) $function->getDocComment()) === 1;
     }
 
     /** Its parameter's type: as written in PHPDoc (`@param list<User> $users`) when there, refining the native one. */
