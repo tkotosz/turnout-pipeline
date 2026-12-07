@@ -27,7 +27,8 @@ final readonly class HandlerStage implements Stage
     /**
      * A callable taking the errors its parameter names (every error when it names none), or a
      * pipeline taking the errors its input matches: it gets the error as the input on its value
-     * track.
+     * track, and what it ends with is sorted like a callable's result (ending with the error it
+     * took keeps it an error).
      *
      * @param callable(DomainError): mixed $handler
      */
@@ -50,8 +51,9 @@ final readonly class HandlerStage implements Stage
         }
         $error = $value->error;
         $handler = $this->handler;
+        // what it gives is sorted by type, a pipeline's too: giving back the error it took keeps it an error
         $call = $handler instanceof Pipeline
-            ? static fn (): mixed => $handler->track($error, $observer)
+            ? static fn (): mixed => Failed::ifError($handler->track($error, $observer))
             : static fn (): mixed => Failed::ifError($handler($error));
 
         // its exception becomes a BrokenPipe for the handlers after it (unless it is marked NoThrow)

@@ -126,6 +126,26 @@ final class ExportTest extends TestCase
         self::assertTrue(self::at($exported, 'broken'), 'a BrokenPipe of the last handler is left');
     }
 
+    public function testANestedPipelineEndingWithADomainErrorGivesItOnTheErrorTrack(): void
+    {
+        $logAndKeep = Pipeline::for(Long::class, 'Log and keep')->tee(static function (Long $e): void {
+        });
+        $exported = self::json(Pipeline::for(Word::class, 'Check')
+            ->pipe(static fn (Word $w): Word|Long => strlen($w->value) > 10 ? new Long() : $w)
+            ->pipeError($logAndKeep)
+            ->pipe(static fn (Word $w): string => $w->value)
+            ->describe());
+
+        // the handler gives back the error it took: it stays an error, and leaves the pipeline
+        self::assertSame(['handler', [], ['Long']], [self::at($exported, 'stages', 1, 'kind'), self::at($exported, 'stages', 1, 'value'), self::at($exported, 'stages', 1, 'errors')]);
+        self::assertSame(['Long' => 'out'], self::at($exported, 'stages', 1, 'routes'));
+        self::assertSame([['string'], ['Long']], [self::at($exported, 'value'), self::at($exported, 'errors')]);
+
+        // the same, nested as a step: within a handler pipeline, where the value is the error
+        $step = self::json(Pipeline::for(Long::class, 'Answer')->pipe($logAndKeep)->describe());
+        self::assertSame(['pipeline', [], ['Long']], [self::at($step, 'stages', 0, 'kind'), self::at($step, 'stages', 0, 'value'), self::at($step, 'stages', 0, 'errors')]);
+    }
+
     public function testErrorsNoHandlerTakesLeaveThePipeline(): void
     {
         $exported = self::json(Pipeline::for(Word::class, 'Short word')
