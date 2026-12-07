@@ -35,7 +35,7 @@ final class Call
                 throw new Escaping($exception);
             }
 
-            return new Failed(new BrokenPipe($exception, $step->label));
+            return new Failed(new BrokenPipe($exception, $step->label, $step->name));
         }
         $observer?->gave($step, $output instanceof Failed ? $output->error : $output);
 

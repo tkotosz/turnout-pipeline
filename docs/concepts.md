@@ -117,8 +117,9 @@ still an error: TooLong
 
 ## BrokenPipe
 
-What an **exception** becomes: a domain error holding the exception (`$e->exception`) and where
-it was thrown (`$e->step`), on the error track like any other. So a step that throws does not
+What an **exception** becomes: a domain error holding the exception (`$e->exception`), where it
+was thrown (`$e->step`: the class, the function, or the closure's file and line) and the step's
+name if it was given one (`$e->name`), on the error track like any other. So a step that throws does not
 crash the run: a handler taking `BrokenPipe` answers it (an HTTP 500, a log line). Code marked
 `#[NoThrow]`, which PHPStan checks does not throw, gives none. See [Exceptions](exceptions.md).
 

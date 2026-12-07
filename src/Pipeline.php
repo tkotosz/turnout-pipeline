@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Turnout;
 
 use Turnout\Description\PipelineDescription;
+use Turnout\Internal\ClassName;
 use Turnout\Internal\Escaping;
 use Turnout\Internal\Failed;
 use Turnout\Internal\Guarded;
@@ -12,7 +13,6 @@ use Turnout\Internal\HandlerStage;
 use Turnout\Internal\Stage;
 use Turnout\Internal\StepStage;
 use Turnout\Internal\TeeStage;
-use Turnout\Picture\Types;
 use Turnout\Types\Type;
 
 /**
@@ -54,7 +54,7 @@ final readonly class Pipeline
         $type = is_string($input) ? Type::of($input) : $input;
 
         /** @var Pipeline<T, T, never> */
-        return new self($name ?? Types::short($type->toString()), $type, []);
+        return new self($name ?? ClassName::shortIn($type->toString()), $type, []);
     }
 
     /**
