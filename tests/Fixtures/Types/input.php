@@ -12,6 +12,8 @@ use Turnout\Types\Type;
 use function PHPStan\Testing\assertType;
 
 final class User {}
+interface Named {}
+interface Dated {}
 final class Response {}
 final class Taken implements DomainError {}
 final class Down implements DomainError {}
@@ -26,6 +28,8 @@ assertType('Turnout\Pipeline<list<string>, list<string>, never>', Pipeline::for(
 assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\Input\Down|Turnout\Tests\Fixtures\Types\Input\Taken, Turnout\Tests\Fixtures\Types\Input\Down|Turnout\Tests\Fixtures\Types\Input\Taken, never>', Pipeline::for(Type::anyOf(Taken::class, Down::class)));
 assertType('Turnout\Pipeline<int|string, int|string, never>', Pipeline::for(Type::anyOf(Type::int(), Type::string())));
 assertType('Turnout\Pipeline<list<Turnout\Tests\Fixtures\Types\Input\User>|Turnout\Tests\Fixtures\Types\Input\User, list<Turnout\Tests\Fixtures\Types\Input\User>|Turnout\Tests\Fixtures\Types\Input\User, never>', Pipeline::for(Type::anyOf(User::class, Type::listOf(User::class))));
+assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\Input\Dated&Turnout\Tests\Fixtures\Types\Input\Named, Turnout\Tests\Fixtures\Types\Input\Dated&Turnout\Tests\Fixtures\Types\Input\Named, never>', Pipeline::for(Type::allOf(Named::class, Dated::class)));
+assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\Input\User|null, Turnout\Tests\Fixtures\Types\Input\User|null, never>', Pipeline::for(Type::nullable(User::class)));
 
 // the next step's closure parameters are typed from it: no @param needed
 Pipeline::for(Type::listOf(User::class))->pipe(static function (array $users): int {

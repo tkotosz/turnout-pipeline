@@ -24,10 +24,13 @@ them.
 
 | Helper | The type |
 | --- | --- |
-| `Type::string()`, `Type::int()`, `Type::float()`, `Type::bool()` | `Type<string>`, … |
+| `Type::string()`, `Type::int()`, `Type::float()`, `Type::bool()`, `Type::null()`, `Type::mixed()` | `Type<string>`, … |
+| `Type::value('active')` | `Type<'active'>` |
 | `Type::of(User::class)` | `Type<User>` |
-| `Type::listOf(User::class)`, `Type::listOf(Type::string())` | `Type<list<User>>`, `Type<list<string>>` |
-| `Type::anyOf(Taken::class, Down::class)` | `Type<Taken\|Down>` |
+| `Type::listOf(User::class)`, `Type::nonEmptyListOf(User::class)` | `Type<list<User>>`, `Type<non-empty-list<User>>` |
+| `Type::arrayOf(User::class, Type::string())` | `Type<array<string, User>>` |
+| `Type::anyOf(Taken::class, Down::class)`, `Type::nullable(User::class)` | `Type<Taken\|Down>`, `Type<User\|null>` |
+| `Type::allOf(Named::class, Dated::class)` | `Type<Named&Dated>` |
 
 `->matches($value)` tells whether a value is of it (PHPStan narrows the value), `->toString()`
 writes it as PHPDoc does. The package's README has the rest.
