@@ -52,9 +52,8 @@ final readonly class HandlerStage implements Stage
             ? static fn (): mixed => $handler->track($error, $observer)
             : static fn (): mixed => Failed::ifError($handler($error));
 
-        // its exception becomes a BrokenPipe, going on to the handlers after it, unless it is marked
-        // NoThrow (then the claim was wrong: it leaves the run)
-        return Call::through($this->description, $error, $observer, $call, $this->description->noThrow ? null : fn (\Throwable $e): Failed => new Failed(new BrokenPipe($e, $this->description->label)));
+        // its exception becomes a BrokenPipe for the handlers after it (unless it is marked NoThrow)
+        return Call::through($this->description, $error, $observer, $call);
     }
 
     private function takes(DomainError $error): bool

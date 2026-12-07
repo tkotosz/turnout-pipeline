@@ -143,14 +143,14 @@ final class Callables
         foreach (explode('|', str_replace(['(', ')', '?'], '', $native)) as $part) {
             $part = ltrim(trim($part), '\\');
             if (class_exists($part) || interface_exists($part)) {
-                $classes[strtolower(substr($part, (int) strrpos("\\$part", '\\')))] = $part;
+                $classes[strtolower(ClassName::short($part))] = $part;
             }
         }
         $parts = [];
         foreach (\Pipeline\Picture\Types::split($doc) as $part) {
             $bare = ltrim($part, '\\?');
             $name = strtolower((string) preg_replace('/<.*$/s', '', $bare));
-            $short = substr($name, (int) strrpos("\\$name", '\\'));
+            $short = ClassName::short($name);
             $generic = str_contains($bare, '<') ? substr($bare, (int) strpos($bare, '<')) : '';
             $parts[] = isset($classes[$short]) ? $classes[$short] . $generic : $bare;
         }

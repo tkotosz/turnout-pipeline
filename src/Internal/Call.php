@@ -4,17 +4,23 @@ declare(strict_types=1);
 
 namespace Pipeline\Internal;
 
+use Pipeline\BrokenPipe;
 use Pipeline\Description\StepDescription;
 use Pipeline\Observer;
 
-/** @internal The one place every step and handler runs through: where the observer is told. */
+/**
+ * @internal The one place every step, handler and construct runs through: the observer is told,
+ * and the one rule for exceptions is kept.
+ */
 final class Call
 {
     /**
+     * Runs a stage's call: what it gave, or, when it threw, a BrokenPipe on the error track. A
+     * stage marked NoThrow is the exception: its exception leaves the run (see Escaping).
+     *
      * @param \Closure(): mixed $call
-     * @param \Closure(\Throwable): mixed|null $caught what a thrown exception becomes; null (marked NoThrow): it leaves the run
      */
-    public static function through(StepDescription $step, mixed $input, ?Observer $observer, \Closure $call, ?\Closure $caught): mixed
+    public static function through(StepDescription $step, mixed $input, ?Observer $observer, \Closure $call): mixed
     {
         $observer?->started($step, $input);
         try {
@@ -25,11 +31,11 @@ final class Call
             throw $escaping;
         } catch (\Throwable $exception) {
             $observer?->failed($step, $exception);
-            if ($caught === null) {
+            if ($step->noThrow) {
                 throw new Escaping($exception);
             }
 
-            return $caught($exception);
+            return new Failed(new BrokenPipe($exception, $step->label));
         }
         $observer?->gave($step, $output instanceof Failed ? $output->error : $output);
 

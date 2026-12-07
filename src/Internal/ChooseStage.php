@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Pipeline\Internal;
 
-use Pipeline\BrokenPipe;
 use Pipeline\Description\StepDescription;
 use Pipeline\DomainError;
 use Pipeline\NoneAccepted;
@@ -39,7 +38,7 @@ final readonly class ChooseStage implements Stage
             }
 
             return new Failed(new NoneAccepted());
-        }, fn (\Throwable $e): Failed => new Failed(new BrokenPipe($e, $this->description->label)));
+        });
     }
 
     public function describe(): StepDescription

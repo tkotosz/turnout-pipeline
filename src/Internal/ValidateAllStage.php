@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Pipeline\Internal;
 
-use Pipeline\BrokenPipe;
 use Pipeline\Description\StepDescription;
 use Pipeline\DomainError;
 use Pipeline\Observer;
@@ -50,7 +49,7 @@ final readonly class ValidateAllStage implements Stage
             }
 
             return Failed::ifError($combine(...$values));
-        }, $this->description->noThrow ? null : fn (\Throwable $e): Failed => new Failed(new BrokenPipe($e, $this->description->label)));
+        });
     }
 
     public function describe(): StepDescription

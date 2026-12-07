@@ -29,9 +29,11 @@ final readonly class StepStage implements Stage
             return $value;
         }
         $step = $this->step;
-        $call = $step instanceof Pipeline ? static fn (): mixed => $step->track($value, $observer) : static fn (): mixed => Failed::ifError($step($value));
+        $call = $step instanceof Pipeline
+            ? static fn (): mixed => $step->track($value, $observer)
+            : static fn (): mixed => Failed::ifError($step($value));
 
-        return Call::through($this->description, $value, $observer, $call, $this->description->noThrow ? null : fn (\Throwable $e): Failed => new Failed(new BrokenPipe($e, $this->description->label)));
+        return Call::through($this->description, $value, $observer, $call);
     }
 
     public function describe(): StepDescription

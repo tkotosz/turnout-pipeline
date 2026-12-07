@@ -29,8 +29,9 @@ final readonly class TeeStage implements Stage
             return $value;
         }
         $action = $this->action;
-        $result = Call::through($this->description, $value, $observer, static fn (): mixed => Failed::ifError($action($value)), $this->description->noThrow ? null : fn (\Throwable $e): Failed => new Failed(new BrokenPipe($e, $this->description->label)));
+        $result = Call::through($this->description, $value, $observer, static fn (): mixed => Failed::ifError($action($value)));
 
+        // the value goes on, unless the action gave a domain error or threw
         return $result instanceof Failed ? $result : $value;
     }
 

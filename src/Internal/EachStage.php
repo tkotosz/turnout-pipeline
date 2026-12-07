@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Pipeline\Internal;
 
-use Pipeline\BrokenPipe;
 use Pipeline\Description\StepDescription;
 use Pipeline\DomainError;
 use Pipeline\Observer;
@@ -43,7 +42,7 @@ final readonly class EachStage implements Stage
             }
 
             return $values;
-        }, fn (\Throwable $e): Failed => new Failed(new BrokenPipe($e, $this->description->label)));
+        });
     }
 
     public function describe(): StepDescription
