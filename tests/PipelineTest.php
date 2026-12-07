@@ -148,7 +148,7 @@ final class PipelineTest extends TestCase
         self::assertSame(['logged'], $seen);
 
         $handled = $pipeline->describe()->steps[1];
-        self::assertSame(['handler', 'Answer too short', TooShort::class], [$handled->kind, $handled->label, $handled->input]);
+        self::assertSame(['handler', 'Answer too short', TooShort::class], [$handled->kind, $handled->label, $handled->inputType]);
         self::assertSame(['Answer too short'], array_map(static fn (\Turnout\Description\PipelineDescription $held): string => $held->name, array_values($handled->holds)));
     }
 
@@ -478,7 +478,7 @@ final class PipelineTest extends TestCase
 
     public function testAPipelineDescribesTheTypeItTakes(): void
     {
-        $describe = static fn (Pipeline $pipeline): array => [$pipeline->describe()->name, $pipeline->describe()->input];
+        $describe = static fn (Pipeline $pipeline): array => [$pipeline->describe()->name, $pipeline->describe()->inputType];
 
         self::assertSame(['string', 'string'], $describe(Pipeline::for(Type::string())));
         self::assertSame(['list<Text>', 'list<' . Text::class . '>'], $describe(Pipeline::for(Type::listOf(Text::class))), 'named by the type with short class names');
@@ -514,11 +514,11 @@ final class PipelineTest extends TestCase
 
         $description = $pipeline->describe();
 
-        self::assertSame(['Outer', Text::class], [$description->name, $description->input]);
+        self::assertSame(['Outer', Text::class], [$description->name, $description->inputType]);
         self::assertSame(['pipeline', 'step', 'handler'], array_map(static fn (StepDescription $s): string => $s->kind, $description->steps));
-        self::assertSame([Upper::class, Text::class, 'string'], [$description->steps[0]->holds[0]->steps[0]->label, $description->steps[0]->holds[0]->steps[0]->input, $description->steps[0]->holds[0]->steps[0]->output]);
-        self::assertSame(['string', 'int'], [$description->steps[1]->input, $description->steps[1]->output]);
-        self::assertSame(TooShort::class, $description->steps[2]->input);
+        self::assertSame([Upper::class, Text::class, 'string'], [$description->steps[0]->holds[0]->steps[0]->label, $description->steps[0]->holds[0]->steps[0]->inputType, $description->steps[0]->holds[0]->steps[0]->outputType]);
+        self::assertSame(['string', 'int'], [$description->steps[1]->inputType, $description->steps[1]->outputType]);
+        self::assertSame(TooShort::class, $description->steps[2]->inputType);
     }
 
     public function testAStepCanBeGivenANameForPeopleToRead(): void
@@ -548,10 +548,10 @@ final class PipelineTest extends TestCase
             ->pipeError(new CountInvalid())
             ->describe()->steps;
 
-        self::assertSame(['list<string>', 'int'], [$steps[0]->output, $steps[1]->output]);
-        self::assertSame('list<string>', $steps[1]->input, 'a closure\'s @param');
-        self::assertSame('array<string, int|float>|' . TooLong::class, $steps[2]->output, 'a class in PHPDoc gets its full name');
-        self::assertSame(Invalid::class . '<TooShort>', $steps[3]->input, 'a handler\'s @param');
+        self::assertSame(['list<string>', 'int'], [$steps[0]->outputType, $steps[1]->outputType]);
+        self::assertSame('list<string>', $steps[1]->inputType, 'a closure\'s @param');
+        self::assertSame('array<string, int|float>|' . TooLong::class, $steps[2]->outputType, 'a class in PHPDoc gets its full name');
+        self::assertSame(Invalid::class . '<TooShort>', $steps[3]->inputType, 'a handler\'s @param');
     }
 
     public function testTheObserverIsToldAboutEveryStepNestedOnesToo(): void

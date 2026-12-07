@@ -35,7 +35,7 @@ final class Construct
         $stage = new ChooseStage(array_values($choices));
 
         /** @var Pipeline<TIn, TOut, (TErr is NotAccepted ? never : TErr)|NoneAccepted> */
-        return Pipeline::ofStage('choose', $choices[array_key_first($choices)]->input(), $stage);
+        return Pipeline::ofStage('choose', $choices[array_key_first($choices)]->inputType(), $stage);
     }
 
     /**
@@ -54,7 +54,7 @@ final class Construct
         $stage = new EachStage($each);
 
         /** @var Pipeline<iterable<TIn>, list<TOut>, TErr> */
-        return Pipeline::ofStage('each ' . $each->describe()->name, Type::iterableOf($each->input()), $stage);
+        return Pipeline::ofStage('each ' . $each->describe()->name, Type::iterableOf($each->inputType()), $stage);
     }
 
     /**
@@ -73,7 +73,7 @@ final class Construct
         $stage = new AllStage($parts);
 
         /** @var Pipeline<IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>, TemplateTypes<TParts, Pipeline, 'TOut'>, template-type<value-of<TParts>, Pipeline, 'TErr'>> */
-        return Pipeline::ofStage('all', $parts[array_key_first($parts)]->input(), $stage);
+        return Pipeline::ofStage('all', $parts[array_key_first($parts)]->inputType(), $stage);
     }
 
     /**
@@ -91,7 +91,7 @@ final class Construct
         $stage = new ValidateAllStage($parts);
 
         /** @var Pipeline<IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>, TemplateTypes<TParts, Pipeline, 'TOut'>, (template-type<value-of<TParts>, Pipeline, 'TErr'> is BrokenPipe ? never : Invalid<Exclude<template-type<value-of<TParts>, Pipeline, 'TErr'>, BrokenPipe>>)|(BrokenPipe&template-type<value-of<TParts>, Pipeline, 'TErr'>)> */
-        return Pipeline::ofStage('validate all', $parts[array_key_first($parts)]->input(), $stage);
+        return Pipeline::ofStage('validate all', $parts[array_key_first($parts)]->inputType(), $stage);
     }
 
     /**
@@ -109,7 +109,7 @@ final class Construct
         $stage = new ValidateEachStage($each);
 
         /** @var Pipeline<iterable<TIn>, list<TOut>, Invalid<(TErr is BrokenPipe ? never : TErr)>|BrokenPipe> */
-        return Pipeline::ofStage('validate each ' . $each->describe()->name, Type::iterableOf($each->input()), $stage);
+        return Pipeline::ofStage('validate each ' . $each->describe()->name, Type::iterableOf($each->inputType()), $stage);
     }
 
     /**

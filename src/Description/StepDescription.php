@@ -21,8 +21,8 @@ final readonly class StepDescription
     public function __construct(
         public string $kind,
         public string $label,
-        public string $input,
-        public string $output,
+        public string $inputType,
+        public string $outputType,
         public array $holds = [],
         public bool $noThrow = false,
         public ?string $name = null,

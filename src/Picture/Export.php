@@ -16,9 +16,9 @@ use Turnout\NotAccepted;
  * viewer draws without reasoning about types.
  *
  * - Every stage: an `id`, its `kind`, a `title` people read, a `detail` (its class, or a closure
- *   with its file and line), its `input`, its `value` (the types it gives on the value track) and
- *   its `errors` (the domain errors it gives, short names), and `routes` (an object): each error →
- *   the id of the handler after it that takes it, or `out`.
+ *   with its file and line), its `inputType`, its `value` (the types it gives on the value track)
+ *   and its `errors` (the domain errors it gives, short names), and `routes` (an object): each
+ *   error → the id of the handler after it that takes it, or `out`.
  * - A handler also lists the errors it `takes`; its value goes on to the next stage of the value
  *   track, as a step's does. A pipeline used as a handler holds it as `pipeline`.
  * - A nested pipeline (`pipeline`, `each`, `validateEach`) holds it as `pipeline`; `choose` holds
@@ -26,13 +26,13 @@ use Turnout\NotAccepted;
  *   give their values by name (`array{user: User, orders: Orders}`).
  * - Exceptions: a stage `breaks` when an exception in it becomes a BrokenPipe: a step, tee or
  *   error handler not marked NoThrow, or a nested pipeline or construct a BrokenPipe can leave.
- * - The pipeline itself: its `name`, `input`, the `value` it gives (what its last stage gives,
+ * - The pipeline itself: its `name`, `inputType`, the `value` it gives (what its last stage gives,
  *   and what handlers after it recover), the `errors` that leave it (handled by none of its
  *   handlers), `throws`: the handler taking BrokenPipe, if any, and `broken`: whether a
  *   BrokenPipe can leave it.
  *
  * @phpstan-type Stage array<string, mixed>
- * @phpstan-type Exported array{name: string, input: string, value: list<string>, errors: list<string>, throws: ?string, broken: bool, stages: list<Stage>}
+ * @phpstan-type Exported array{name: string, inputType: string, value: list<string>, errors: list<string>, throws: ?string, broken: bool, stages: list<Stage>}
  */
 final class Export
 {
@@ -79,7 +79,7 @@ final class Export
         $open = [];
         $throws = null;
         $broken = false;
-        $value = [Types::short($pipeline->input)];
+        $value = [Types::short($pipeline->inputType)];
         foreach ($pipeline->steps as $step) {
             $stage = $this->stage($step);
             if ($step->kind === 'tee') {
@@ -89,7 +89,7 @@ final class Export
             $index = count($stages);
             $value = $step->kind === 'handler' ? array_values(array_unique([...$value, ...$stage['value']])) : $stage['value'];
             if ($step->kind === 'handler') {
-                $taken = Types::classes($step->input);
+                $taken = Types::classes($step->inputType);
                 $still = [];
                 foreach ($open as [$from, $error]) {
                     if (Types::takes($taken, $error)) {
@@ -121,7 +121,7 @@ final class Export
 
         return [
             'name' => $pipeline->name,
-            'input' => Types::short($pipeline->input),
+            'inputType' => Types::short($pipeline->inputType),
             'value' => $value,
             'errors' => array_values(array_unique(array_map(Types::short(...), $left))),
             'throws' => $throws,
@@ -162,13 +162,13 @@ final class Export
             'id' => 's' . $this->next++,
             'kind' => $step->kind,
             // the name it was given, or its class, or (a closure) its types
-            'title' => $step->name ?? Types::title($step->label, $step->input, $step->output),
+            'title' => $step->name ?? Types::title($step->label, $step->inputType, $step->outputType),
             'detail' => $step->label,
-            'input' => Types::types($step->input),
-            'value' => array_map(Types::short(...), Types::valuesOf($step->output)),
+            'inputType' => Types::types($step->inputType),
+            'value' => array_map(Types::short(...), Types::valuesOf($step->outputType)),
             'errors' => [],
             'routes' => [],
-            'classes' => Types::errorsOf($step->output),
+            'classes' => Types::errorsOf($step->outputType),
             // a step, tee or handler: its exception becomes a BrokenPipe, unless it is marked NoThrow
             'breaks' => !$step->noThrow,
         ];
@@ -257,7 +257,7 @@ final class Export
         $exported = new self()->pipeline($pipeline);
         $classes = [];
         foreach ($pipeline->steps as $step) {
-            foreach (Types::errorsOf($step->output) as $class) {
+            foreach (Types::errorsOf($step->outputType) as $class) {
                 $classes[Types::short($class)] = $class;
             }
         }

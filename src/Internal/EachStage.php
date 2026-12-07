@@ -18,7 +18,7 @@ final readonly class EachStage implements Stage
     public function __construct(private Pipeline $each)
     {
         $item = $each->describe();
-        $this->description = new StepDescription('each', 'each', 'iterable<' . $item->input . '>', 'list', [$item]);
+        $this->description = new StepDescription('each', 'each', 'iterable<' . $item->inputType . '>', 'list', [$item]);
     }
 
     public function run(mixed $value, ?Observer $observer): mixed

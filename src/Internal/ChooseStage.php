@@ -19,7 +19,7 @@ final readonly class ChooseStage implements Stage
     /** @param non-empty-list<Pipeline<mixed, mixed, DomainError>> $choices */
     public function __construct(private array $choices)
     {
-        $this->description = new StepDescription('choose', 'choose', $choices[0]->describe()->input, 'mixed', array_map(static fn (Pipeline $choice) => $choice->describe(), $choices));
+        $this->description = new StepDescription('choose', 'choose', $choices[0]->describe()->inputType, 'mixed', array_map(static fn (Pipeline $choice) => $choice->describe(), $choices));
     }
 
     public function run(mixed $value, ?Observer $observer): mixed

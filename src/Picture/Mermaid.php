@@ -50,7 +50,7 @@ final class Mermaid
     public static function of(PipelineDescription $pipeline): string
     {
         $picture = new self();
-        $in = $picture->node('([' . self::text('▶ ' . Types::short($pipeline->input)) . '])');
+        $in = $picture->node('([' . self::text('▶ ' . Types::short($pipeline->inputType)) . '])');
         $drawn = $picture->pipeline($pipeline, [$in]);
         $out = $picture->node('([' . self::text('✔ ' . $pipeline->name) . '])');
         foreach ($drawn['values'] as $from) {
@@ -82,10 +82,10 @@ final class Mermaid
         foreach ($pipeline->steps as $step) {
             if ($step->kind === 'handler') {
                 // a pipeline as a handler gives what its pipeline gives
-                $output = isset($step->holds[0]) ? implode('|', Export::of($step->holds[0])['value']) : Types::types($step->output);
-                $handler = $this->node('{{' . self::text(self::named($step->name ?? $step->label, Types::types($step->input) . ' → ' . $output)) . '}}');
+                $output = isset($step->holds[0]) ? implode('|', Export::of($step->holds[0])['value']) : Types::types($step->outputType);
+                $handler = $this->node('{{' . self::text(self::named($step->name ?? $step->label, Types::types($step->inputType) . ' → ' . $output)) . '}}');
                 $this->arrows[] = "    style $handler stroke:#c0392b";
-                $taken = Types::classes($step->input);
+                $taken = Types::classes($step->inputType);
                 $still = [];
                 foreach ($open as [$source, $error]) {
                     if (Types::takes($taken, $error)) {
@@ -98,10 +98,10 @@ final class Mermaid
                     $this->arrows[] = '    ' . $this->throws() . " -. BrokenPipe .-> $handler";
                 }
                 $open = $still;
-                foreach (Types::errorsOf($step->output) as $error) {
+                foreach (Types::errorsOf($step->outputType) as $error) {
                     $open[] = [$handler, $error];
                 }
-                if (Types::valuesOf($step->output) !== []) {
+                if (Types::valuesOf($step->outputType) !== []) {
                     $current[] = $handler;
                 }
                 continue;
@@ -126,10 +126,10 @@ final class Mermaid
             case 'step':
             case 'tee':
                 $shape = $step->kind === 'tee' ? ['[/', '/]'] : ['[', ']'];
-                $node = $this->node($shape[0] . self::text(($step->kind === 'tee' ? 'tee ' : '') . self::named($step->name ?? $step->label, Types::types($step->input) . ' → ' . Types::types($step->output))) . $shape[1]);
+                $node = $this->node($shape[0] . self::text(($step->kind === 'tee' ? 'tee ' : '') . self::named($step->name ?? $step->label, Types::types($step->inputType) . ' → ' . Types::types($step->outputType))) . $shape[1]);
                 $this->edges($from, $node);
 
-                return ['values' => [$node], 'errors' => self::from($node, Types::errorsOf($step->output))];
+                return ['values' => [$node], 'errors' => self::from($node, Types::errorsOf($step->outputType))];
             case 'pipeline':
                 $nested = $step->holds[0] ?? throw new \LogicException('no pipeline');
                 $only = count($nested->steps) === 1 ? $nested->steps[0] : null;

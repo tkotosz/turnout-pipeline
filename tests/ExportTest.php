@@ -30,7 +30,7 @@ final class ExportTest extends TestCase
         // the handler is a pipeline: it gives what its pipeline gives, and holds it
         self::assertSame(['Answer a conflict', ['Response']], [self::at($handler, 'title'), self::at($handler, 'value')]);
         self::assertSame(['UserAlreadyExists', ['LogConflict', 'Conflict', 'AnswerWithoutLog']], [
-            self::at($handler, 'pipeline', 'input'),
+            self::at($handler, 'pipeline', 'inputType'),
             array_map(static fn (mixed $stage): mixed => self::at($stage, 'title'), self::list($handler, 'pipeline', 'stages')),
         ]);
         self::assertSame(['Response'], self::at($users, 'value'));
@@ -64,14 +64,14 @@ final class ExportTest extends TestCase
         $nested = self::at($list, 'stages', 1);
         self::assertSame(['pipeline', 'Describe every user', ['list<string>']], [self::at($nested, 'kind'), self::at($nested, 'title'), self::at($nested, 'value')]);
         $each = self::at($nested, 'pipeline', 'stages', 1);
-        self::assertSame(['each', 'iterable<User>', 'Describe a user'], [self::at($each, 'kind'), self::at($each, 'input'), self::at($each, 'pipeline', 'name')]);
+        self::assertSame(['each', 'iterable<User>', 'Describe a user'], [self::at($each, 'kind'), self::at($each, 'inputType'), self::at($each, 'pipeline', 'name')]);
         self::assertSame(['tee', ['list<string>']], [self::at($list, 'stages', 2, 'kind'), self::at($list, 'stages', 2, 'value')], 'a tee passes on its value');
 
         // an import: every row checked (the problems collected), then each saved
         $import = self::at($choose, 'choices', 1);
         self::assertSame(['validateEach', 'iterable<Row>', ['list<User>'], ['Invalid']], [
             self::at($import, 'stages', 2, 'kind'),
-            self::at($import, 'stages', 2, 'input'),
+            self::at($import, 'stages', 2, 'inputType'),
             self::at($import, 'stages', 2, 'value'),
             self::at($import, 'stages', 2, 'errors'),
         ]);
@@ -157,8 +157,8 @@ final class ExportTest extends TestCase
         $count = self::json(Pipeline::for(Type::listOf(Word::class))->pipe(static fn (array $words): int => count($words))->describe());
         $check = self::json(Pipeline::for(Type::string(), 'Check')->pipe(static fn (string $s): string|Long => strlen($s) > 10 ? new Long() : $s)->describe());
 
-        self::assertSame(['list<Word>', 'list<Word>', ['int']], [self::at($count, 'name'), self::at($count, 'input'), self::at($count, 'value')]);
-        self::assertSame(['Check', 'string', ['string'], ['Long']], [self::at($check, 'name'), self::at($check, 'input'), self::at($check, 'value'), self::at($check, 'errors')]);
+        self::assertSame(['list<Word>', 'list<Word>', ['int']], [self::at($count, 'name'), self::at($count, 'inputType'), self::at($count, 'value')]);
+        self::assertSame(['Check', 'string', ['string'], ['Long']], [self::at($check, 'name'), self::at($check, 'inputType'), self::at($check, 'value'), self::at($check, 'errors')]);
     }
 
     public function testRoutesAreAnObjectInJson(): void

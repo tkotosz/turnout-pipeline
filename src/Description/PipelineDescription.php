@@ -10,7 +10,7 @@ final readonly class PipelineDescription
     /** @param list<StepDescription> $steps */
     public function __construct(
         public string $name,
-        public string $input,
+        public string $inputType,
         public array $steps,
     ) {
     }

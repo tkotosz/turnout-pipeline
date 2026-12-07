@@ -28,12 +28,12 @@ use Turnout\Types\Type;
 final readonly class Pipeline
 {
     /**
-     * @param Type<mixed> $input
+     * @param Type<mixed> $inputType
      * @param list<Stage> $stages
      */
     private function __construct(
         private string $name,
-        private Type $input,
+        private Type $inputType,
         private array $stages,
     ) {
     }
@@ -43,15 +43,15 @@ final readonly class Pipeline
      * `Type` (`Type::string()`, `Type::listOf(User::class)`, `Type::anyOf(Taken::class, Down::class)`).
      *
      * @template T
-     * @param class-string<T>|Type<T> $input
+     * @param class-string<T>|Type<T> $type
      * @param string|null $name what people read; the type with short class names when not given
      * @return Pipeline<T, T, never>
      * @throws \InvalidArgumentException when a class string names no class
      */
-    public static function for(string|Type $input, ?string $name = null): self
+    public static function for(string|Type $type, ?string $name = null): self
     {
         /** @var Type<mixed> $type a class string is the type of its objects */
-        $type = is_string($input) ? Type::of($input) : $input;
+        $type = is_string($type) ? Type::of($type) : $type;
 
         /** @var Pipeline<T, T, never> */
         return new self($name ?? ClassName::shortIn($type->toString()), $type, []);
@@ -73,7 +73,7 @@ final readonly class Pipeline
         $stage = new StepStage($step, $name);
 
         /** @var Pipeline<TIn, (TStep is DomainError ? never : TStep), TErr|(TStep is DomainError ? TStep : never)|DeclaredThrows<'step', BrokenPipe>> */
-        return new self($this->name, $this->input, [...$this->stages, $stage]);
+        return new self($this->name, $this->inputType, [...$this->stages, $stage]);
     }
 
     /**
@@ -92,7 +92,7 @@ final readonly class Pipeline
         $stage = new TeeStage($action, $name);
 
         /** @var Pipeline<TIn, TOut, TErr|(TResult is DomainError ? TResult : never)|DeclaredThrows<'action', BrokenPipe>> */
-        return new self($this->name, $this->input, [...$this->stages, $stage]);
+        return new self($this->name, $this->inputType, [...$this->stages, $stage]);
     }
 
     /**
@@ -113,7 +113,7 @@ final readonly class Pipeline
         $stage = new HandlerStage($handler, $name);
 
         /** @var Pipeline<TIn, TOut|(TResult is DomainError ? never : TResult), Exclude<TErr, THandled>|(TResult is DomainError ? TResult : never)|DeclaredThrows<'handler', BrokenPipe>> */
-        return new self($this->name, $this->input, [...$this->stages, $stage]);
+        return new self($this->name, $this->inputType, [...$this->stages, $stage]);
     }
 
     /**
@@ -124,7 +124,7 @@ final readonly class Pipeline
     public function named(string $name): self
     {
         /** @var Pipeline<TIn, TOut, TErr> */
-        return new self($name, $this->input, $this->stages);
+        return new self($name, $this->inputType, $this->stages);
     }
 
     /**
@@ -180,7 +180,7 @@ final readonly class Pipeline
     /** What it is: its name, what it takes, its steps and handlers in order. */
     public function describe(): PipelineDescription
     {
-        return new PipelineDescription($this->name, $this->input->toString(), array_map(static fn (Stage $stage) => $stage->describe(), $this->stages));
+        return new PipelineDescription($this->name, $this->inputType->toString(), array_map(static fn (Stage $stage) => $stage->describe(), $this->stages));
     }
 
     /**
@@ -188,19 +188,19 @@ final readonly class Pipeline
      *
      * @return Type<mixed>
      */
-    public function input(): Type
+    public function inputType(): Type
     {
-        return $this->input;
+        return $this->inputType;
     }
 
     /**
      * @internal a pipeline of one stage: a construct
      *
-     * @param Type<mixed> $input
+     * @param Type<mixed> $inputType
      * @return Pipeline<mixed, mixed, DomainError>
      */
-    public static function ofStage(string $name, Type $input, Stage $stage): self
+    public static function ofStage(string $name, Type $inputType, Stage $stage): self
     {
-        return new self($name, $input, [$stage]);
+        return new self($name, $inputType, [$stage]);
     }
 }
