@@ -76,6 +76,6 @@ reference
 fsharp
 ```
 
-A whole application is in the repository's `examples/Users`: routes chosen by `choose`, a sign-up
-validated with `validateAll`, an import with `validateEach` and `each`, a comparison with `all`,
-error handlers (one of them a pipeline), and every error handled.
+A whole application is in the demo repository (`turnout/demo`): routes chosen by `choose`, a
+sign-up validated with `validateAll`, an import with `validateEach` and `each`, a comparison with
+`all`, error handlers (one of them a pipeline), and every error handled.

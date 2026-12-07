@@ -7,106 +7,188 @@ namespace Turnout\Tests;
 use PHPUnit\Framework\TestCase;
 use Turnout\BrokenPipe;
 use Turnout\Description\PipelineDescription;
-use Turnout\Examples\Users\App;
-use Turnout\Examples\Users\Users;
-use Turnout\Viewer\Export;
+use Turnout\NoneAccepted;
+use Turnout\NotAccepted;
+use Turnout\NoThrow;
 use Turnout\Pipeline;
 use Turnout\Types\Type;
+use Turnout\Viewer\Export;
 
 /** A pipeline as the viewer reads it (its JSON): both tracks worked out, each error routed. */
 final class ExportTest extends TestCase
 {
     public function testEachErrorIsRoutedToTheHandlerThatTakesIt(): void
     {
-        $users = self::json(App::pipeline(new Users())->describe());
-        $create = self::at($users, 'stages', 0, 'choices', 0);
-        $save = self::at($create, 'stages', 3);
-        $route = self::at($save, 'routes', 'UserAlreadyExists');
-        $handler = array_values(array_filter(self::list($create, 'stages'), static fn (mixed $stage): bool => self::at($stage, 'id') === $route))[0] ?? null;
+        $answerLong = Pipeline::for(Long::class, 'Answer too long')
+            ->tee(static function (Long $e): void {
+            }, 'Log it')
+            ->pipe(static fn (Long $e): string => 'too long', 'Say so');
+        $exported = self::json(Pipeline::for(Word::class, 'Check a word')
+            ->pipe(new CheckLength())
+            ->pipe(static fn (Word $w): string => $w->value, 'Read it')
+            ->pipeError($answerLong)
+            ->pipeError(static fn (Empty_ $e): string => 'empty', 'Answer empty')
+            ->pipeError(#[NoThrow] static fn (BrokenPipe $e): string => 'broken')
+            ->describe());
+        $check = self::at($exported, 'stages', 0);
+        $handler = self::at($exported, 'stages', 2);
 
-        self::assertSame(['SaveUser', ['UserAlreadyExists']], [self::at($save, 'title'), self::at($save, 'errors')]);
-        self::assertSame(['handler', ['UserAlreadyExists']], [self::at($handler, 'kind'), self::at($handler, 'takes')]);
+        self::assertSame(['CheckLength', ['Long', 'Empty_']], [self::at($check, 'title'), self::at($check, 'errors')]);
+        self::assertSame([self::at($handler, 'id'), self::at($exported, 'stages', 3, 'id')], [self::at($check, 'routes', 'Long'), self::at($check, 'routes', 'Empty_')]);
+        self::assertSame(['handler', ['Long']], [self::at($handler, 'kind'), self::at($handler, 'takes')]);
         // the handler is a pipeline: it gives what its pipeline gives, and holds it
-        self::assertSame(['Answer a conflict', ['Response']], [self::at($handler, 'title'), self::at($handler, 'value')]);
-        self::assertSame(['UserAlreadyExists', ['LogConflict', 'Conflict', 'AnswerWithoutLog']], [
+        self::assertSame(['Answer too long', ['string']], [self::at($handler, 'title'), self::at($handler, 'value')]);
+        self::assertSame(['Long', ['Log it', 'Say so']], [
             self::at($handler, 'pipeline', 'inputType'),
             array_map(static fn (mixed $stage): mixed => self::at($stage, 'title'), self::list($handler, 'pipeline', 'stages')),
         ]);
-        self::assertSame(['Response'], self::at($users, 'value'));
-        self::assertSame([], self::at($users, 'errors'), 'every error is handled');
-        self::assertSame(self::at($users, 'stages', 2, 'id'), self::at($users, 'throws'), 'the last handler takes BrokenPipe');
+        self::assertSame(['string'], self::at($exported, 'value'));
+        self::assertSame([], self::at($exported, 'errors'), 'every error is handled');
+        self::assertSame(self::at($exported, 'stages', 4, 'id'), self::at($exported, 'throws'), 'the last handler takes BrokenPipe');
         // closures given a name show it; one without shows its types
-        self::assertSame(['No such page', 'Something broke'], [self::at($users, 'stages', 1, 'title'), self::at($users, 'stages', 2, 'title')]);
-        $detail = self::at($users, 'stages', 2, 'detail');
+        self::assertSame(['Answer empty', 'BrokenPipe → string'], [self::at($exported, 'stages', 3, 'title'), self::at($exported, 'stages', 4, 'title')]);
+        $detail = self::at($exported, 'stages', 4, 'detail');
         self::assertIsString($detail);
         self::assertStringStartsWith('closure at', $detail);
     }
 
-    public function testConstructsHoldWhatTheyRun(): void
+    public function testChooseHoldsItsChoicesAndGivesNoneAccepted(): void
     {
-        $users = self::json(App::pipeline(new Users())->describe());
-        $choose = self::at($users, 'stages', 0);
+        $short = Pipeline::for(Word::class, 'A short word')
+            ->pipe(static fn (Word $w): Word|NotAccepted => strlen($w->value) > 3 ? new NotAccepted() : $w)
+            ->pipe(static fn (Word $w): string => 'short');
+        $long = Pipeline::for(Word::class, 'A long word')
+            ->pipe(static fn (Word $w): Word|NotAccepted => strlen($w->value) <= 3 ? new NotAccepted() : $w)
+            ->pipe(static fn (Word $w): string => 'long');
+        $exported = self::json(Pipeline::for(Word::class, 'Words')
+            ->pipe(Pipeline::choose($short, $long))
+            ->pipeError(static fn (NoneAccepted $e): string => 'none', 'No such word')
+            ->describe());
+        $choose = self::at($exported, 'stages', 0);
 
         self::assertSame('choose', self::at($choose, 'kind'));
-        self::assertSame(['Create a user', 'Import users', 'List users', 'Get a user', 'Compare two users'], array_map(static fn (mixed $c): mixed => self::at($c, 'name'), self::list($choose, 'choices')));
-        self::assertSame(['NoneAccepted'], self::at($choose, 'errors'), 'a choice not taking the request is not an error of choose');
-        self::assertSame(['NoneAccepted' => self::at($users, 'stages', 1, 'id')], self::at($choose, 'routes'));
+        self::assertSame(['A short word', 'A long word'], array_map(static fn (mixed $c): mixed => self::at($c, 'name'), self::list($choose, 'choices')));
+        self::assertSame(['NoneAccepted'], self::at($choose, 'errors'), 'a choice not taking the input is not an error of choose');
+        self::assertSame(['NoneAccepted' => self::at($exported, 'stages', 1, 'id')], self::at($choose, 'routes'));
+        self::assertSame(['string'], self::at($choose, 'value'));
+    }
 
-        $validate = self::at($choose, 'choices', 0, 'stages', 1);
+    public function testValidateAllGivesItsPartsByNameAndOneInvalid(): void
+    {
+        $exported = self::json(Pipeline::for(Word::class, 'Check a word')
+            ->pipe(Pipeline::validateAll([
+                'length' => Pipeline::for(Word::class)->pipe(static fn (Word $w): int|Long => strlen($w->value) > 10 ? new Long() : strlen($w->value)),
+                'upper' => Pipeline::for(Word::class)->pipe(static fn (Word $w): string|Empty_ => $w->value === '' ? new Empty_() : strtoupper($w->value)),
+            ]))
+            ->pipe(static fn (array $word): string => "{$word['upper']} ({$word['length']})", 'Describe it')
+            ->describe());
+        $validate = self::at($exported, 'stages', 0);
+
         self::assertSame('validateAll', self::at($validate, 'kind'));
-        self::assertSame(['name', 'email', 'password', 'confirm', 'terms'], array_map(static fn (mixed $p): mixed => self::at($p, 'name'), self::list($validate, 'parts')));
-        self::assertSame(['Invalid'], self::at($validate, 'errors'), "the fields' errors come together");
-        self::assertSame(['array{name: string, email: string, password: string, confirm: string, terms: bool}'], self::at($validate, 'value'), 'the values by name');
-        self::assertSame(['Make the user', ['User']], [self::at($choose, 'choices', 0, 'stages', 2, 'title'), self::at($choose, 'choices', 0, 'stages', 2, 'value')], 'the next step makes the user');
+        self::assertSame(['length', 'upper'], array_map(static fn (mixed $p): mixed => self::at($p, 'name'), self::list($validate, 'parts')));
+        self::assertSame(['Invalid'], self::at($validate, 'errors'), "the parts' errors come together");
+        self::assertSame(['array{length: int, upper: string}'], self::at($validate, 'value'), 'the values by name');
+        self::assertSame(['Describe it', ['string']], [self::at($exported, 'stages', 1, 'title'), self::at($exported, 'stages', 1, 'value')], 'the next step takes them');
+    }
 
-        $list = self::at($choose, 'choices', 2);
-        $nested = self::at($list, 'stages', 1);
-        self::assertSame(['pipeline', 'Describe every user', ['list<string>']], [self::at($nested, 'kind'), self::at($nested, 'title'), self::at($nested, 'value')]);
+    public function testANestedPipelineHoldsItsStagesAndATeePassesItsValueOn(): void
+    {
+        $describe = Pipeline::for(Type::listOf(Word::class), 'Describe every word')
+            ->pipe(
+                /**
+                 * @param list<Word> $words
+                 * @return list<Word>
+                 */
+                static function (array $words): array {
+                    usort($words, static fn (Word $a, Word $b): int => $a->value <=> $b->value);
+
+                    return $words;
+                },
+                'Sort them',
+            )
+            ->pipe(Pipeline::each(Pipeline::for(Word::class, 'Describe a word')->pipe(static fn (Word $w): string => "a word: $w->value")));
+        $exported = self::json(Pipeline::for(Type::listOf(Word::class), 'List words')
+            ->pipe($describe)
+            ->tee(static function (array $lines): void {
+            }, 'Log them')
+            ->describe());
+        $nested = self::at($exported, 'stages', 0);
         $each = self::at($nested, 'pipeline', 'stages', 1);
-        self::assertSame(['each', 'iterable<User>', 'Describe a user'], [self::at($each, 'kind'), self::at($each, 'inputType'), self::at($each, 'pipeline', 'name')]);
-        self::assertSame(['tee', ['list<string>']], [self::at($list, 'stages', 2, 'kind'), self::at($list, 'stages', 2, 'value')], 'a tee passes on its value');
 
-        // an import: every row checked (the problems collected), then each saved
-        $import = self::at($choose, 'choices', 1);
-        self::assertSame(['validateEach', 'iterable<Row>', ['list<User>'], ['Invalid']], [
-            self::at($import, 'stages', 2, 'kind'),
-            self::at($import, 'stages', 2, 'inputType'),
-            self::at($import, 'stages', 2, 'value'),
-            self::at($import, 'stages', 2, 'errors'),
+        self::assertSame(['pipeline', 'Describe every word', ['list<string>']], [self::at($nested, 'kind'), self::at($nested, 'title'), self::at($nested, 'value')]);
+        self::assertSame(['each', 'iterable<Word>', 'Describe a word'], [self::at($each, 'kind'), self::at($each, 'inputType'), self::at($each, 'pipeline', 'name')]);
+        self::assertSame(['tee', ['list<string>']], [self::at($exported, 'stages', 1, 'kind'), self::at($exported, 'stages', 1, 'value')], 'a tee passes on its value');
+    }
+
+    public function testValidateEachCollectsAndEachStops(): void
+    {
+        $exported = self::json(Pipeline::for(Type::listOf(Word::class), 'Import words')
+            ->pipe(Pipeline::validateEach(Pipeline::for(Word::class, 'Check a word')->pipe(new CheckLength())))
+            ->pipe(Pipeline::each(Pipeline::for(Word::class, 'Save a word')->pipe(static fn (Word $w): string|Taken => $w->value === 'ada' ? new Taken() : $w->value)))
+            ->describe());
+
+        // every word checked (the problems collected), then each saved, the first taken one stopping it
+        self::assertSame(['validateEach', 'iterable<Word>', ['list<Word>'], ['Invalid']], [
+            self::at($exported, 'stages', 0, 'kind'),
+            self::at($exported, 'stages', 0, 'inputType'),
+            self::at($exported, 'stages', 0, 'value'),
+            self::at($exported, 'stages', 0, 'errors'),
         ]);
-        self::assertSame(['each', ['UserAlreadyExists']], [self::at($import, 'stages', 3, 'kind'), self::at($import, 'stages', 3, 'errors')]);
-        // a comparison: two named parts, the first error stopping it; the next step compares
-        $compare = self::at($choose, 'choices', 4);
-        self::assertSame(['all', ['first', 'second'], ['array{first: User, second: User}'], ['UserNotFound'], 'Compare'], [
-            self::at($compare, 'stages', 1, 'kind'),
-            array_map(static fn (mixed $part): mixed => self::at($part, 'name'), self::list($compare, 'stages', 1, 'parts')),
-            self::at($compare, 'stages', 1, 'value'),
-            self::at($compare, 'stages', 1, 'errors'),
-            self::at($compare, 'stages', 2, 'title'),
+        self::assertSame(['each', ['list<string>'], ['Taken']], [self::at($exported, 'stages', 1, 'kind'), self::at($exported, 'stages', 1, 'value'), self::at($exported, 'stages', 1, 'errors')]);
+    }
+
+    public function testAllGivesItsPartsValuesByName(): void
+    {
+        $find = static fn (string $name): Pipeline => Pipeline::for(Word::class, $name)->pipe(static fn (Word $w): Word|Taken => $w->value === 'ada' ? new Taken() : $w);
+        $exported = self::json(Pipeline::for(Word::class, 'Compare')
+            ->pipe(Pipeline::all(['first' => $find('Find the first'), 'second' => $find('Find the second')]))
+            ->pipe(static fn (array $words): bool => $words['first'] == $words['second'], 'Compare them')
+            ->describe());
+        $all = self::at($exported, 'stages', 0);
+
+        self::assertSame(['all', ['first', 'second'], ['array{first: Word, second: Word}'], ['Taken'], 'Compare them'], [
+            self::at($all, 'kind'),
+            array_map(static fn (mixed $part): mixed => self::at($part, 'name'), self::list($all, 'parts')),
+            self::at($all, 'value'),
+            self::at($all, 'errors'),
+            self::at($exported, 'stages', 1, 'title'),
         ]);
     }
 
     public function testExceptionsAreTracedToWhereTheyCanHappen(): void
     {
-        $users = self::json(App::pipeline(new Users())->describe());
-        $create = self::at($users, 'stages', 0, 'choices', 0);
+        // a handler pipeline: its log's failure is a domain error, answered inside it
+        $answerLong = Pipeline::for(Long::class, 'Answer too long')
+            ->tee(#[NoThrow] static fn (Long $e): ?Empty_ => null, 'Log it')
+            ->pipe(#[NoThrow] static fn (Long $e): string => 'too long', 'Say so')
+            ->pipeError(#[NoThrow] static fn (Empty_ $e): string => 'too long, not logged', 'Answer without the log');
+        $exported = self::json(Pipeline::for(Word::class, 'Check a word')
+            ->pipe(#[NoThrow] static fn (Word $w): Word => $w, 'Keep it')
+            ->pipe(new CheckLength())
+            ->pipe(Pipeline::validateAll(['length' => Pipeline::for(Word::class)->pipe(#[NoThrow] static function (Word $w): int {
+                return strlen($w->value);
+            })]))
+            ->pipe(#[NoThrow] static fn (array $p): string => 'checked', 'Say so')
+            ->pipeError($answerLong)
+            ->pipeError(#[NoThrow] static fn (Empty_ $e): string => 'empty', 'Answer empty')
+            ->pipeError(#[NoThrow] static fn (BrokenPipe $e): string => 'broken', 'Answer broken')
+            ->describe());
         $breaks = static fn (mixed $stage): array => [self::at($stage, 'title'), self::at($stage, 'breaks')];
 
         // a callable marked NoThrow gives no BrokenPipe, one that is not does
         self::assertSame([
-            ['Route', false],
+            ['Keep it', false],
+            ['CheckLength', true],
             ['validate all', false],
-            ['Make the user', false],
-            ['SaveUser', true],
-            ['Created', false],
-            ['Answer a conflict', false],
-            ['ReportInvalid', false],
-        ], array_map($breaks, self::list($create, 'stages')));
-        // the handler pipeline: its log's failure is a domain error, answered inside it
-        self::assertSame(['LogUnavailable'], self::at($create, 'stages', 5, 'pipeline', 'stages', 0, 'errors'));
-        self::assertSame([], self::at($create, 'stages', 5, 'errors'));
-        // the app: every BrokenPipe taken, by a handler that throws nothing
-        self::assertFalse(self::at($users, 'broken'));
+            ['Say so', false],
+            ['Answer too long', false],
+            ['Answer empty', false],
+            ['Answer broken', false],
+        ], array_map($breaks, self::list($exported, 'stages')));
+        self::assertSame(['Empty_'], self::at($exported, 'stages', 4, 'pipeline', 'stages', 0, 'errors'));
+        self::assertSame([], self::at($exported, 'stages', 4, 'errors'));
+        // every BrokenPipe taken, by a handler that throws nothing
+        self::assertFalse(self::at($exported, 'broken'));
     }
 
     public function testAnUnmarkedHandlerGivesABrokenPipeLikeAStep(): void

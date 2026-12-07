@@ -74,7 +74,7 @@ jobs:
       - name: Install dependencies
         run: composer update --no-interaction --no-progress ${{ matrix.lowest && '--prefer-lowest' || '' }}
 
-      # the runtime, the example application, PHPStan on the type fixtures, and every code block of the docs
+      # the runtime, PHPStan on the type fixtures, and every code block of the docs
       - name: Run the tests
         run: vendor/bin/phpunit
 

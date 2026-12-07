@@ -13,12 +13,15 @@ the current folder):
 
 declare(strict_types=1);
 
-use Turnout\Examples\Users\App;
-use Turnout\Examples\Users\Users;
+use Turnout\Pipeline;
+use Turnout\Types\Type;
 
 require 'vendor/autoload.php';
 
-return ['Users' => App::pipeline(new Users())];
+// your application's pipelines, by the name the viewer lists them under
+$greet = Pipeline::for(Type::string(), 'Greet')->pipe(static fn (string $name): string => "Hello, $name!");
+
+return ['Greet' => $greet];
 ```
 
 Then serve it, and open `http://127.0.0.1:8070`:
@@ -37,10 +40,10 @@ format the viewer reads, for other tools.
 
 ## Reading a board
 
-The pictures on this page are of the example application (`examples/Users`, served with
-`php bin/turnout view --pipelines examples/pipelines.php`): its Create a user route.
+The pictures on this page are of the demo application (the `turnout/demo` repository, served there
+with `vendor/bin/turnout view`): its Create a user route.
 
-![The example application's Create a user](images/example-create-user.png)
+![The demo application's Create a user](images/example-create-user.png)
 
 - **Two rails** run through every chip: the **value rail** on top (solid, colored by type) and
   the **error rail** below (dashed, red).
@@ -73,13 +76,13 @@ Inside:
   what a choice does not accept goes on a middle rail to the next; the last one not accepting it
   gives `NoneAccepted`.
 
-  ![Inside the example's choose: its five routes](images/example-choose.png)
+  ![Inside the demo's choose: its five routes](images/example-choose.png)
 
 - **all, validateAll**: the parts in a column, each by its name, the input split to each, every
   part's two rails going straight into the chip gathering their values by name. The errors leave
   together: "the first error" (all) or "collected → Invalid" (validateAll).
 
-  ![Inside the example's sign-up validation: five checks](images/example-validate-all.png)
+  ![Inside the demo's sign-up validation: five checks](images/example-validate-all.png)
 
 - **each, validateEach**: the pipeline run for every item.
 - **A handler that is a pipeline**: the error it takes comes in as its value.

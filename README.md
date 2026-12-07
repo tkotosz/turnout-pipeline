@@ -76,15 +76,15 @@ echo checkout()(new Order(3))->cents, ' ', checkout()(new Order(0))->cents, "\n"
 - [Reference](docs/reference.md): every public class and method.
 - [Where it comes from](docs/fsharp.md): railway-oriented programming, and the names it uses.
 
-A whole application is in `examples/Users`: routes chosen by `choose`, a sign-up validated with
-`validateAll`, an import with `validateEach` and `each`, a comparison with `all`, error handlers
-(one of them a pipeline), and every error handled.
+A whole application is in the demo repository (`turnout/demo`): routes chosen by `choose`, a
+sign-up validated with `validateAll`, an import with `validateEach` and `each`, a comparison with
+`all`, error handlers (one of them a pipeline), and every error handled.
 
 ## Developing it
 
 ```sh
 composer install
-vendor/bin/phpunit            # runtime, the example, the docs' code, and PHPStan on tests/Fixtures
+vendor/bin/phpunit            # runtime, the docs' code, and PHPStan on tests/Fixtures
 vendor/bin/phpstan analyse    # level max
 ```
 
