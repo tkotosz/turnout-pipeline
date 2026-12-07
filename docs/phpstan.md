@@ -19,8 +19,8 @@ includes:
 | `->pipeError($handler)`, taking `E`, returning `R\|F` | errors lose `E`, grow by `F` (and `BrokenPipe` unless marked); the value grows by `R` |
 | `Construct::choose(...)` | the pipelines' values; their errors, `NotAccepted` replaced by `NoneAccepted` |
 | `Construct::each($p)` | `Pipeline<list<In>, list<Out>, Err>` |
-| `Construct::all(...)->into($f)` | value: what `$f` returns; errors: the parts', and `$f`'s |
-| `Construct::validateAll(...)->into($f)` | errors: `Invalid<the parts' errors>`, a part's `BrokenPipe` as it is |
+| `Construct::all(a: $p, b: $q)` | value: the parts' values by name, `array{a: A, b: B}`; errors: the parts' |
+| `Construct::validateAll(a: $p, b: $q)` | value: the same; errors: `Invalid<the parts' errors>`, a part's `BrokenPipe` as it is |
 | `Construct::validateEach($p)` | `Pipeline<list<In>, list<Out>, Invalid<Err>\|BrokenPipe>` |
 
 A step's return type is the source of everything: write it (`User|UserNotFound`). A step without
@@ -40,16 +40,16 @@ Not a rule of its own: declare the pipeline at the edge `Pipeline<…, …, neve
 type check reports a pipeline that can still end with an error (see
 [Getting started](getting-started.md)).
 
-### The combining function of all and validateAll
+### The parts of all and validateAll
 
-Its parameters must take, in order, what each part gives, and their number must match the parts:
+Every part is named; their values go on by name, and the step after uses them by name:
 
 ```php
 <?php
 
 declare(strict_types=1);
 
-// PHPStan: Part 2 of all() gives int, but the combining function takes string for $label.
+// PHPStan: Part 1 of all() has no name: name every part, as in all(user: $findUser, orders: $findOrders).
 
 use Pipeline\Construct;
 use Pipeline\Pipeline;
@@ -63,11 +63,16 @@ final readonly class Item
     }
 }
 
-$describe = Construct::all(
-    Pipeline::for(Item::class, 'name')->pipe(static fn (Item $i): string => $i->name),
-    Pipeline::for(Item::class, 'stock')->pipe(static fn (Item $i): int => $i->stock),
-)->into(static fn (string $name, string $label): string => "$name: $label");
+// refused when it runs too: built here, not run
+$describe = static fn (): Pipeline => Construct::all(
+    Pipeline::for(Item::class)->pipe(static fn (Item $i): string => $i->name),
+    stock: Pipeline::for(Item::class)->pipe(static fn (Item $i): int => $i->stock),
+);
 ```
+
+The step after them is checked like any step: a name the values do not have
+(`$values['label']`), or values spread into a constructor whose parameters have other names, is
+reported by PHPStan itself.
 
 ### Every #[NoThrow] claim
 

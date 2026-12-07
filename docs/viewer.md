@@ -75,8 +75,8 @@ Inside:
 
   ![Inside the example's choose: its five routes](images/example-choose.png)
 
-- **all, validateAll**: the parts in a column, the input split to each, every part's two rails
-  going straight into the combining chip. Inside it the values meet at the hub; the errors leave
+- **all, validateAll**: the parts in a column, each by its name, the input split to each, every
+  part's two rails going straight into the chip gathering their values by name. The errors leave
   together: "the first error" (all) or "collected → Invalid" (validateAll).
 
   ![Inside the example's sign-up validation: five checks](images/example-validate-all.png)

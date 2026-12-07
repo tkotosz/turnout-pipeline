@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Pipeline;
 
+use Pipeline\Internal\AllStage;
 use Pipeline\Internal\ChooseStage;
 use Pipeline\Internal\EachStage;
+use Pipeline\Internal\ValidateAllStage;
 use Pipeline\Internal\ValidateEachStage;
 
 /**
@@ -54,37 +56,36 @@ final class Construct
     }
 
     /**
-     * Several pipelines on the same input, run in order: their values are combined by the
-     * function given to `into()`, one parameter per part (applicative, as `liftA2` or `mapN`). The
-     * first part that ends with an error gives that error. Typed by the PHPStan extension.
+     * Several pipelines on the same input, each named (`all(user: $findUser, orders: $findOrders)`),
+     * run in order: their values by name (`array{user: User, orders: Orders}`), for the next step
+     * to use. The first part that ends with an error gives that error. Typed by the PHPStan
+     * extension.
      *
-     * @param Pipeline<mixed, mixed, DomainError> ...$parts
-     * @return AllParts<mixed, list<mixed>, DomainError>
+     * @param Pipeline<mixed, mixed, DomainError> ...$parts named
+     * @return Pipeline<mixed, array<string, mixed>, DomainError>
      */
-    public static function all(Pipeline ...$parts): AllParts
+    public static function all(Pipeline ...$parts): Pipeline
     {
-        if ($parts === [] || !array_is_list($parts)) {
-            throw new \InvalidArgumentException('all: give the parts in order, at least one');
-        }
+        $stage = new AllStage(self::named('all', $parts));
 
-        return new AllParts($parts);
+        /** @var Pipeline<mixed, array<string, mixed>, DomainError> */
+        return Pipeline::ofStage('all', $stage->describe()->input, $stage);
     }
 
     /**
-     * Like `all()`, but every part runs whatever fails: the function combines their values when all
-     * succeed; otherwise the result is an Invalid holding every part's error by its position
-     * (applicative validation). A BrokenPipe is given as it is. Typed by the PHPStan extension.
+     * Like `all()`, but every part runs whatever fails: their values by name when all succeed;
+     * otherwise an Invalid holding every part's error by the part's name (applicative
+     * validation). A BrokenPipe is given as it is. Typed by the PHPStan extension.
      *
-     * @param Pipeline<mixed, mixed, DomainError> ...$parts
-     * @return ValidateAllParts<mixed, list<mixed>, DomainError>
+     * @param Pipeline<mixed, mixed, DomainError> ...$parts named
+     * @return Pipeline<mixed, array<string, mixed>, DomainError>
      */
-    public static function validateAll(Pipeline ...$parts): ValidateAllParts
+    public static function validateAll(Pipeline ...$parts): Pipeline
     {
-        if ($parts === [] || !array_is_list($parts)) {
-            throw new \InvalidArgumentException('validateAll: give the parts in order, at least one');
-        }
+        $stage = new ValidateAllStage(self::named('validateAll', $parts));
 
-        return new ValidateAllParts($parts);
+        /** @var Pipeline<mixed, array<string, mixed>, DomainError> */
+        return Pipeline::ofStage('validate all', $stage->describe()->input, $stage);
     }
 
     /**
@@ -103,5 +104,27 @@ final class Construct
 
         /** @var Pipeline<list<TIn>, list<TOut>, Invalid<(TErr is BrokenPipe ? never : TErr)>|BrokenPipe> */
         return Pipeline::ofStage('validate each ' . $each->describe()->name, $stage->describe()->input, $stage);
+    }
+
+    /**
+     * The parts, every one named.
+     *
+     * @param array<int|string, Pipeline<mixed, mixed, DomainError>> $parts
+     * @return non-empty-array<string, Pipeline<mixed, mixed, DomainError>>
+     */
+    private static function named(string $construct, array $parts): array
+    {
+        $named = [];
+        foreach ($parts as $name => $part) {
+            if (!is_string($name)) {
+                throw new \InvalidArgumentException("$construct: name every part, as in $construct(user: \$findUser, orders: \$findOrders)");
+            }
+            $named[$name] = $part;
+        }
+        if ($named === []) {
+            throw new \InvalidArgumentException("$construct: give at least one part");
+        }
+
+        return $named;
     }
 }

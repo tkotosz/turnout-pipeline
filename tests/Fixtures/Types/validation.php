@@ -25,10 +25,13 @@ final class Response {}
 $name = Pipeline::for(Form::class)->pipe(new CheckName());
 $email = Pipeline::for(Form::class)->pipe(new CheckEmail());
 
-$signUp = Construct::validateAll($name, $email)->into(static fn (Name $n, Email $e): Applicant => new Applicant($n, $e));
-assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\Validation\Form, Pipeline\Tests\Fixtures\Types\Validation\Applicant, Pipeline\BrokenPipe|Pipeline\Invalid<Pipeline\Tests\Fixtures\Types\Validation\EmailInvalid|Pipeline\Tests\Fixtures\Types\Validation\NameTooShort>>', $signUp);
+$signUp = Construct::validateAll(name: $name, email: $email);
+assertType('Pipeline\\Pipeline<Pipeline\\Tests\\Fixtures\\Types\\Validation\\Form, array{name: Pipeline\\Tests\\Fixtures\\Types\\Validation\\Name, email: Pipeline\\Tests\\Fixtures\\Types\\Validation\\Email}, Pipeline\\BrokenPipe|Pipeline\\Invalid<Pipeline\\Tests\\Fixtures\\Types\\Validation\\EmailInvalid|Pipeline\\Tests\\Fixtures\\Types\\Validation\\NameTooShort>>', $signUp);
+// the next step makes what it likes of the fields: here, spread into a constructor by name
+$applicant = $signUp->pipe(static fn (array $fields): Applicant => new Applicant(...$fields));
+assertType('Pipeline\\Pipeline<Pipeline\\Tests\\Fixtures\\Types\\Validation\\Form, Pipeline\\Tests\\Fixtures\\Types\\Validation\\Applicant, Pipeline\\BrokenPipe|Pipeline\\Invalid<Pipeline\\Tests\\Fixtures\\Types\\Validation\\EmailInvalid|Pipeline\\Tests\\Fixtures\\Types\\Validation\\NameTooShort>>', $applicant);
 
-$answered = $signUp
+$answered = $applicant
     ->pipe(static fn (Applicant $a): Response => new Response())
     ->pipeError(static fn (Invalid $invalid): Response => new Response());
 assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\Validation\Form, Pipeline\Tests\Fixtures\Types\Validation\Response, Pipeline\BrokenPipe>', $answered);
@@ -39,5 +42,5 @@ assertType('Pipeline\Pipeline<list<Pipeline\Tests\Fixtures\Types\Validation\Form
 /** @param Invalid<NameTooShort|EmailInvalid> $invalid */
 function messages(Invalid $invalid): void
 {
-    assertType('non-empty-array<int, Pipeline\Tests\Fixtures\Types\Validation\EmailInvalid|Pipeline\Tests\Fixtures\Types\Validation\NameTooShort>', $invalid->errors);
+    assertType('non-empty-array<Pipeline\Tests\Fixtures\Types\Validation\EmailInvalid|Pipeline\Tests\Fixtures\Types\Validation\NameTooShort>', $invalid->errors);
 }

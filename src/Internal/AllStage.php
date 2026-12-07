@@ -10,28 +10,18 @@ use Pipeline\Observer;
 use Pipeline\Pipeline;
 
 /**
- * @internal Several pipelines on the same input, in order; their values combined by a function.
- * The first part that ends with an error gives that error, and the parts after it do not run.
+ * @internal Several pipelines on the same input, run in order: their values by name, or the first
+ * error.
  */
 final readonly class AllStage implements Stage
 {
     private StepDescription $description;
 
-    /**
-     * @param non-empty-list<Pipeline<mixed, mixed, DomainError>> $parts
-     * @param callable $combine
-     */
-    public function __construct(private array $parts, private mixed $combine, ?string $name = null)
+    /** @param non-empty-array<string, Pipeline<mixed, mixed, DomainError>> $parts by name */
+    public function __construct(private array $parts)
     {
-        $this->description = new StepDescription(
-            'all',
-            Callables::label($combine),
-            $parts[0]->describe()->input,
-            Callables::output($combine),
-            array_map(static fn (Pipeline $part) => $part->describe(), $parts),
-            Callables::noThrow($combine),
-            $name,
-        );
+        $first = $parts[array_key_first($parts)];
+        $this->description = new StepDescription('all', 'all', $first->describe()->input, 'array', array_map(static fn (Pipeline $part) => $part->describe(), $parts));
     }
 
     public function run(mixed $value, ?Observer $observer): mixed
@@ -39,20 +29,19 @@ final readonly class AllStage implements Stage
         if ($value instanceof Failed) {
             return $value;
         }
-        [$parts, $combine] = [$this->parts, $this->combine];
+        $parts = $this->parts;
 
-        // the parts, then the combining function: one stage for the observer, from input to result
-        return Call::through($this->description, $value, $observer, static function () use ($parts, $combine, $value, $observer): mixed {
+        return Call::through($this->description, $value, $observer, static function () use ($parts, $value, $observer): mixed {
             $values = [];
-            foreach ($parts as $part) {
+            foreach ($parts as $name => $part) {
                 $result = $part->track($value, $observer);
                 if ($result instanceof Failed) {
                     return $result;
                 }
-                $values[] = $result;
+                $values[$name] = $result;
             }
 
-            return Failed::ifError($combine(...$values));
+            return $values;
         });
     }
 

@@ -17,7 +17,7 @@ library follows it where it helps, and differs where PHP makes things simpler.
 | `Pipeline<Request, Response, never>` | an exhaustive match on the error type |
 | `Construct::choose()` | `choose` in Suave and Giraffe (a handler giving `None` declines); `Alternative`, `<\|>` |
 | `Construct::each()` | `traverse`, stopping at the first error |
-| `Construct::all()->into()` | applicative combination: `liftA2`, `<*>`, `mapN` |
+| `Construct::all()` | applicative combination of a record: `sequenceS` in fp-ts, `Effect.all({…})`; with positional parts `mapN`, `liftA2` |
 | `Construct::validateAll()`, `validateEach()` | applicative validation: `Validation`, `Validated` |
 
 ## What is different
@@ -28,7 +28,10 @@ library follows it where it helps, and differs where PHP makes things simpler.
   type; here the union grows as steps are added, and shrinks as handlers take errors.
 - **Exceptions are errors by default.** Every exception becomes a `BrokenPipe` on the error
   track, except in code marked `#[NoThrow]`, whose claim PHPStan checks.
-- **Combining is written out.** `all()->into(fn (A $a, B $b) => …)` combines with a function you
-  write, one parameter per part, checked by PHPStan against the parts.
+- **The values come by name, and combining them is a step.** `all(user: $findUser, orders:
+  $findOrders)` gives `array{user: User, orders: Orders}`, a record of the values, as in
+  TypeScript's `Effect.all({ user, orders })`; F#, Haskell and Scala combine positionally, with a
+  function (`mapN`). Here the function is the next step, so any work it does shows on the board
+  like any step's.
 - **Validation collects domain errors only.** `validateAll` and `validateEach` gather every
   problem into one `Invalid`; a `BrokenPipe` is not a validation problem, and is given as it is.

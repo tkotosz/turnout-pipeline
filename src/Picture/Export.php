@@ -22,11 +22,10 @@ use Pipeline\NotAccepted;
  * - A handler also lists the errors it `takes`; its value goes on to the next stage of the value
  *   track, as a step's does. A pipeline used as a handler holds it as `pipeline`.
  * - A nested pipeline (`pipeline`, `each`, `validateEach`) holds it as `pipeline`; `choose` holds
- *   its `choices`; `all` and `validateAll` hold their `parts` and the `combine` stage (its title,
- *   detail, value and own errors).
- * - Exceptions: a stage `breaks` when an exception in it becomes a BrokenPipe: a step, tee,
- *   combining function or error handler not marked NoThrow, or a nested pipeline or construct a
- *   BrokenPipe can leave.
+ *   its `choices`; `all` and `validateAll` hold their `parts`, each under its name (`name`), and
+ *   give their values by name (`array{user: User, orders: Orders}`).
+ * - Exceptions: a stage `breaks` when an exception in it becomes a BrokenPipe: a step, tee or
+ *   error handler not marked NoThrow, or a nested pipeline or construct a BrokenPipe can leave.
  * - The pipeline itself: its `name`, `input`, the `value` it gives (what its last stage gives,
  *   and what handlers after it recover), the `errors` that leave it (handled by none of its
  *   handlers), `throws`: the handler taking BrokenPipe, if any, and `broken`: whether a
@@ -219,25 +218,25 @@ final class Export
             case 'all':
             case 'validateAll':
                 $stage['title'] = $step->kind === 'all' ? 'all' : 'validate all';
-                $inside = $stage['parts'] = array_map($this->pipeline(...), array_values($step->holds));
-                $stage['combine'] = [
-                    'title' => $step->name ?? (Types::isClosure($step->label) ? 'into ' . Types::types($step->output) : Types::short($step->label)),
-                    'detail' => $step->label,
-                    'value' => array_map(Types::short(...), Types::valuesOf($step->output)),
-                    'errors' => array_map(Types::short(...), Types::errorsOf($step->output)),
-                    'breaks' => !$step->noThrow,
-                ];
+                // each part under its name; their values go on by name
+                $inside = $stage['parts'] = [];
+                $shape = [];
+                foreach ($step->holds as $name => $part) {
+                    $exported = ['name' => (string) $name] + $this->pipeline($part);
+                    $inside[] = $stage['parts'][] = $exported;
+                    $shape[] = "$name: " . (implode('|', $exported['value']) ?: 'mixed');
+                }
+                $stage['value'] = ['array{' . implode(', ', $shape) . '}'];
                 $errors = [];
                 foreach ($step->holds as $part) {
                     $errors = [...$errors, ...self::left($part)];
                 }
-                $errors = $step->kind === 'all' ? $errors : self::collected($errors);
-                $stage['classes'] = array_values(array_unique([...$errors, ...Types::errorsOf($step->output)]));
+                $stage['classes'] = array_values(array_unique($step->kind === 'all' ? $errors : self::collected($errors)));
                 break;
         }
         if ($inside !== []) {
-            // what it holds decides: a BrokenPipe leaving one of them (or the combining function's)
-            $stage['breaks'] = ($step->kind === 'all' || $step->kind === 'validateAll') && !$step->noThrow;
+            // what it holds decides: a BrokenPipe leaving one of them
+            $stage['breaks'] = false;
             foreach ($inside as $held) {
                 $stage['breaks'] = $stage['breaks'] || $held['broken'];
             }

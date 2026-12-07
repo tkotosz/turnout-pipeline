@@ -14,11 +14,10 @@ final class UserWithOrders { public function __construct(public User $user, publ
 final class LoadUser { public function __invoke(Request $r): User { return new User(); } }
 final class LoadOrders { public function __invoke(Request $r): Orders { return new Orders(); } }
 
-$both = Construct::all(Pipeline::for(Request::class)->pipe(new LoadUser()), Pipeline::for(Request::class)->pipe(new LoadOrders()));
+$user = Pipeline::for(Request::class)->pipe(new LoadUser());
+$orders = Pipeline::for(Request::class)->pipe(new LoadOrders());
 
-$both->into(static fn (User $u, Orders $o): UserWithOrders => new UserWithOrders($u, $o));   // fine
-$both->into(static fn (Orders $o, User $u): UserWithOrders => new UserWithOrders($u, $o));   // swapped
-$both->into(static fn (User $u): User => $u);                                                // one parameter short
-
-$checks = Construct::validateAll(Pipeline::for(Request::class)->pipe(new LoadUser()), Pipeline::for(Request::class)->pipe(new LoadOrders()));
-$checks->into(static fn (Orders $o, User $u): UserWithOrders => new UserWithOrders($u, $o));   // swapped
+Construct::all(user: $user, orders: $orders)->pipe(static fn (array $p): UserWithOrders => new UserWithOrders(...$p));   // fine
+Construct::all($user, orders: $orders);                                                                                    // a part without a name
+Construct::validateAll($user, $orders);                                                                                    // two
+Construct::all(user: $user, order: $orders)->pipe(static fn (array $p): UserWithOrders => new UserWithOrders(...$p));    // a name the constructor does not have (PHPStan itself)

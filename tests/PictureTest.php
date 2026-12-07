@@ -19,7 +19,8 @@ final class PictureTest extends TestCase
 
         // the value track
         self::assertContains('▶ Request --> Route', $arrows);
-        self::assertContains('CheckName --> Make the user', $arrows);
+        self::assertContains('CheckName --> by name: name, email, password, confirm, terms', $arrows);
+        self::assertContains('by name: name, email, password, confirm, terms --> Make the user', $arrows);
         self::assertContains('Make the user --> SaveUser', $arrows);
         self::assertContains('SaveUser --> Created', $arrows);
         self::assertContains('Created --> ✔ Users', $arrows);

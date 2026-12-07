@@ -56,11 +56,16 @@ assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\Request, Pipeline\Te
 assertType('Pipeline\Pipeline<list<Pipeline\Tests\Fixtures\Types\Request>, list<Pipeline\Tests\Fixtures\Types\User>, Pipeline\BrokenPipe|Pipeline\Tests\Fixtures\Types\InvalidRequest>', Construct::each($parsed));
 
 $orders = Pipeline::for(Request::class)->pipe(static fn (Request $r): Orders|Down => $r->path === '' ? new Down() : new Orders());
-final class CountOrTaken { public function __invoke(User $u, Orders $o): int|Taken { return random_int(0, 1) === 0 ? new Taken() : random_int(1, 9); } }
-$joined = Construct::all($parsed, $orders);
-assertType('Pipeline\AllParts<Pipeline\Tests\Fixtures\Types\Request, array{Pipeline\Tests\Fixtures\Types\User, Pipeline\Tests\Fixtures\Types\Orders}, Pipeline\BrokenPipe|Pipeline\Tests\Fixtures\Types\Down|Pipeline\Tests\Fixtures\Types\InvalidRequest>', $joined);
-assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\Request, Pipeline\Tests\Fixtures\Types\UserWithOrders, Pipeline\BrokenPipe|Pipeline\Tests\Fixtures\Types\Down|Pipeline\Tests\Fixtures\Types\InvalidRequest>', $joined->into(static fn (User $u, Orders $o): UserWithOrders => new UserWithOrders($u, $o)));
-assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\Request, int, Pipeline\BrokenPipe|Pipeline\Tests\Fixtures\Types\Down|Pipeline\Tests\Fixtures\Types\InvalidRequest|Pipeline\Tests\Fixtures\Types\Taken>', $joined->into(new CountOrTaken()));
+final class CountOrTaken
+{
+    /** @param array{user: User, orders: Orders} $parts */
+    public function __invoke(array $parts): int|Taken { return random_int(0, 1) === 0 ? new Taken() : random_int(1, 9); }
+}
+// all: the values by name; the next step uses them
+$joined = Construct::all(user: $parsed, orders: $orders);
+assertType('Pipeline\\Pipeline<Pipeline\\Tests\\Fixtures\\Types\\Request, array{user: Pipeline\\Tests\\Fixtures\\Types\\User, orders: Pipeline\\Tests\\Fixtures\\Types\\Orders}, Pipeline\\BrokenPipe|Pipeline\\Tests\\Fixtures\\Types\\Down|Pipeline\\Tests\\Fixtures\\Types\\InvalidRequest>', $joined);
+assertType('Pipeline\\Pipeline<Pipeline\\Tests\\Fixtures\\Types\\Request, Pipeline\\Tests\\Fixtures\\Types\\UserWithOrders, Pipeline\\BrokenPipe|Pipeline\\Tests\\Fixtures\\Types\\Down|Pipeline\\Tests\\Fixtures\\Types\\InvalidRequest>', $joined->pipe(static fn (array $parts): UserWithOrders => new UserWithOrders(...$parts)));
+assertType('Pipeline\\Pipeline<Pipeline\\Tests\\Fixtures\\Types\\Request, int, Pipeline\\BrokenPipe|Pipeline\\Tests\\Fixtures\\Types\\Down|Pipeline\\Tests\\Fixtures\\Types\\InvalidRequest|Pipeline\\Tests\\Fixtures\\Types\\Taken>', $joined->pipe(new CountOrTaken()));
 
 // tee: the value goes on unchanged; an error the action may return joins the errors
 final class Mailed implements DomainError {}

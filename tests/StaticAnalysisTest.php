@@ -18,15 +18,17 @@ final class StaticAnalysisTest extends TestCase
         self::assertSame([], $this->analyse('tests/Fixtures/Types'));
     }
 
-    public function testTheCombiningFunctionOfAllIsCheckedAgainstTheParts(): void
+    public function testThePartsOfAllAreNamedAndTheirValuesCheckedWhereTheyAreUsed(): void
     {
         $class = 'Pipeline\Tests\Fixtures\Rules';
+        $unnamed = static fn (int $part, string $construct): string => "Part $part of $construct() has no name: name every part, as in $construct(user: \$findUser, orders: \$findOrders).";
         self::assertSame([
-            [20, "Part 1 of all() gives $class\\User, but the combining function takes $class\\Orders for \$o."],
-            [20, "Part 2 of all() gives $class\\Orders, but the combining function takes $class\\User for \$u."],
-            [21, 'The combining function takes 1 parameter(s), but all() has 2 part(s): one parameter per part, in order.'],
-            [24, "Part 1 of validateAll() gives $class\\User, but the combining function takes $class\\Orders for \$o."],
-            [24, "Part 2 of validateAll() gives $class\\Orders, but the combining function takes $class\\User for \$u."],
+            [21, $unnamed(1, 'all')],
+            [22, $unnamed(1, 'validateAll')],
+            [22, $unnamed(2, 'validateAll')],
+            // the values spread into a constructor by name: checked by PHPStan itself
+            [23, "Missing parameter \$orders ($class\\Orders) in call to $class\\UserWithOrders constructor."],
+            [23, "Unknown parameter \$order in call to $class\\UserWithOrders constructor."],
         ], $this->analyse('tests/Fixtures/Rules/all.php'));
     }
 
