@@ -8,6 +8,7 @@ use Pipeline\Description\PipelineDescription;
 use Pipeline\Internal\ClassName;
 use Pipeline\Internal\Escaping;
 use Pipeline\Internal\Failed;
+use Pipeline\Internal\Guarded;
 use Pipeline\Internal\HandlerStage;
 use Pipeline\Internal\Stage;
 use Pipeline\Internal\StepStage;
@@ -123,7 +124,9 @@ final readonly class Pipeline
     }
 
     /**
-     * Runs it, telling the observer about every step and handler it goes through.
+     * Runs it, telling the observer about every step and handler it goes through. Observing never
+     * changes the run: an exception the observer throws is reported as a warning, and the observer
+     * is told nothing more of this run.
      *
      * @param TIn $input
      * @return TOut|TErr
@@ -131,7 +134,7 @@ final readonly class Pipeline
     public function run(mixed $input, ?Observer $observer = null): mixed
     {
         try {
-            $value = $this->track($input, $observer);
+            $value = $this->track($input, Guarded::around($observer));
         } catch (Escaping $escaping) {
             throw $escaping->original;
         }

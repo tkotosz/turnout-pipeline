@@ -427,6 +427,119 @@ final class PipelineTest extends TestCase
         }
         self::assertSame(['failed handler: handling failed', 'failed pipeline: handling failed'], $observer->seen);
     }
+
+    /** @return iterable<string, array{string, bool}> */
+    public static function observerFailures(): iterable
+    {
+        foreach (['started', 'gave', 'failed'] as $when) {
+            yield "in $when, at a step of the pipeline" => [$when, false];
+            yield "in $when, at a step of a nested pipeline" => [$when, true];
+        }
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('observerFailures')]
+    public function testAnObserverThatThrowsNeverChangesTheRun(string $when, bool $nested): void
+    {
+        // the observer throws when told $when about ThrowsOnEmpty (which throws itself on an empty text)
+        $observer = new class($when) implements Observer {
+            public int $told = 0;
+
+            public ?int $toldWhenItBroke = null;
+
+            public function __construct(private readonly string $when)
+            {
+            }
+
+            public function started(StepDescription $step, mixed $input): void
+            {
+                $this->tell('started', $step);
+            }
+
+            public function gave(StepDescription $step, mixed $output): void
+            {
+                $this->tell('gave', $step);
+            }
+
+            public function failed(StepDescription $step, \Throwable $exception): void
+            {
+                $this->tell('failed', $step);
+            }
+
+            private function tell(string $what, StepDescription $step): void
+            {
+                ++$this->told;
+                if ($what === $this->when && $step->label === ThrowsOnEmpty::class) {
+                    $this->toldWhenItBroke = $this->told;
+                    throw new \LogicException('the observer broke');
+                }
+            }
+        };
+        $step = new ThrowsOnEmpty();
+        $pipeline = Pipeline::for(Text::class)
+            ->pipe($nested ? Pipeline::for(Text::class)->pipe($step) : $step)
+            ->pipe(static fn (string $s): int => strlen($s));
+
+        $warnings = [];
+        set_error_handler(static function (int $level, string $message) use (&$warnings): bool {
+            $warnings[] = $message;
+
+            return true;
+        }, E_USER_WARNING);
+        try {
+            $result = $pipeline->run(new Text($when === 'failed' ? '' : 'abc'), $observer);
+        } finally {
+            restore_error_handler();
+        }
+
+        if ($when === 'failed') {
+            self::assertInstanceOf(BrokenPipe::class, $result, "the step's own exception is still a BrokenPipe");
+            self::assertSame(ThrowsOnEmpty::class, $result->step, 'naming the step that threw');
+        } else {
+            self::assertSame(3, $result, 'the run gives what it gives unobserved');
+        }
+        self::assertSame(['The pipeline observer ' . get_debug_type($observer) . ' threw LogicException (the observer broke); it is told nothing more of this run'], $warnings);
+        self::assertSame($observer->toldWhenItBroke, $observer->told, 'told nothing more of the run');
+    }
+
+    public function testAnObserverThatThrowsUnderAnErrorHandlerThatThrowsToo(): void
+    {
+        // frameworks turn warnings into exceptions: the run still goes on, the log has the message
+        $observer = new class implements Observer {
+            public function started(StepDescription $step, mixed $input): void
+            {
+                throw new \LogicException('the observer broke');
+            }
+
+            public function gave(StepDescription $step, mixed $output): void
+            {
+            }
+
+            public function failed(StepDescription $step, \Throwable $exception): void
+            {
+            }
+        };
+        $log = (string) tempnam(sys_get_temp_dir(), 'pipeline-log-');
+        $before = ini_set('error_log', $log);
+        set_error_handler(static fn (int $level, string $message): never => throw new \ErrorException($message, 0, $level));
+        try {
+            $result = Pipeline::for(Text::class)->pipe(new Upper())->run(new Text('abc'), $observer);
+        } finally {
+            restore_error_handler();
+            ini_set('error_log', (string) $before);
+        }
+
+        self::assertSame('ABC', $result);
+        self::assertStringContainsString('threw LogicException (the observer broke)', (string) file_get_contents($log));
+        unlink($log);
+    }
+}
+
+final class ThrowsOnEmpty
+{
+    public function __invoke(Text $text): string
+    {
+        return $text->value === '' ? throw new \RuntimeException('empty') : strtoupper($text->value);
+    }
 }
 
 final class Upper

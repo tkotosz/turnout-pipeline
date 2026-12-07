@@ -70,6 +70,11 @@ start handler
 gave handler: 'broken'
 ```
 
+Observing never changes a run. When an observer throws, the run goes on as it would unobserved,
+the observer is told nothing more of that run, and a warning (`E_USER_WARNING`) says which
+observer threw what. An error handler that turns warnings into exceptions, as frameworks do,
+does not change that either: the message goes to PHP's error log instead.
+
 `Pipeline\Trace\Recorder` is an observer recording a run for the viewer to replay: see
 [Runs](runs.md). What the `StepDescription` an observer gets holds: see
 [Describing pipelines](describing.md).
