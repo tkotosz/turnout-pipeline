@@ -61,9 +61,7 @@ pipeline: choose
 
 ## As data
 
-- `Turnout\Picture\Export::of($pipeline->describe())` gives it as the viewer reads it (an array,
-  for JSON): each stage's value types and domain errors listed apart, where each error goes, and
-  whether an exception can come out of it. `vendor/bin/turnout export` prints the pipelines of a
-  `pipelines.php` this way.
-- `Turnout\Picture\Mermaid::of($pipeline->describe())` gives it as a Mermaid flowchart, for a
-  page or a README.
+`Turnout\Viewer\Export::of($pipeline->describe())` gives it as the viewer reads it (an array, for
+JSON): each stage's value types and domain errors listed apart, where each error goes, and whether
+an exception can come out of it. `vendor/bin/turnout export` prints the pipelines of a
+`pipelines.php` this way.

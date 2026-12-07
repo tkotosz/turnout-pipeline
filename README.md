@@ -72,7 +72,7 @@ echo checkout()(new Order(3))->cents, ' ', checkout()(new Order(0))->cents, "\n"
 - [The viewer](docs/viewer.md): `turnout view`, `turnout export`, and how to read a board.
 - [Runs](docs/runs.md): record runs, and replay them in the viewer.
 - [Observing runs](docs/observing.md): `Observer` and `run()`.
-- [Describing pipelines](docs/describing.md): `describe()`, the export, the Mermaid picture.
+- [Describing pipelines](docs/describing.md): `describe()`, the export the viewer reads.
 - [Reference](docs/reference.md): every public class and method.
 - [Where it comes from](docs/fsharp.md): railway-oriented programming, and the names it uses.
 

@@ -552,6 +552,15 @@ final class PipelineTest extends TestCase
         self::assertSame('x', $check('none')(new Text('x')));
     }
 
+    public function testPipelineHasOnlyItsDocumentedPublicMethods(): void
+    {
+        $methods = array_map(static fn (\ReflectionMethod $method): string => $method->getName(), new \ReflectionClass(Pipeline::class)->getMethods(\ReflectionMethod::IS_PUBLIC));
+        sort($methods);
+
+        // what the internals need is in Internal\Stages, not on Pipeline
+        self::assertSame(['__invoke', 'all', 'choose', 'describe', 'each', 'for', 'named', 'pipe', 'pipeError', 'run', 'tee', 'validateAll', 'validateEach'], $methods);
+    }
+
     public function testAPipelineDescribesTheTypeItTakes(): void
     {
         $describe = static fn (Pipeline $pipeline): array => [$pipeline->describe()->name, $pipeline->describe()->inputType];

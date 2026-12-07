@@ -81,12 +81,11 @@ writes it as PHPDoc does. The package's README has the rest.
 | `Trace\Keep::Every`, `Keep::Failures` | which runs are kept |
 | `Trace\Recorder` | the observer recording one run: `events()` |
 
-## Pictures
+## The viewer
 
 | Method | What it gives |
 | --- | --- |
-| `Picture\Export::of(PipelineDescription $pipeline)` | the pipeline as the viewer reads it (an array, for JSON) |
-| `Picture\Mermaid::of(PipelineDescription $pipeline)` | the pipeline as a Mermaid flowchart |
+| `Viewer\Export::of(PipelineDescription $pipeline)` | the pipeline as the viewer reads it (an array, for JSON) |
 
 ## Command
 

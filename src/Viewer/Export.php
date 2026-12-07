@@ -2,12 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Picture;
+namespace Turnout\Viewer;
 
 use Turnout\BrokenPipe;
 use Turnout\Description\PipelineDescription;
 use Turnout\Description\StepDescription;
 use Turnout\DomainError;
+use Turnout\Internal\TypeString;
 use Turnout\Invalid;
 use Turnout\NoneAccepted;
 use Turnout\NotAccepted;
@@ -303,7 +304,7 @@ final class Export
         $values = [];
         $errors = [];
         foreach ($value as $type) {
-            $parts = Types::split($type);
+            $parts = TypeString::split($type);
             $rest = [];
             foreach ($parts as $part) {
                 $class = $inputs[$part] ?? null;

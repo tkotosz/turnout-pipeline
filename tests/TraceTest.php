@@ -11,7 +11,7 @@ use Turnout\Examples\Users\Request;
 use Turnout\Examples\Users\User;
 use Turnout\Examples\Users\Users;
 use Turnout\NoThrow;
-use Turnout\Picture\Export;
+use Turnout\Viewer\Export;
 use Turnout\Pipeline;
 use Turnout\Trace\Keep;
 use Turnout\Trace\Recorder;

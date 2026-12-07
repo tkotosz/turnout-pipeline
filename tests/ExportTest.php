@@ -9,7 +9,7 @@ use Turnout\BrokenPipe;
 use Turnout\Description\PipelineDescription;
 use Turnout\Examples\Users\App;
 use Turnout\Examples\Users\Users;
-use Turnout\Picture\Export;
+use Turnout\Viewer\Export;
 use Turnout\Pipeline;
 use Turnout\Types\Type;
 

@@ -7,7 +7,7 @@ namespace Turnout\Trace;
 use Turnout\Description\StepDescription;
 use Turnout\DomainError;
 use Turnout\Observer;
-use Turnout\Picture\Export;
+use Turnout\Viewer\Export;
 use Turnout\Pipeline;
 
 /**
