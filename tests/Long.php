@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Tests;
+namespace Turnout\Pipeline\Tests;
 
-use Turnout\DomainError;
+use Turnout\Pipeline\DomainError;
 
 final readonly class Long implements DomainError
 {

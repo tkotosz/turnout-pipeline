@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Internal;
+namespace Turnout\Pipeline\Internal;
 
-use Turnout\Description\StepDescription;
-use Turnout\DomainError;
-use Turnout\Observer;
+use Turnout\Pipeline\Description\StepDescription;
+use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\Observer;
 
 /**
  * @internal Several pipelines on the same input, run in order: their values by name, or the first

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Tests\Fixtures\Rules\Input;
+namespace Turnout\Pipeline\Tests\Fixtures\Rules\Input;
 
-use Turnout\DomainError;
-use Turnout\Pipeline;
+use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\Pipeline;
 use Turnout\Types\Type;
 
 final class Response {}

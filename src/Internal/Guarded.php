@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Internal;
+namespace Turnout\Pipeline\Internal;
 
-use Turnout\Description\StepDescription;
-use Turnout\Observer;
+use Turnout\Pipeline\Description\StepDescription;
+use Turnout\Pipeline\Observer;
 
 /**
  * @internal An observer kept from changing the run: observing is never part of the flow. An

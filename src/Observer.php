@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Turnout;
+namespace Turnout\Pipeline;
 
-use Turnout\Description\StepDescription;
+use Turnout\Pipeline\Description\StepDescription;
 
 /**
  * Told about every step and handler a run goes through, as it goes: where tracing plugs in.

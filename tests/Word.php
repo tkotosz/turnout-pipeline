@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Tests;
+namespace Turnout\Pipeline\Tests;
 
 final readonly class Word
 {

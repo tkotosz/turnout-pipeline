@@ -1,5 +1,5 @@
 {
-    "name": "turnout/turnout",
+    "name": "turnout/pipeline",
     "description": "Typed two-track pipelines for PHP: values on one track, domain errors on the other, checked by PHPStan",
     "type": "library",
     "license": "MIT",
@@ -34,18 +34,15 @@
     "prefer-stable": true,
     "autoload": {
         "psr-4": {
-            "Turnout\\": "src/"
+            "Turnout\\Pipeline\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "Turnout\\Tests\\": "tests/"
+            "Turnout\\Pipeline\\Tests\\": "tests/"
         }
     },
     "config": {
         "sort-packages": true
-    },
-    "bin": [
-        "bin/turnout"
-    ]
+    }
 }

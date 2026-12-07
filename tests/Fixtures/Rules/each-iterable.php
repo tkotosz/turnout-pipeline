@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Tests\Fixtures\Rules\EachIterable;
+namespace Turnout\Pipeline\Tests\Fixtures\Rules\EachIterable;
 
-use Turnout\Pipeline;
+use Turnout\Pipeline\Pipeline;
 
 final class User {}
 final class Order {}

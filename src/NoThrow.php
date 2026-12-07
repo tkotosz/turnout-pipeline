@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Turnout;
+namespace Turnout\Pipeline;
 
 /**
  * A step, tee or error handler that does not throw: on its class, its `__invoke`, a function, a

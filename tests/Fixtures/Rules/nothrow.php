@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Tests\Fixtures\Rules\NoThrow;
+namespace Turnout\Pipeline\Tests\Fixtures\Rules\NoThrow;
 
-use Turnout\NoThrow;
+use Turnout\Pipeline\NoThrow;
 
 final class Plain { public function __construct(public string $value) {} }
 final class Marked { #[NoThrow] public function __construct(public string $value) {} }

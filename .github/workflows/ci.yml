@@ -36,11 +36,11 @@ jobs:
     # it builds on (for development): composer.json's path repositories, until they are published
     defaults:
       run:
-        working-directory: turnout
+        working-directory: pipeline
     steps:
       - uses: actions/checkout@v7
         with:
-          path: turnout
+          path: pipeline
 
       - uses: actions/checkout@v7
         with:

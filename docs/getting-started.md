@@ -45,8 +45,8 @@ implementing `DomainError`, returned and never thrown.
 
 declare(strict_types=1);
 
-use Turnout\DomainError;
-use Turnout\Pipeline;
+use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
 
@@ -102,8 +102,8 @@ package, which the library requires): `Type::string()`, `Type::int()`, `Type::li
 
 declare(strict_types=1);
 
-use Turnout\DomainError;
-use Turnout\Pipeline;
+use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\Pipeline;
 use Turnout\Types\Type;
 
 require 'vendor/autoload.php';
@@ -144,10 +144,10 @@ error. Declare it `Pipeline<…, …, never>`: PHPStan then reports every error 
 
 declare(strict_types=1);
 
-// PHPStan: should return Turnout\Pipeline<
+// PHPStan: should return Turnout\Pipeline\Pipeline<
 
-use Turnout\DomainError;
-use Turnout\Pipeline;
+use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
 
@@ -180,10 +180,10 @@ error track: `pipeError()` adds one, and its parameter's type says which errors 
 
 declare(strict_types=1);
 
-use Turnout\BrokenPipe;
-use Turnout\DomainError;
-use Turnout\NoThrow;
-use Turnout\Pipeline;
+use Turnout\Pipeline\BrokenPipe;
+use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\NoThrow;
+use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
 

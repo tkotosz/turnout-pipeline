@@ -1,6 +1,6 @@
-# Turnout
+# Turnout pipeline
 
-Typed two-track pipelines for PHP. A flow is written by hand as a chain of small steps: values
+`turnout/pipeline`: typed two-track pipelines for PHP. A flow is written by hand as a chain of small steps: values
 travel on one track, domain errors on the other. PHPStan knows, for every pipeline, what it
 takes, the value it gives and every error it can end with, and tells you when one is left
 unhandled. A viewer draws the flows as railways, for learning them and for finding where an
@@ -11,9 +11,9 @@ error goes.
 
 declare(strict_types=1);
 
-use Turnout\DomainError;
-use Turnout\NoThrow;
-use Turnout\Pipeline;
+use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\NoThrow;
+use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
 

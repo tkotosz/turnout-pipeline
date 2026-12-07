@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Tests;
+namespace Turnout\Pipeline\Tests;
 
 use PHPUnit\Framework\TestCase;
 
@@ -21,11 +21,11 @@ final class StaticAnalysisTest extends TestCase
     public function testThePartsOfAllAreNamedAndTheirValuesCheckedWhereTheyAreUsed(): void
     {
         // all checked by PHPStan itself, from the PHPDoc: parts without names, a name the next step does not take
-        $class = 'Turnout\Tests\Fixtures\Rules';
+        $class = 'Turnout\Pipeline\Tests\Fixtures\Rules';
         $errors = $this->analyse('tests/Fixtures/Rules/all.php');
 
         self::assertSame([20, 20, 21, 21, 29], array_column($errors, 0));
-        self::assertStringStartsWith('Parameter #1 $parts of static method Turnout\Pipeline<mixed,mixed,Turnout\DomainError>::all() expects non-empty-array<string, ', $errors[0][1] ?? '');
+        self::assertStringStartsWith('Parameter #1 $parts of static method Turnout\Pipeline\Pipeline<mixed,mixed,Turnout\Pipeline\DomainError>::all() expects non-empty-array<string, ', $errors[0][1] ?? '');
         self::assertSame("Missing parameter \$orders ($class\\Orders) in call to $class\\UserWithOrders constructor.", $errors[2][1] ?? '');
         self::assertSame("Unknown parameter \$order in call to $class\\UserWithOrders constructor.", $errors[3][1] ?? '');
         // every part gets the same input: the all takes what every part takes
@@ -34,7 +34,7 @@ final class StaticAnalysisTest extends TestCase
 
     public function testWhatAPipelineTakesIsChecked(): void
     {
-        $class = 'Turnout\Tests\Fixtures\Rules\Input';
+        $class = 'Turnout\Pipeline\Tests\Fixtures\Rules\Input';
         $errors = $this->analyse('tests/Fixtures/Rules/input.php');
 
         self::assertSame([16, 22, 25], array_column($errors, 0));
@@ -52,7 +52,7 @@ final class StaticAnalysisTest extends TestCase
 
     public function testEachTakesAnIterableOfWhatItsPipelineTakes(): void
     {
-        $class = 'Turnout\Tests\Fixtures\Rules\EachIterable';
+        $class = 'Turnout\Pipeline\Tests\Fixtures\Rules\EachIterable';
         $errors = $this->analyse('tests/Fixtures/Rules/each-iterable.php');
 
         self::assertSame([22, 25], array_column($errors, 0));
@@ -62,7 +62,7 @@ final class StaticAnalysisTest extends TestCase
 
     public function testANoThrowClaimIsChecked(): void
     {
-        $class = 'Turnout\Tests\Fixtures\Rules\NoThrow';
+        $class = 'Turnout\Pipeline\Tests\Fixtures\Rules\NoThrow';
         $says = 'which does not say it throws nothing (#[NoThrow] or @throws void).';
         $arrow = 'PHPStan cannot check an arrow function call by call: use a closure, or a class.';
         // nothing reported for Passes (marked callees, built-ins, a marked invokable), the marked
@@ -86,14 +86,14 @@ final class StaticAnalysisTest extends TestCase
     public function testAnApplicationThatLeavesAnErrorUnhandledIsReported(): void
     {
         $errors = $this->analyse('tests/Fixtures/Edge');
-        $edge = 'Turnout\Pipeline<Turnout\Tests\Fixtures\Edge\Request, Turnout\Tests\Fixtures\Edge\Response, never>';
+        $edge = 'Turnout\Pipeline\Pipeline<Turnout\Pipeline\Tests\Fixtures\Edge\Request, Turnout\Pipeline\Tests\Fixtures\Edge\Response, never>';
 
         self::assertSame([23, 24], array_column($errors, 0));
         // a domain error left
         self::assertStringContainsString("expects $edge", $errors[0][1] ?? '');
-        self::assertStringContainsString('Turnout\BrokenPipe|Turnout\Tests\Fixtures\Edge\Missing> given', $errors[0][1] ?? '');
+        self::assertStringContainsString('Turnout\Pipeline\BrokenPipe|Turnout\Pipeline\Tests\Fixtures\Edge\Missing> given', $errors[0][1] ?? '');
         // every error handled, but by a handler that may throw: a BrokenPipe of its own is left
-        self::assertStringContainsString('Turnout\Pipeline<Turnout\Tests\Fixtures\Edge\Request, Turnout\Tests\Fixtures\Edge\Response, Turnout\BrokenPipe> given', $errors[1][1] ?? '');
+        self::assertStringContainsString('Turnout\Pipeline\Pipeline<Turnout\Pipeline\Tests\Fixtures\Edge\Request, Turnout\Pipeline\Tests\Fixtures\Edge\Response, Turnout\Pipeline\BrokenPipe> given', $errors[1][1] ?? '');
     }
 
     /** @return list<array{int, string}> the errors PHPStan reports, line and message (at the level tests/types.neon sets, or the one given) */

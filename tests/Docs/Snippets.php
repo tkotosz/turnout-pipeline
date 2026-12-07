@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Tests\Docs;
+namespace Turnout\Pipeline\Tests\Docs;
 
 /**
  * The code of the documentation: every ```php block of README.md and docs/*.md, written as files

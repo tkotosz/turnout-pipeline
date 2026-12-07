@@ -98,7 +98,7 @@ writes it as PHPDoc does. The package's README has the rest.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `noThrow.attributes` | `[Turnout\NoThrow]` | the attributes that declare code throws nothing, beside `@throws void` |
+| `noThrow.attributes` | `[Turnout\Pipeline\NoThrow]` | the attributes that declare code throws nothing, beside `@throws void` |
 | `noThrow.trustBuiltins` | `true` | code declaring it throws nothing may call PHP's built-in functions |
 
 The rest is in [PHPStan](phpstan.md).

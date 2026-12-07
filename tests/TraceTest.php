@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Tests;
+namespace Turnout\Pipeline\Tests;
 
 use PHPUnit\Framework\TestCase;
-use Turnout\BrokenPipe;
-use Turnout\NoneAccepted;
-use Turnout\NotAccepted;
-use Turnout\NoThrow;
-use Turnout\Pipeline;
-use Turnout\Trace\Keep;
-use Turnout\Trace\Recorder;
-use Turnout\Trace\Summary;
-use Turnout\Trace\Traces;
-use Turnout\Viewer\Export;
+use Turnout\Pipeline\BrokenPipe;
+use Turnout\Pipeline\NoneAccepted;
+use Turnout\Pipeline\NotAccepted;
+use Turnout\Pipeline\NoThrow;
+use Turnout\Pipeline\Pipeline;
+use Turnout\Pipeline\Trace\Keep;
+use Turnout\Pipeline\Trace\Recorder;
+use Turnout\Pipeline\Trace\Summary;
+use Turnout\Pipeline\Trace\Traces;
+use Turnout\Pipeline\Viewer\Export;
 
 /** A value with two fields, as a trace shows it. */
 final readonly class Response

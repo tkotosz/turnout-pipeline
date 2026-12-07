@@ -13,7 +13,7 @@ the current folder):
 
 declare(strict_types=1);
 
-use Turnout\Pipeline;
+use Turnout\Pipeline\Pipeline;
 use Turnout\Types\Type;
 
 require 'vendor/autoload.php';

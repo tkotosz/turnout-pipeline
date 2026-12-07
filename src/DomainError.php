@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Turnout;
+namespace Turnout\Pipeline;
 
 /**
  * A domain error: what a step returns instead of its value when something expected goes wrong

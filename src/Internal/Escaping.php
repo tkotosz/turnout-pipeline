@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Internal;
+namespace Turnout\Pipeline\Internal;
 
 /**
  * @internal An exception leaving the run: thrown by a step, tee or handler marked NoThrow (the

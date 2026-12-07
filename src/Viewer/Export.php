@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Viewer;
+namespace Turnout\Pipeline\Viewer;
 
-use Turnout\BrokenPipe;
-use Turnout\Description\PipelineDescription;
-use Turnout\Description\StepDescription;
-use Turnout\DomainError;
-use Turnout\Internal\TypeString;
-use Turnout\Invalid;
-use Turnout\NoneAccepted;
-use Turnout\NotAccepted;
+use Turnout\Pipeline\BrokenPipe;
+use Turnout\Pipeline\Description\PipelineDescription;
+use Turnout\Pipeline\Description\StepDescription;
+use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\Internal\TypeString;
+use Turnout\Pipeline\Invalid;
+use Turnout\Pipeline\NoneAccepted;
+use Turnout\Pipeline\NotAccepted;
 
 /**
  * A pipeline for the viewer, as plain data (JSON): its stages with both tracks worked out, so the

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Description;
+namespace Turnout\Pipeline\Description;
 
 /**
  * A step, a handler or a construct of a pipeline: what it is (`label`: its class, its function,

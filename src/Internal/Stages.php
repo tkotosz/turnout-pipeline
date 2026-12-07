@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Internal;
+namespace Turnout\Pipeline\Internal;
 
-use Turnout\Description\PipelineDescription;
-use Turnout\Observer;
+use Turnout\Pipeline\Description\PipelineDescription;
+use Turnout\Pipeline\Observer;
 use Turnout\Types\Type;
 
 /**

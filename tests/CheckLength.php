@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Tests;
+namespace Turnout\Pipeline\Tests;
 
 /** A word checked: not empty, at most ten characters. A class, so it is shown by its name. */
 final class CheckLength

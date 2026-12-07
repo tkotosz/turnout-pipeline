@@ -7,4 +7,4 @@ declare(strict_types=1);
 
 require __DIR__ . '/../vendor/autoload.php';
 
-Turnout\Tests\Docs\Snippets::write();
+Turnout\Pipeline\Tests\Docs\Snippets::write();

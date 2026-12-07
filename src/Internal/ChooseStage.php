@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Internal;
+namespace Turnout\Pipeline\Internal;
 
-use Turnout\Description\StepDescription;
-use Turnout\DomainError;
-use Turnout\NoneAccepted;
-use Turnout\NotAccepted;
-use Turnout\Observer;
+use Turnout\Pipeline\Description\StepDescription;
+use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\NoneAccepted;
+use Turnout\Pipeline\NotAccepted;
+use Turnout\Pipeline\Observer;
 
 /** @internal The first pipeline that takes the input: one whose guard does not give NotAccepted. */
 final readonly class ChooseStage implements Stage

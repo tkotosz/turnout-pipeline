@@ -17,9 +17,9 @@ edge (an HTTP 500, a failed job).
 
 declare(strict_types=1);
 
-use Turnout\BrokenPipe;
-use Turnout\NoThrow;
-use Turnout\Pipeline;
+use Turnout\Pipeline\BrokenPipe;
+use Turnout\Pipeline\NoThrow;
+use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
 
@@ -59,7 +59,7 @@ takes `BrokenPipe` at the edge is marked `#[NoThrow]`: otherwise its own excepti
 
 ## #[NoThrow]
 
-`Turnout\NoThrow` marks a callable that does not throw: on a class, its `__invoke`, a method,
+`Turnout\Pipeline\NoThrow` marks a callable that does not throw: on a class, its `__invoke`, a method,
 a function, a closure or an arrow function.
 
 - **Types**: a marked step or tee adds no `BrokenPipe`; a marked handler
@@ -83,10 +83,10 @@ What can go wrong is part of the domain: return it as a domain error, and mark t
 
 declare(strict_types=1);
 
-use Turnout\BrokenPipe;
-use Turnout\DomainError;
-use Turnout\NoThrow;
-use Turnout\Pipeline;
+use Turnout\Pipeline\BrokenPipe;
+use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\NoThrow;
+use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
 

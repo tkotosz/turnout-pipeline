@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Turnout;
+namespace Turnout\Pipeline;
 
 /**
  * What `Pipeline::validateAll()` and `Pipeline::validateEach()` give when anything failed: one

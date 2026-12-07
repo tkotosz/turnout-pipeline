@@ -11,9 +11,9 @@ error goes.
 
 declare(strict_types=1);
 
-use Turnout\DomainError;
-use Turnout\NoThrow;
-use Turnout\Pipeline;
+use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\NoThrow;
+use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
 

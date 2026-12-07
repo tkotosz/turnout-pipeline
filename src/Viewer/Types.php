@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Viewer;
+namespace Turnout\Pipeline\Viewer;
 
-use Turnout\DomainError;
-use Turnout\Internal\ClassName;
-use Turnout\Internal\TypeString;
+use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\Internal\ClassName;
+use Turnout\Pipeline\Internal\TypeString;
 
 /**
  * @internal Reading the types written on steps and handlers, for the viewer: which parts of a

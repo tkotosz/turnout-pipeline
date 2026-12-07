@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Internal;
+namespace Turnout\Pipeline\Internal;
 
-use Turnout\DomainError;
-use Turnout\NoThrow;
+use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\NoThrow;
 use Turnout\Types\Type;
 
 /** @internal What a step or handler is, read by reflection: its name and its types as written. */

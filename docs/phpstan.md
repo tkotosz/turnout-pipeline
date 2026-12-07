@@ -11,7 +11,7 @@ knowing anything of pipelines:
   `BrokenPipe` unless the step declares it throws nothing.
 
 The library's own extension, `turnout/phpstan-extension`, brings both and adds the library's
-attribute, `Turnout\NoThrow`. Install it for development, as PHPStan is
+attribute, `Turnout\Pipeline\NoThrow`. Install it for development, as PHPStan is
 (`composer require --dev turnout/phpstan-extension`); the library itself needs none of them to
 run. With `phpstan/extension-installer` all three are picked up by themselves; otherwise include
 them:
@@ -68,7 +68,7 @@ declare(strict_types=1);
 
 // PHPStan: Offset 'label' does not exist on array{name: string, stock: int}.
 
-use Turnout\Pipeline;
+use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
 
@@ -110,7 +110,7 @@ declare(strict_types=1);
 
 // PHPStan: is #[NoThrow] but throws DivisionByZeroError.
 
-use Turnout\NoThrow;
+use Turnout\Pipeline\NoThrow;
 
 require 'vendor/autoload.php';
 
@@ -131,7 +131,7 @@ The settings are `turnout/phpstan-no-throw`'s:
 ```yaml
 parameters:
     noThrow:
-        attributes: [Turnout\NoThrow]   # the attributes that declare code throws nothing, beside @throws void (the library lists its own)
+        attributes: [Turnout\Pipeline\NoThrow]   # the attributes that declare code throws nothing, beside @throws void (the library lists its own)
         trustBuiltins: true               # such code may call PHP's built-in functions
 ```
 

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Tests;
+namespace Turnout\Pipeline\Tests;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Turnout\Tests\Docs\Snippets;
+use Turnout\Pipeline\Tests\Docs\Snippets;
 
 /**
  * The documentation, kept true: every ```php block of README.md and docs/*.md is a complete file

@@ -1,7 +1,7 @@
 # Runs
 
 The [viewer](viewer.md) shows what a pipeline is; recorded runs show what it did. An application
-records its runs with `Turnout\Trace\Traces`, and the viewer replays them on the board: which
+records its runs with `Turnout\Pipeline\Trace\Traces`, and the viewer replays them on the board: which
 chips ran, what each gave, where an error started and where it went, what threw.
 
 ## Recording
@@ -14,11 +14,11 @@ folder, one folder per pipeline:
 
 declare(strict_types=1);
 
-use Turnout\BrokenPipe;
-use Turnout\NoThrow;
-use Turnout\Pipeline;
-use Turnout\Trace\Keep;
-use Turnout\Trace\Traces;
+use Turnout\Pipeline\BrokenPipe;
+use Turnout\Pipeline\NoThrow;
+use Turnout\Pipeline\Pipeline;
+use Turnout\Pipeline\Trace\Keep;
+use Turnout\Pipeline\Trace\Traces;
 
 require 'vendor/autoload.php';
 
@@ -64,7 +64,7 @@ empty: failed
 - An exception leaving the run (from code marked `#[NoThrow]` whose claim was wrong) is
   recorded, then thrown on.
 
-`Turnout\Trace\Recorder` is the [observer](observing.md) underneath, for recording runs any
+`Turnout\Pipeline\Trace\Recorder` is the [observer](observing.md) underneath, for recording runs any
 other way: `$pipeline->run($input, $recorder)`, then `$recorder->events()`.
 
 ## Replaying

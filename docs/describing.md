@@ -22,8 +22,8 @@ and `steps`, each a `StepDescription`:
 
 declare(strict_types=1);
 
-use Turnout\NotAccepted;
-use Turnout\Pipeline;
+use Turnout\Pipeline\NotAccepted;
+use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
 
@@ -39,7 +39,7 @@ $home = Pipeline::for(Request::class, 'Home')
     ->pipe(static fn (Request $r): string => 'welcome', 'Welcome');
 $app = Pipeline::for(Request::class, 'App')->pipe(Pipeline::choose($home));
 
-function show(\Turnout\Description\PipelineDescription $pipeline, string $indent = ''): void
+function show(\Turnout\Pipeline\Description\PipelineDescription $pipeline, string $indent = ''): void
 {
     foreach ($pipeline->steps as $step) {
         echo $indent, $step->kind, ': ', $step->name ?? $step->label, "\n";
@@ -61,7 +61,7 @@ pipeline: choose
 
 ## As data
 
-`Turnout\Viewer\Export::of($pipeline->describe())` gives it as the viewer reads it (an array, for
+`Turnout\Pipeline\Viewer\Export::of($pipeline->describe())` gives it as the viewer reads it (an array, for
 JSON): each stage's value types and domain errors listed apart, where each error goes, and whether
 an exception can come out of it. `vendor/bin/turnout export` prints the pipelines of a
 `pipelines.php` this way.

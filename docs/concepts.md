@@ -31,7 +31,7 @@ by its types (`Order → Order|EmptyOrder`). Give it a name people read as the s
 
 declare(strict_types=1);
 
-use Turnout\Pipeline;
+use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
 
@@ -58,7 +58,7 @@ no name (closure at …)
 
 ## A domain error
 
-An object implementing `Turnout\DomainError`: something that can go wrong and is part of the
+An object implementing `Turnout\Pipeline\DomainError`: something that can go wrong and is part of the
 domain (an invalid email, a user that exists already, a route that does not match). It is
 **returned, never thrown**: no stack trace is built, it is an ordinary value with the fields the
 handler needs, and PHPStan knows every one a pipeline can end with.
@@ -75,8 +75,8 @@ the steps before it.
 
 declare(strict_types=1);
 
-use Turnout\DomainError;
-use Turnout\Pipeline;
+use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
 

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Tests\Fixtures\Rules;
+namespace Turnout\Pipeline\Tests\Fixtures\Rules;
 
-use Turnout\Pipeline;
+use Turnout\Pipeline\Pipeline;
 
 final class Request {}
 final class User {}

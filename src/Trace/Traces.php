@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Trace;
+namespace Turnout\Pipeline\Trace;
 
-use Turnout\DomainError;
-use Turnout\Pipeline;
+use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\Pipeline;
 
 /**
  * Runs pipelines recording each run, and keeps the traces as JSON files in a folder, one folder

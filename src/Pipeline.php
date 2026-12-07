@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace Turnout;
+namespace Turnout\Pipeline;
 
-use Turnout\Description\PipelineDescription;
-use Turnout\Internal\AllStage;
-use Turnout\Internal\ChooseStage;
-use Turnout\Internal\ClassName;
-use Turnout\Internal\EachStage;
-use Turnout\Internal\Escaping;
-use Turnout\Internal\Failed;
-use Turnout\Internal\Guarded;
-use Turnout\Internal\HandlerStage;
-use Turnout\Internal\Stages;
-use Turnout\Internal\StepStage;
-use Turnout\Internal\TeeStage;
-use Turnout\Internal\ValidateAllStage;
-use Turnout\Internal\ValidateEachStage;
+use Turnout\Pipeline\Description\PipelineDescription;
+use Turnout\Pipeline\Internal\AllStage;
+use Turnout\Pipeline\Internal\ChooseStage;
+use Turnout\Pipeline\Internal\ClassName;
+use Turnout\Pipeline\Internal\EachStage;
+use Turnout\Pipeline\Internal\Escaping;
+use Turnout\Pipeline\Internal\Failed;
+use Turnout\Pipeline\Internal\Guarded;
+use Turnout\Pipeline\Internal\HandlerStage;
+use Turnout\Pipeline\Internal\Stages;
+use Turnout\Pipeline\Internal\StepStage;
+use Turnout\Pipeline\Internal\TeeStage;
+use Turnout\Pipeline\Internal\ValidateAllStage;
+use Turnout\Pipeline\Internal\ValidateEachStage;
 use Turnout\Types\Type;
 
 /**

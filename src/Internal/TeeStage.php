@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Internal;
+namespace Turnout\Pipeline\Internal;
 
-use Turnout\BrokenPipe;
-use Turnout\Description\StepDescription;
-use Turnout\DomainError;
-use Turnout\Observer;
+use Turnout\Pipeline\BrokenPipe;
+use Turnout\Pipeline\Description\StepDescription;
+use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\Observer;
 
 /**
  * @internal A dead-end action on the value track: the value goes on unchanged, unless the action

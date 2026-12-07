@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Internal;
+namespace Turnout\Pipeline\Internal;
 
 /** @internal */
 final class ClassName

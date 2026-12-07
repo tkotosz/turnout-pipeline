@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Internal;
+namespace Turnout\Pipeline\Internal;
 
-use Turnout\BrokenPipe;
-use Turnout\DomainError;
-use Turnout\Invalid;
-use Turnout\Observer;
+use Turnout\Pipeline\BrokenPipe;
+use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\Invalid;
+use Turnout\Pipeline\Observer;
 
 /** @internal Running pipelines and collecting every error instead of stopping at the first. */
 final class Collect
