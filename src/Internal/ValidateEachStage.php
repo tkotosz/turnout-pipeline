@@ -7,15 +7,13 @@ namespace Turnout\Internal;
 use Turnout\Description\StepDescription;
 use Turnout\DomainError;
 use Turnout\Observer;
-use Turnout\Pipeline;
 
 /** @internal A pipeline over every item of an iterable, every item run: a list of their values, or an Invalid holding every item's error by its position. */
 final readonly class ValidateEachStage implements Stage
 {
     private StepDescription $description;
 
-    /** @param Pipeline<mixed, mixed, DomainError> $each */
-    public function __construct(private Pipeline $each)
+    public function __construct(private Stages $each)
     {
         $item = $each->describe();
         $this->description = new StepDescription('validateEach', 'validate each', 'iterable<' . $item->inputType . '>', 'list', [$item]);

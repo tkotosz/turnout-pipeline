@@ -7,7 +7,6 @@ namespace Turnout\Internal;
 use Turnout\Description\StepDescription;
 use Turnout\DomainError;
 use Turnout\Observer;
-use Turnout\Pipeline;
 
 /**
  * @internal Several pipelines on the same input, every one of them run: their values by name when
@@ -17,11 +16,11 @@ final readonly class ValidateAllStage implements Stage
 {
     private StepDescription $description;
 
-    /** @param non-empty-array<string, Pipeline<mixed, mixed, DomainError>> $parts by name */
+    /** @param non-empty-array<string, Stages> $parts by name */
     public function __construct(private array $parts)
     {
         $first = $parts[array_key_first($parts)];
-        $this->description = new StepDescription('validateAll', 'validate all', $first->describe()->inputType, 'array', array_map(static fn (Pipeline $part) => $part->describe(), $parts));
+        $this->description = new StepDescription('validateAll', 'validate all', $first->describe()->inputType, 'array', array_map(static fn (Stages $part) => $part->describe(), $parts));
     }
 
     public function run(mixed $value, ?Observer $observer): mixed
@@ -32,7 +31,7 @@ final readonly class ValidateAllStage implements Stage
         $parts = $this->parts;
 
         return Call::through($this->description, $value, $observer, static function () use ($parts, $value, $observer): mixed {
-            return Collect::run(array_map(static fn (Pipeline $part): array => [$part, $value], $parts), $observer);
+            return Collect::run(array_map(static fn (Stages $part): array => [$part, $value], $parts), $observer);
         });
     }
 
