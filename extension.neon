@@ -1,50 +1,9 @@
-# The PHPStan extension of the library: picked up by phpstan/extension-installer, or included by hand.
-#
-# Two generic parts (src/PHPStan): type operators usable in any PHPDoc (Exclude, TemplateTypes,
-# IntersectionOf), and "throws nothing", declared and checked (@throws void, or an attribute listed
-# here; DeclaredThrows<'param', T>). The library's own types are its PHPDoc; what it adds here is
-# its attribute.
+# The library's PHPStan support: picked up by phpstan/extension-installer, or included by hand,
+# with the two extensions it builds on (installed with it):
+#   vendor/pipeline/phpstan-utility-types/extension.neon   Exclude, TemplateTypes, IntersectionOf
+#   vendor/pipeline/phpstan-no-throw/extension.neon        @throws void or an attribute; DeclaredThrows
+# The library's types are its PHPDoc; what it adds here is its attribute.
 parameters:
-    pipeline:
-        noThrow:
-            # the attributes that declare code throws nothing, beside @throws void
-            attributes:
-                - Pipeline\NoThrow
-            # code declaring it throws nothing may call PHP's built-in functions: their stubs name what they throw
-            trustBuiltins: true
-
-parametersSchema:
-    pipeline: structure([
-        noThrow: structure([
-            attributes: listOf(string()),
-            trustBuiltins: bool()
-        ])
-    ])
-
-services:
-    -
-        class: Pipeline\PHPStan\Operators\OperatorsTypeNodeResolverExtension
-        tags:
-            - phpstan.phpDoc.typeNodeResolverExtension
-    -
-        class: Pipeline\PHPStan\NoThrow\Markers
-        arguments:
-            attributes: %pipeline.noThrow.attributes%
-    -
-        class: Pipeline\PHPStan\NoThrow\NoThrowCheck
-        arguments:
-            trustBuiltins: %pipeline.noThrow.trustBuiltins%
-    -
-        class: Pipeline\PHPStan\NoThrow\DeclaredThrowsTypeNodeResolverExtension
-        tags:
-            - phpstan.phpDoc.typeNodeResolverExtension
-    -
-        class: Pipeline\PHPStan\NoThrow\CallSiteDeclaredThrows
-        tags:
-            - phpstan.broker.expressionTypeResolverExtension
-
-rules:
-    - Pipeline\PHPStan\NoThrow\NoThrowMethodRule
-    - Pipeline\PHPStan\NoThrow\NoThrowFunctionRule
-    - Pipeline\PHPStan\NoThrow\NoThrowClosureRule
-    - Pipeline\PHPStan\NoThrow\NoThrowArrowFunctionRule
+    noThrow:
+        attributes:
+            - Pipeline\NoThrow

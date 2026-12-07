@@ -152,7 +152,7 @@ final class TraceTest extends TestCase
     {
         $exception = new \LogicException('the claim was wrong');
         $pipeline = Pipeline::for(Text::class, 'Wrong claim')
-            // @phpstan-ignore pipeline.noThrow.arrowFunction (a wrong claim, on purpose)
+            // @phpstan-ignore noThrow.arrowFunction (a wrong claim, on purpose)
             ->pipe(#[NoThrow] static fn (Text $t): string => throw $exception)
             ->pipeError(#[NoThrow] static fn (BrokenPipe $e): string => 'broken');
         $traces = new Traces($this->folder, Keep::Failures);

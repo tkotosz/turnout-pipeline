@@ -1,11 +1,22 @@
 # PHPStan
 
-The library is typed with PHPDoc generics, and its PHPStan extension (`extension.neon`) works out
-what PHPDoc alone cannot. With `phpstan/extension-installer` it is picked up by itself; otherwise
-include it:
+The library is typed with PHPDoc generics, written with two general PHPStan extensions installed
+with it, neither knowing anything of pipelines:
+
+- **`pipeline/phpstan-utility-types`**: types computed from other types, as TypeScript has them:
+  `Exclude<T, U>` (what a handler leaves of the errors), `TemplateTypes<T, Class, 'Name'>` and
+  `IntersectionOf<T>` (the values and the input of `all()`).
+- **`pipeline/phpstan-no-throw`**: code declaring it throws nothing (`@throws void`, or an attribute
+  listed), checked call by call; `DeclaredThrows<'param', T>`, which `pipe()` uses to add a
+  `BrokenPipe` unless the step declares it throws nothing.
+
+The library's own extension (`extension.neon`) only lists its attribute, `Pipeline\NoThrow`. With
+`phpstan/extension-installer` all three are picked up by themselves; otherwise include them:
 
 ```yaml
 includes:
+    - vendor/pipeline/phpstan-utility-types/extension.neon
+    - vendor/pipeline/phpstan-no-throw/extension.neon
     - vendor/pipeline/pipeline/extension.neon
 ```
 
@@ -112,19 +123,17 @@ final class Share
 
 ## The setting
 
+The settings are `pipeline/phpstan-no-throw`'s:
+
 ```yaml
 parameters:
-    pipeline:
-        noThrow:
-            attributes: [Pipeline\NoThrow]   # the attributes that declare code throws nothing, beside @throws void
-            trustBuiltins: true               # such code may call PHP's built-in functions
+    noThrow:
+        attributes: [Pipeline\NoThrow]   # the attributes that declare code throws nothing, beside @throws void (the library lists its own)
+        trustBuiltins: true               # such code may call PHP's built-in functions
 ```
 
-The PHPStan support is generic: its type operators (`Exclude`, `TemplateTypes`, `IntersectionOf`,
-`DeclaredThrows`) and its checks know nothing of pipelines; the library's types are in its PHPDoc
-(`pipe()` adds `DeclaredThrows<'step', BrokenPipe>`). Another attribute listed under `attributes`
-counts for the types and the checks; the runtime only reads `#[NoThrow]` and `@throws void`, so
-for steps use those.
+Another attribute listed counts for the types and the checks; the runtime only reads `#[NoThrow]`
+and `@throws void`, so for steps use those.
 
 ## Limits
 

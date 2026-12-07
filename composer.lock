@@ -4,8 +4,117 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "659150da699a03d0cd965d32eb0f08d0",
-    "packages": [],
+    "content-hash": "b852e3199e5f5119f23f38f8386e7662",
+    "packages": [
+        {
+            "name": "pipeline/phpstan-no-throw",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "../phpstan-no-throw",
+                "reference": "857e6023a1c9fb39435817e616286f5e901c0179"
+            },
+            "require": {
+                "php": ">=8.4"
+            },
+            "conflict": {
+                "phpstan/phpstan": "<2.4"
+            },
+            "require-dev": {
+                "phpstan/phpstan": "^2.4",
+                "phpunit/phpunit": "^13.5"
+            },
+            "type": "phpstan-extension",
+            "extra": {
+                "phpstan": {
+                    "includes": [
+                        "extension.neon"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Pipeline\\PHPStan\\NoThrow\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Pipeline\\PHPStan\\NoThrow\\Tests\\": "tests/"
+                },
+                "classmap": [
+                    "tests/data/"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Code that declares it throws nothing, for PHPStan: @throws void or an attribute, checked call by call, and DeclaredThrows<'param', T> for types that depend on it",
+            "keywords": [
+                "exceptions",
+                "nothrow",
+                "phpstan",
+                "static analysis",
+                "throws"
+            ],
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "pipeline/phpstan-utility-types",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "../phpstan-utility-types",
+                "reference": "a65507cb1e13aa9e67b34738faf175f93e96c1b7"
+            },
+            "require": {
+                "php": ">=8.4"
+            },
+            "conflict": {
+                "phpstan/phpstan": "<2.4"
+            },
+            "require-dev": {
+                "phpstan/phpstan": "^2.4",
+                "phpunit/phpunit": "^13.5"
+            },
+            "type": "phpstan-extension",
+            "extra": {
+                "phpstan": {
+                    "includes": [
+                        "extension.neon"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Pipeline\\PHPStan\\UtilityTypes\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Pipeline\\PHPStan\\UtilityTypes\\Tests\\": "tests/"
+                },
+                "classmap": [
+                    "tests/data/"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Utility types for PHPStan's PHPDoc, as TypeScript has them: Exclude<T, U>, TemplateTypes<T, Class, 'Name'>, IntersectionOf<T>",
+            "keywords": [
+                "generics",
+                "phpstan",
+                "static analysis",
+                "types",
+                "utility types"
+            ],
+            "transport-options": {
+                "relative": true
+            }
+        }
+    ],
     "packages-dev": [
         {
             "name": "myclabs/deep-copy",
@@ -2007,7 +2116,10 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": [],
+    "stability-flags": {
+        "pipeline/phpstan-no-throw": 20,
+        "pipeline/phpstan-utility-types": 20
+    },
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
