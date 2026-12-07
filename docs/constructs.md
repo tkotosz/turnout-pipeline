@@ -1,7 +1,7 @@
 # Constructs
 
 Beyond a straight line of steps, a few constructs cover the shapes flows take: a side effect, a
-reused piece, a handler with steps of its own, a choice between routes, a list, several pieces
+reused piece, a handler with steps of its own, a choice between routes, many items, several pieces
 of work on one input, validation that reports every problem at once. Each is a pipeline itself,
 so they nest. Each picture is the [viewer](viewer.md)'s board of the example above it.
 
@@ -215,10 +215,12 @@ choice; what a choice does not accept goes on a middle track to the next:
 
 ![Inside the choose above](images/constructs-choose.png)
 
-## each: a pipeline for every item of a list
+## each: a pipeline for every item
 
-`Construct::each($pipeline)` runs a pipeline for every item of a list and gives the list of
-their values. The first item that ends with an error stops it, and that error is the result.
+`Construct::each($pipeline)` runs a pipeline for every item of an iterable (an array, a collection
+object, a generator) and gives the list of their values, in the order the items came. The first
+item that ends with an error stops it, and that error is the result. Keys are not kept: what comes
+out is always a list.
 
 ```php
 <?php
@@ -263,11 +265,13 @@ echo $stopped instanceof Negative ? "stopped at $stopped->cents" : 'no error', "
 stopped at -5
 ```
 
-Its type: `Pipeline<list<Price>, list<string>, Negative|BrokenPipe>`.
+Its type: `Pipeline<iterable<Price>, list<string>, Negative|BrokenPipe>`: a typed collection
+(`Prices implements IteratorAggregate<int, Price>`) goes in as it is, and so does a generator.
 
 Items need not be objects: an item pipeline taking a
-[`Type`](getting-started.md#a-pipeline-from-any-value) runs over a list of that type, so
-`Construct::each(Pipeline::for(Type::string())->pipe($checkEmail))` runs over a `list<string>`.
+[`Type`](getting-started.md#a-pipeline-from-any-value) runs over items of that type, so
+`Construct::each(Pipeline::for(Type::string())->pipe($checkEmail))` runs over an
+`iterable<string>`.
 
 ![The each above](images/constructs-each.png)
 
@@ -456,7 +460,8 @@ chip gathering their values by name; their errors are collected into one:
 
 `Construct::validateEach($pipeline)` is `each` for validation: **every** item runs, and the
 result is the list of their values, or one `Invalid` holding every failing item's error by the
-item's position (an import that reports every bad row).
+item's position: 0, 1, 2, … in the order the items came, whatever the input's keys (an import
+that reports every bad row).
 
 ```php
 <?php
@@ -518,7 +523,7 @@ bad rows: 2, 4
 | a piece of a flow to name or reuse | a pipeline as a step |
 | handling an error that takes steps (log, then answer) | a pipeline as an error handler |
 | several routes, the first that fits | `Construct::choose()` with `NotAccepted` guards |
-| a list, stop at the first item that fails | `Construct::each()` |
-| a list, report every item that fails | `Construct::validateEach()` |
+| many items, stop at the first that fails | `Construct::each()` |
+| many items, report every one that fails | `Construct::validateEach()` |
 | independent work on one input, the values by name | `Construct::all()` |
 | checks on one input, report every problem | `Construct::validateAll()` |

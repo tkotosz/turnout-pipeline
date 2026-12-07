@@ -9,7 +9,7 @@ use Turnout\DomainError;
 use Turnout\Observer;
 use Turnout\Pipeline;
 
-/** @internal A pipeline over every item of a list; the first item that ends with an error gives that error. */
+/** @internal A pipeline over every item of an iterable, a list of their values out; the first item that ends with an error gives that error. */
 final readonly class EachStage implements Stage
 {
     private StepDescription $description;
@@ -18,7 +18,7 @@ final readonly class EachStage implements Stage
     public function __construct(private Pipeline $each)
     {
         $item = $each->describe();
-        $this->description = new StepDescription('each', 'each', 'list<' . $item->input . '>', 'list', [$item]);
+        $this->description = new StepDescription('each', 'each', 'iterable<' . $item->input . '>', 'list', [$item]);
     }
 
     public function run(mixed $value, ?Observer $observer): mixed
@@ -29,8 +29,8 @@ final readonly class EachStage implements Stage
         $each = $this->each;
 
         return Call::through($this->description, $value, $observer, static function () use ($each, $value, $observer): mixed {
-            if (!is_array($value) || !array_is_list($value)) {
-                throw new \InvalidArgumentException(sprintf('each: expected a list, got %s', get_debug_type($value)));
+            if (!is_iterable($value)) {
+                throw new \InvalidArgumentException(sprintf('each: expected an iterable, got %s', get_debug_type($value)));
             }
             $values = [];
             foreach ($value as $item) {

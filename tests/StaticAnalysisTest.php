@@ -50,6 +50,16 @@ final class StaticAnalysisTest extends TestCase
         self::assertStringContainsString("expects callable($class\\Down|$class\\Taken): $class\\Response, Closure($class\\Taken)", $atSeven[1][1] ?? '');
     }
 
+    public function testEachTakesAnIterableOfWhatItsPipelineTakes(): void
+    {
+        $class = 'Turnout\Tests\Fixtures\Rules\EachIterable';
+        $errors = $this->analyse('tests/Fixtures/Rules/each-iterable.php');
+
+        self::assertSame([23, 26], array_column($errors, 0));
+        self::assertStringEndsWith("expects iterable<$class\\User>, $class\\Orders given.", $errors[0][1] ?? '');
+        self::assertStringContainsString("pipe() expects callable($class\\Orders)", $errors[1][1] ?? '');
+    }
+
     public function testANoThrowClaimIsChecked(): void
     {
         $class = 'Turnout\Tests\Fixtures\Rules\NoThrow';

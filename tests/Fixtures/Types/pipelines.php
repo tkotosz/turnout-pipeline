@@ -53,7 +53,7 @@ $guarded = Pipeline::for(Request::class)
     ->pipe(new Parse());
 assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\Request, Turnout\Tests\Fixtures\Types\User, Turnout\BrokenPipe|Turnout\NoneAccepted|Turnout\Tests\Fixtures\Types\InvalidRequest>', Construct::choose($guarded, $parsed));
 
-assertType('Turnout\Pipeline<list<Turnout\Tests\Fixtures\Types\Request>, list<Turnout\Tests\Fixtures\Types\User>, Turnout\BrokenPipe|Turnout\Tests\Fixtures\Types\InvalidRequest>', Construct::each($parsed));
+assertType('Turnout\Pipeline<iterable<Turnout\Tests\Fixtures\Types\Request>, list<Turnout\Tests\Fixtures\Types\User>, Turnout\BrokenPipe|Turnout\Tests\Fixtures\Types\InvalidRequest>', Construct::each($parsed));
 
 $orders = Pipeline::for(Request::class)->pipe(static fn (Request $r): Orders|Down => $r->path === '' ? new Down() : new Orders());
 final class CountOrTaken
@@ -81,4 +81,4 @@ assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\Taken, Turnout\Tests\F
 assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\Request, Turnout\Tests\Fixtures\Types\Response, Turnout\BrokenPipe|Turnout\Tests\Fixtures\Types\Down|Turnout\Tests\Fixtures\Types\InvalidRequest>', $saved->pipeError($answerTaken));
 
 // a pipeline with every error handled can be used further: no unresolvable type
-assertType('Turnout\Pipeline<list<Turnout\Tests\Fixtures\Types\Request>, list<Turnout\Tests\Fixtures\Types\Response>, *NEVER*>', Construct::each($all));
+assertType('Turnout\Pipeline<iterable<Turnout\Tests\Fixtures\Types\Request>, list<Turnout\Tests\Fixtures\Types\Response>, *NEVER*>', Construct::each($all));

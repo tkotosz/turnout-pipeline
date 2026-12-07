@@ -29,6 +29,7 @@ them.
 | `Type::of(User::class)` | `Type<User>` |
 | `Type::listOf(User::class)`, `Type::nonEmptyListOf(User::class)` | `Type<list<User>>`, `Type<non-empty-list<User>>` |
 | `Type::arrayOf(User::class, Type::string())` | `Type<array<string, User>>` |
+| `Type::iterableOf(User::class)` | `Type<iterable<User>>` (an array's items checked by `matches()`, a `Traversable`'s trusted) |
 | `Type::anyOf(Taken::class, Down::class)`, `Type::nullable(User::class)` | `Type<Taken\|Down>`, `Type<User\|null>` |
 | `Type::allOf(Named::class, Dated::class)` | `Type<Named&Dated>` |
 
@@ -40,10 +41,10 @@ writes it as PHPDoc does. The package's README has the rest.
 | Method | What it gives | Explained in |
 | --- | --- | --- |
 | `Construct::choose(Pipeline ...$choices)` | the first pipeline that accepts the input (does not give `NotAccepted`); `NoneAccepted` when none does | [Constructs](constructs.md#choose-the-first-pipeline-that-accepts-the-input) |
-| `Construct::each(Pipeline $each)` | the pipeline run for every item of a list; the first error stops it | [Constructs](constructs.md#each-a-pipeline-for-every-item-of-a-list) |
+| `Construct::each(Pipeline $each)` | the pipeline run for every item of an iterable, a list of their values out; the first error stops it | [Constructs](constructs.md#each-a-pipeline-for-every-item) |
 | `Construct::all(array $parts)`, the parts by name | the parts run on one input, their values by name; the first error stops it | [Constructs](constructs.md#all-several-pipelines-on-one-input-their-values-by-name) |
 | `Construct::validateAll(array $parts)`, the parts by name | every part runs; their values by name, or one `Invalid` with every error by the part's name | [Constructs](constructs.md#validateall-every-check-every-problem-at-once) |
-| `Construct::validateEach(Pipeline $each)` | every item runs; their values, or one `Invalid` with every item's error | [Constructs](constructs.md#validateeach-every-item-every-problem-at-once) |
+| `Construct::validateEach(Pipeline $each)` | every item of an iterable runs; a list of their values, or one `Invalid` with every item's error by position | [Constructs](constructs.md#validateeach-every-item-every-problem-at-once) |
 
 ## Errors
 
