@@ -23,8 +23,8 @@ services:
         tags:
             - phpstan.broker.dynamicMethodReturnTypeExtension
     -
-        # Exclude<T, U> and TemplateTypes<T, Class, 'Name'>: generic type operators, typing all() and
-        # validateAll() in plain PHPDoc
+        # Exclude<T, U>, TemplateTypes<T, Class, 'Name'> and IntersectionOf<T>: generic type
+        # operators, typing all() and validateAll() in plain PHPDoc
         class: Pipeline\PHPStan\Operators\OperatorsTypeNodeResolverExtension
         tags:
             - phpstan.phpDoc.typeNodeResolverExtension

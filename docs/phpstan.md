@@ -19,7 +19,7 @@ includes:
 | `->pipeError($handler)`, taking `E`, returning `R\|F` | errors lose `E`, grow by `F` (and `BrokenPipe` unless marked); the value grows by `R` |
 | `Construct::choose(...)` | the pipelines' values; their errors, `NotAccepted` replaced by `NoneAccepted` |
 | `Construct::each($p)` | `Pipeline<list<In>, list<Out>, Err>` |
-| `Construct::all(['a' => $p, 'b' => $q])` | value: the parts' values by name, `array{a: A, b: B}`; errors: the parts' |
+| `Construct::all(['a' => $p, 'b' => $q])` | input: what every part takes (each gets the same input); value: the parts' values by name, `array{a: A, b: B}`; errors: the parts' |
 | `Construct::validateAll(['a' => $p, 'b' => $q])` | value: the same; errors: `Invalid<the parts' errors>` (none when no part gives a domain error), a part's `BrokenPipe` as it is |
 | `Construct::validateEach($p)` | `Pipeline<list<In>, list<Out>, Invalid<Err>\|BrokenPipe>` |
 

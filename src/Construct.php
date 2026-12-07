@@ -58,17 +58,18 @@ final class Construct
     /**
      * Several pipelines on the same input, each under a name (`all(['user' => $findUser, 'orders' =>
      * $findOrders])`), run in order: their values by name (`array{user: User, orders: Orders}`), for
-     * the next step to use. The first part that ends with an error gives that error.
+     * the next step to use. The first part that ends with an error gives that error. It takes what
+     * every part takes: each part gets the same input.
      *
      * @template TParts of non-empty-array<string, Pipeline<never, mixed, DomainError>>
      * @param TParts $parts by name
-     * @return Pipeline<template-type<value-of<TParts>, Pipeline, 'TIn'>, TemplateTypes<TParts, Pipeline, 'TOut'>, template-type<value-of<TParts>, Pipeline, 'TErr'>>
+     * @return Pipeline<IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>, TemplateTypes<TParts, Pipeline, 'TOut'>, template-type<value-of<TParts>, Pipeline, 'TErr'>>
      */
     public static function all(array $parts): Pipeline
     {
         $stage = new AllStage(self::named('all', $parts));
 
-        /** @var Pipeline<template-type<value-of<TParts>, Pipeline, 'TIn'>, TemplateTypes<TParts, Pipeline, 'TOut'>, template-type<value-of<TParts>, Pipeline, 'TErr'>> */
+        /** @var Pipeline<IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>, TemplateTypes<TParts, Pipeline, 'TOut'>, template-type<value-of<TParts>, Pipeline, 'TErr'>> */
         return Pipeline::ofStage('all', $stage->describe()->input, $stage);
     }
 
@@ -79,13 +80,13 @@ final class Construct
      *
      * @template TParts of non-empty-array<string, Pipeline<never, mixed, DomainError>>
      * @param TParts $parts by name
-     * @return Pipeline<template-type<value-of<TParts>, Pipeline, 'TIn'>, TemplateTypes<TParts, Pipeline, 'TOut'>, (template-type<value-of<TParts>, Pipeline, 'TErr'> is BrokenPipe ? never : Invalid<Exclude<template-type<value-of<TParts>, Pipeline, 'TErr'>, BrokenPipe>>)|(BrokenPipe&template-type<value-of<TParts>, Pipeline, 'TErr'>)>
+     * @return Pipeline<IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>, TemplateTypes<TParts, Pipeline, 'TOut'>, (template-type<value-of<TParts>, Pipeline, 'TErr'> is BrokenPipe ? never : Invalid<Exclude<template-type<value-of<TParts>, Pipeline, 'TErr'>, BrokenPipe>>)|(BrokenPipe&template-type<value-of<TParts>, Pipeline, 'TErr'>)>
      */
     public static function validateAll(array $parts): Pipeline
     {
         $stage = new ValidateAllStage(self::named('validateAll', $parts));
 
-        /** @var Pipeline<template-type<value-of<TParts>, Pipeline, 'TIn'>, TemplateTypes<TParts, Pipeline, 'TOut'>, (template-type<value-of<TParts>, Pipeline, 'TErr'> is BrokenPipe ? never : Invalid<Exclude<template-type<value-of<TParts>, Pipeline, 'TErr'>, BrokenPipe>>)|(BrokenPipe&template-type<value-of<TParts>, Pipeline, 'TErr'>)> */
+        /** @var Pipeline<IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>, TemplateTypes<TParts, Pipeline, 'TOut'>, (template-type<value-of<TParts>, Pipeline, 'TErr'> is BrokenPipe ? never : Invalid<Exclude<template-type<value-of<TParts>, Pipeline, 'TErr'>, BrokenPipe>>)|(BrokenPipe&template-type<value-of<TParts>, Pipeline, 'TErr'>)> */
         return Pipeline::ofStage('validate all', $stage->describe()->input, $stage);
     }
 

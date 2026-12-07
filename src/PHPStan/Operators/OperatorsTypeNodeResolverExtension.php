@@ -12,7 +12,7 @@ use PHPStan\PhpDocParser\Ast\Type\GenericTypeNode;
 use PHPStan\PhpDocParser\Ast\Type\TypeNode;
 use PHPStan\Type\Type;
 
-/** `Exclude<T, U>` and `TemplateTypes<T, Class, 'Name'>` in PHPDoc. */
+/** `Exclude<T, U>`, `TemplateTypes<T, Class, 'Name'>` and `IntersectionOf<T>` in PHPDoc. */
 final class OperatorsTypeNodeResolverExtension implements TypeNodeResolverExtension, TypeNodeResolverAwareExtension
 {
     private TypeNodeResolver $resolver;
@@ -31,6 +31,9 @@ final class OperatorsTypeNodeResolverExtension implements TypeNodeResolverExtens
         $operator = (string) $typeNode->type;
         if ($operator === 'Exclude' && \count($arguments) === 2) {
             return new ExcludeType($this->resolver->resolve($arguments[0], $nameScope), $this->resolver->resolve($arguments[1], $nameScope));
+        }
+        if ($operator === 'IntersectionOf' && \count($arguments) === 1) {
+            return new IntersectionOfType($this->resolver->resolve($arguments[0], $nameScope));
         }
         if ($operator === 'TemplateTypes' && \count($arguments) === 3) {
             // the class, and the template's name as a string literal: as template-type<…> takes them
