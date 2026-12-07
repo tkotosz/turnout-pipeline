@@ -36,11 +36,11 @@ jobs:
     # path repositories, for development), until they are published
     defaults:
       run:
-        working-directory: pipeline
+        working-directory: turnout
     steps:
       - uses: actions/checkout@v7
         with:
-          path: pipeline
+          path: turnout
 
       - uses: actions/checkout@v7
         with:
