@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Internal;
+namespace Turnout\Internal;
 
-use Pipeline\Description\StepDescription;
-use Pipeline\Observer;
+use Turnout\Description\StepDescription;
+use Turnout\Observer;
 
 /** @internal One stage of a pipeline: a step, a handler or a construct. */
 interface Stage

@@ -7,7 +7,7 @@
          failOnWarning="true"
          failOnRisky="true">
     <testsuites>
-        <testsuite name="pipeline">
+        <testsuite name="turnout">
             <directory>tests</directory>
             <exclude>tests/Fixtures</exclude>
         </testsuite>

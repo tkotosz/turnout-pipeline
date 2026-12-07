@@ -3,7 +3,7 @@
 #   docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/app -w /app python:3.13-slim sh -c \
 #     'pip install -q --user -r docs/requirements.txt && python -m sphinx -W --keep-going docs docs/_build/html'
 
-project = 'pipeline'
+project = 'Turnout'
 author = 'Tibor Kotosz'
 copyright = 'Tibor Kotosz'
 
@@ -15,4 +15,4 @@ exclude_patterns = ['_build']
 myst_heading_anchors = 3
 
 html_theme = 'shibuya'
-html_title = 'pipeline'
+html_title = 'Turnout'

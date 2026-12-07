@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Internal;
+namespace Turnout\Internal;
 
-use Pipeline\DomainError;
+use Turnout\DomainError;
 
 /**
  * @internal A domain error on the error track, while a pipeline runs. The track is kept apart

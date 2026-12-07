@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Trace;
+namespace Turnout\Trace;
 
 /** Which runs a Traces keeps. */
 enum Keep

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Trace;
+namespace Turnout\Trace;
 
-use Pipeline\Description\StepDescription;
-use Pipeline\DomainError;
-use Pipeline\Observer;
-use Pipeline\Picture\Export;
-use Pipeline\Pipeline;
+use Turnout\Description\StepDescription;
+use Turnout\DomainError;
+use Turnout\Observer;
+use Turnout\Picture\Export;
+use Turnout\Pipeline;
 
 /**
  * Records one run of a pipeline: every event (a stage started, gave, failed), tied to the stage's

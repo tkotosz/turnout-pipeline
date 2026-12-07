@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Tests;
+namespace Turnout\Tests;
 
 use PHPUnit\Framework\TestCase;
-use Pipeline\BrokenPipe;
-use Pipeline\Construct;
-use Pipeline\Description\PipelineDescription;
-use Pipeline\Examples\Users\App;
-use Pipeline\Examples\Users\Users;
-use Pipeline\Picture\Export;
-use Pipeline\Pipeline;
+use Turnout\BrokenPipe;
+use Turnout\Construct;
+use Turnout\Description\PipelineDescription;
+use Turnout\Examples\Users\App;
+use Turnout\Examples\Users\Users;
+use Turnout\Picture\Export;
+use Turnout\Pipeline;
 
 /** A pipeline as the viewer reads it (its JSON): both tracks worked out, each error routed. */
 final class ExportTest extends TestCase

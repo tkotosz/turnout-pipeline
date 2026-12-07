@@ -13,8 +13,8 @@ the current folder):
 
 declare(strict_types=1);
 
-use Pipeline\Examples\Users\App;
-use Pipeline\Examples\Users\Users;
+use Turnout\Examples\Users\App;
+use Turnout\Examples\Users\Users;
 
 require 'vendor/autoload.php';
 
@@ -24,21 +24,21 @@ return ['Users' => App::pipeline(new Users())];
 Then serve it, and open `http://127.0.0.1:8070`:
 
 ```sh
-vendor/bin/pipeline view                                   # pipelines.php, port 8070
-vendor/bin/pipeline view --pipelines app/pipelines.php --port 8071
+vendor/bin/turnout view                                   # pipelines.php, port 8070
+vendor/bin/turnout view --pipelines app/pipelines.php --port 8071
 ```
 
 The viewer is shipped built in the package (`dist/viewer`): an application needs no Node. Stop it
 with Ctrl+C.
 
-`vendor/bin/pipeline export` prints the same pipelines as JSON (each stage's value types and
+`vendor/bin/turnout export` prints the same pipelines as JSON (each stage's value types and
 domain errors listed apart, where each error goes, whether an exception can come out of it): the
 format the viewer reads, for other tools.
 
 ## Reading a board
 
 The pictures on this page are of the example application (`examples/Users`, served with
-`php bin/pipeline view --pipelines examples/pipelines.php`): its Create a user route.
+`php bin/turnout view --pipelines examples/pipelines.php`): its Create a user route.
 
 ![The example application's Create a user](images/example-create-user.png)
 

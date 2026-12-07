@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Trace;
+namespace Turnout\Trace;
 
-use Pipeline\BrokenPipe;
-use Pipeline\DomainError;
-use Pipeline\Internal\ClassName;
+use Turnout\BrokenPipe;
+use Turnout\DomainError;
+use Turnout\Internal\ClassName;
 
 /**
  * What a trace keeps of a value: its type (a class's short name, `list(3)`, `string`), whether it

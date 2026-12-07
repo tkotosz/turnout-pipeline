@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Tests;
+namespace Turnout\Tests;
 
 use PHPUnit\Framework\TestCase;
-use Pipeline\BrokenPipe;
-use Pipeline\Examples\Users\App;
-use Pipeline\Examples\Users\Request;
-use Pipeline\Examples\Users\User;
-use Pipeline\Examples\Users\Users;
-use Pipeline\NoThrow;
-use Pipeline\Picture\Export;
-use Pipeline\Pipeline;
-use Pipeline\Trace\Keep;
-use Pipeline\Trace\Recorder;
-use Pipeline\Trace\Summary;
-use Pipeline\Trace\Traces;
+use Turnout\BrokenPipe;
+use Turnout\Examples\Users\App;
+use Turnout\Examples\Users\Request;
+use Turnout\Examples\Users\User;
+use Turnout\Examples\Users\Users;
+use Turnout\NoThrow;
+use Turnout\Picture\Export;
+use Turnout\Pipeline;
+use Turnout\Trace\Keep;
+use Turnout\Trace\Recorder;
+use Turnout\Trace\Summary;
+use Turnout\Trace\Traces;
 
 /** Runs recorded: every event tied to its stage on the board, and kept as files. */
 final class TraceTest extends TestCase
@@ -25,7 +25,7 @@ final class TraceTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->folder = sys_get_temp_dir() . '/pipeline-traces-' . bin2hex(random_bytes(4));
+        $this->folder = sys_get_temp_dir() . '/turnout-traces-' . bin2hex(random_bytes(4));
     }
 
     protected function tearDown(): void
@@ -168,7 +168,7 @@ final class TraceTest extends TestCase
 
     public function testAValueKeptIsShownShort(): void
     {
-        $response = new \Pipeline\Examples\Users\Response(409, 'ada@example.com is taken');
+        $response = new \Turnout\Examples\Users\Response(409, 'ada@example.com is taken');
 
         self::assertSame(['type' => 'Response', 'text' => 'Response(status: 409, body: "ada@example.com is taken")', 'full' => ['@' => 'Response', 'status' => 409, 'body' => 'ada@example.com is taken']], Summary::of($response, true));
         // the whole value: every field, nested
@@ -186,7 +186,7 @@ final class TraceTest extends TestCase
         self::assertNull(new Traces($this->folder)->trace('Users', '../../etc/passwd'));
     }
 
-    /** @return Pipeline<Request, \Pipeline\Examples\Users\Response, never> */
+    /** @return Pipeline<Request, \Turnout\Examples\Users\Response, never> */
     private static function app(): Pipeline
     {
         return App::pipeline(new Users(['ada' => new User('ada', 'ada@example.com'), 'alan' => new User('alan', 'alan@example.org')]));

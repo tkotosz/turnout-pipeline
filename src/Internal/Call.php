@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Internal;
+namespace Turnout\Internal;
 
-use Pipeline\BrokenPipe;
-use Pipeline\Description\StepDescription;
-use Pipeline\Observer;
+use Turnout\BrokenPipe;
+use Turnout\Description\StepDescription;
+use Turnout\Observer;
 
 /**
  * @internal The one place every step, handler and construct runs through: the observer is told,

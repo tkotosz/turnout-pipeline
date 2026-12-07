@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Tests;
+namespace Turnout\Tests;
 
 use PHPUnit\Framework\TestCase;
 
@@ -21,11 +21,11 @@ final class StaticAnalysisTest extends TestCase
     public function testThePartsOfAllAreNamedAndTheirValuesCheckedWhereTheyAreUsed(): void
     {
         // all checked by PHPStan itself, from the PHPDoc: parts without names, a name the next step does not take
-        $class = 'Pipeline\Tests\Fixtures\Rules';
+        $class = 'Turnout\Tests\Fixtures\Rules';
         $errors = $this->analyse('tests/Fixtures/Rules/all.php');
 
         self::assertSame([21, 21, 22, 22, 30], array_column($errors, 0));
-        self::assertStringStartsWith('Parameter #1 $parts of static method Pipeline\Construct::all() expects non-empty-array<string, ', $errors[0][1] ?? '');
+        self::assertStringStartsWith('Parameter #1 $parts of static method Turnout\Construct::all() expects non-empty-array<string, ', $errors[0][1] ?? '');
         self::assertSame("Missing parameter \$orders ($class\\Orders) in call to $class\\UserWithOrders constructor.", $errors[2][1] ?? '');
         self::assertSame("Unknown parameter \$order in call to $class\\UserWithOrders constructor.", $errors[3][1] ?? '');
         // every part gets the same input: the all takes what every part takes
@@ -34,7 +34,7 @@ final class StaticAnalysisTest extends TestCase
 
     public function testANoThrowClaimIsChecked(): void
     {
-        $class = 'Pipeline\Tests\Fixtures\Rules\NoThrow';
+        $class = 'Turnout\Tests\Fixtures\Rules\NoThrow';
         $says = 'which does not say it throws nothing (#[NoThrow] or @throws void).';
         $arrow = 'PHPStan cannot check an arrow function call by call: use a closure, or a class.';
         // nothing reported for Passes (marked callees, built-ins, a marked invokable), the marked
@@ -58,14 +58,14 @@ final class StaticAnalysisTest extends TestCase
     public function testAnApplicationThatLeavesAnErrorUnhandledIsReported(): void
     {
         $errors = $this->analyse('tests/Fixtures/Edge');
-        $edge = 'Pipeline\Pipeline<Pipeline\Tests\Fixtures\Edge\Request, Pipeline\Tests\Fixtures\Edge\Response, never>';
+        $edge = 'Turnout\Pipeline<Turnout\Tests\Fixtures\Edge\Request, Turnout\Tests\Fixtures\Edge\Response, never>';
 
         self::assertSame([23, 24], array_column($errors, 0));
         // a domain error left
         self::assertStringContainsString("expects $edge", $errors[0][1] ?? '');
-        self::assertStringContainsString('Pipeline\BrokenPipe|Pipeline\Tests\Fixtures\Edge\Missing> given', $errors[0][1] ?? '');
+        self::assertStringContainsString('Turnout\BrokenPipe|Turnout\Tests\Fixtures\Edge\Missing> given', $errors[0][1] ?? '');
         // every error handled, but by a handler that may throw: a BrokenPipe of its own is left
-        self::assertStringContainsString('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Edge\Request, Pipeline\Tests\Fixtures\Edge\Response, Pipeline\BrokenPipe> given', $errors[1][1] ?? '');
+        self::assertStringContainsString('Turnout\Pipeline<Turnout\Tests\Fixtures\Edge\Request, Turnout\Tests\Fixtures\Edge\Response, Turnout\BrokenPipe> given', $errors[1][1] ?? '');
     }
 
     /** @return list<array{int, string}> the errors PHPStan reports, line and message */

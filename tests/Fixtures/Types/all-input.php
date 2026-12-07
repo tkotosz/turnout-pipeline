@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Tests\Fixtures\Types\AllInput;
+namespace Turnout\Tests\Fixtures\Types\AllInput;
 
-use Pipeline\Construct;
-use Pipeline\Pipeline;
+use Turnout\Construct;
+use Turnout\Pipeline;
 
 use function PHPStan\Testing\assertType;
 
@@ -21,7 +21,7 @@ final class FindOrders { public function __invoke(HasId $h): Orders { return new
 // Request), not what any of them takes (HasId would let a Job through to FindUser)
 $user = Pipeline::for(Request::class)->pipe(new FindUser());
 $orders = Pipeline::for(HasId::class)->pipe(new FindOrders());
-assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\AllInput\Request, array{user: Pipeline\Tests\Fixtures\Types\AllInput\User, orders: Pipeline\Tests\Fixtures\Types\AllInput\Orders}, Pipeline\BrokenPipe>', Construct::all(['user' => $user, 'orders' => $orders]));
-assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\AllInput\Request, array{orders: Pipeline\Tests\Fixtures\Types\AllInput\Orders, user: Pipeline\Tests\Fixtures\Types\AllInput\User}, Pipeline\BrokenPipe>', Construct::validateAll(['orders' => $orders, 'user' => $user]));
+assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\AllInput\Request, array{user: Turnout\Tests\Fixtures\Types\AllInput\User, orders: Turnout\Tests\Fixtures\Types\AllInput\Orders}, Turnout\BrokenPipe>', Construct::all(['user' => $user, 'orders' => $orders]));
+assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\AllInput\Request, array{orders: Turnout\Tests\Fixtures\Types\AllInput\Orders, user: Turnout\Tests\Fixtures\Types\AllInput\User}, Turnout\BrokenPipe>', Construct::validateAll(['orders' => $orders, 'user' => $user]));
 // a part alone: its own input
-assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\AllInput\HasId, array{orders: Pipeline\Tests\Fixtures\Types\AllInput\Orders}, Pipeline\BrokenPipe>', Construct::all(['orders' => $orders]));
+assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\AllInput\HasId, array{orders: Turnout\Tests\Fixtures\Types\AllInput\Orders}, Turnout\BrokenPipe>', Construct::all(['orders' => $orders]));

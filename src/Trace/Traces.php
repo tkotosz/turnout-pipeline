@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Trace;
+namespace Turnout\Trace;
 
-use Pipeline\DomainError;
-use Pipeline\Pipeline;
+use Turnout\DomainError;
+use Turnout\Pipeline;
 
 /**
  * Runs pipelines recording each run, and keeps the traces as JSON files in a folder, one folder
  * per pipeline: every run, or only failures; at most a number of files per pipeline, the oldest
- * removed first. The viewer replays them (`pipeline view --traces <folder>`).
+ * removed first. The viewer replays them (`turnout view --traces <folder>`).
  *
  * @phpstan-import-type Event from Recorder
  * @phpstan-type Trace array{id: string, pipeline: string, label: ?string, at: string, ms: float, outcome: 'value'|'error'|'thrown', failed: bool, input: array<string, mixed>, result: array<string, mixed>, events: list<Event>}

@@ -1,6 +1,6 @@
 # Reference
 
-Every public class and method, in the `Pipeline` namespace. Types are written as PHPStan reads
+Every public class and method, in the `Turnout` namespace. Types are written as PHPStan reads
 them.
 
 ## Pipeline
@@ -74,14 +74,14 @@ them.
 
 | Command | What it does |
 | --- | --- |
-| `vendor/bin/pipeline view [--pipelines pipelines.php] [--port 8070] [--traces var/traces]` | serves the viewer, and the runs kept to replay ([The viewer](viewer.md), [Runs](runs.md)) |
-| `vendor/bin/pipeline export [--pipelines pipelines.php]` | prints the pipelines as JSON |
+| `vendor/bin/turnout view [--pipelines pipelines.php] [--port 8070] [--traces var/traces]` | serves the viewer, and the runs kept to replay ([The viewer](viewer.md), [Runs](runs.md)) |
+| `vendor/bin/turnout export [--pipelines pipelines.php]` | prints the pipelines as JSON |
 
 ## PHPStan
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `noThrow.attributes` | `[Pipeline\NoThrow]` | the attributes that declare code throws nothing, beside `@throws void` |
+| `noThrow.attributes` | `[Turnout\NoThrow]` | the attributes that declare code throws nothing, beside `@throws void` |
 | `noThrow.trustBuiltins` | `true` | code declaring it throws nothing may call PHP's built-in functions |
 
 The rest is in [PHPStan](phpstan.md).

@@ -15,11 +15,11 @@ Steps on the error track's way are not run, and not reported: only what ran is.
 
 declare(strict_types=1);
 
-use Pipeline\BrokenPipe;
-use Pipeline\Description\StepDescription;
-use Pipeline\NoThrow;
-use Pipeline\Observer;
-use Pipeline\Pipeline;
+use Turnout\BrokenPipe;
+use Turnout\Description\StepDescription;
+use Turnout\NoThrow;
+use Turnout\Observer;
+use Turnout\Pipeline;
 
 require 'vendor/autoload.php';
 
@@ -75,6 +75,6 @@ the observer is told nothing more of that run, and a warning (`E_USER_WARNING`) 
 observer threw what. An error handler that turns warnings into exceptions, as frameworks do,
 does not change that either: the message goes to PHP's error log instead.
 
-`Pipeline\Trace\Recorder` is an observer recording a run for the viewer to replay: see
+`Turnout\Trace\Recorder` is an observer recording a run for the viewer to replay: see
 [Runs](runs.md). What the `StepDescription` an observer gets holds: see
 [Describing pipelines](describing.md).

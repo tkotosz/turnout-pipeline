@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Tests\Fixtures\Edge;
+namespace Turnout\Tests\Fixtures\Edge;
 
-use Pipeline\BrokenPipe;
-use Pipeline\DomainError;
-use Pipeline\NoThrow;
-use Pipeline\Pipeline;
+use Turnout\BrokenPipe;
+use Turnout\DomainError;
+use Turnout\NoThrow;
+use Turnout\Pipeline;
 
 final class Request { public string $id = ''; }
 final class Response {}

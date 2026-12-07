@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Tests;
+namespace Turnout\Tests;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Pipeline\Examples\Users\App;
-use Pipeline\Examples\Users\Log;
-use Pipeline\Examples\Users\Request;
-use Pipeline\Examples\Users\User;
-use Pipeline\Examples\Users\Users;
+use Turnout\Examples\Users\App;
+use Turnout\Examples\Users\Log;
+use Turnout\Examples\Users\Request;
+use Turnout\Examples\Users\User;
+use Turnout\Examples\Users\Users;
 
 /** The example application: every request answered, every error turned into a response. */
 final class ExampleAppTest extends TestCase

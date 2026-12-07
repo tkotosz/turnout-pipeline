@@ -1,4 +1,4 @@
-# pipeline (working name)
+# Turnout
 
 Typed two-track pipelines for PHP. A flow is written by hand as a chain of small steps: values
 travel on one track, domain errors on the other. PHPStan knows, for every pipeline, what it
@@ -11,9 +11,9 @@ error goes.
 
 declare(strict_types=1);
 
-use Pipeline\DomainError;
-use Pipeline\NoThrow;
-use Pipeline\Pipeline;
+use Turnout\DomainError;
+use Turnout\NoThrow;
+use Turnout\Pipeline;
 
 require 'vendor/autoload.php';
 
@@ -68,7 +68,7 @@ echo checkout()(new Order(3))->cents, ' ', checkout()(new Order(0))->cents, "\n"
 - [Exceptions](docs/exceptions.md): every exception becomes a `BrokenPipe`, except in code
   marked `#[NoThrow]`.
 - [PHPStan](docs/phpstan.md): what the extension types and checks, its setting, its limits.
-- [The viewer](docs/viewer.md): `pipeline view`, `pipeline export`, and how to read a board.
+- [The viewer](docs/viewer.md): `turnout view`, `turnout export`, and how to read a board.
 - [Runs](docs/runs.md): record runs, and replay them in the viewer.
 - [Observing runs](docs/observing.md): `Observer` and `run()`.
 - [Describing pipelines](docs/describing.md): `describe()`, the export, the Mermaid picture.

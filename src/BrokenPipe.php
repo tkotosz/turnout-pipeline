@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Pipeline;
+namespace Turnout;
 
 /**
  * What an exception thrown by a step, tee, combining function or error handler becomes: a domain

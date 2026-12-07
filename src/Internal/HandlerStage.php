@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Internal;
+namespace Turnout\Internal;
 
-use Pipeline\BrokenPipe;
-use Pipeline\Description\StepDescription;
-use Pipeline\DomainError;
-use Pipeline\Observer;
-use Pipeline\Pipeline;
+use Turnout\BrokenPipe;
+use Turnout\Description\StepDescription;
+use Turnout\DomainError;
+use Turnout\Observer;
+use Turnout\Pipeline;
 
 /**
  * @internal A handler on the error track: it takes the errors its parameter names; a value and

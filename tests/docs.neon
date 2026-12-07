@@ -1,8 +1,8 @@
 # PHPStan on the code blocks of the documentation, as an application would run it.
 includes:
-    - ../vendor/pipeline/phpstan-utility-types/extension.neon
-    - ../vendor/pipeline/phpstan-no-throw/extension.neon
-    - ../vendor/pipeline/phpstan-extension/extension.neon
+    - ../vendor/turnout/phpstan-utility-types/extension.neon
+    - ../vendor/turnout/phpstan-no-throw/extension.neon
+    - ../vendor/turnout/phpstan-extension/extension.neon
 
 parameters:
     level: max

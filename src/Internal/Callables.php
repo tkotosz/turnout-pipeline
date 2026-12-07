@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Internal;
+namespace Turnout\Internal;
 
-use Pipeline\NoThrow;
+use Turnout\NoThrow;
 
 /** @internal What a step or handler is, read by reflection: its name and its types as written. */
 final class Callables
@@ -156,7 +156,7 @@ final class Callables
             }
         }
         $parts = [];
-        foreach (\Pipeline\Picture\Types::split($doc) as $part) {
+        foreach (\Turnout\Picture\Types::split($doc) as $part) {
             $bare = ltrim($part, '\\?');
             $name = strtolower((string) preg_replace('/<.*$/s', '', $bare));
             $short = ClassName::short($name);

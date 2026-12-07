@@ -3,24 +3,24 @@
 The library is typed with PHPDoc generics, written with two general PHPStan extensions, neither
 knowing anything of pipelines:
 
-- **`pipeline/phpstan-utility-types`**: types computed from other types, as TypeScript has them:
+- **`turnout/phpstan-utility-types`**: types computed from other types, as TypeScript has them:
   `Exclude<T, U>` (what a handler leaves of the errors), `TemplateTypes<T, Class, 'Name'>` and
   `IntersectionOf<T>` (the values and the input of `all()`).
-- **`pipeline/phpstan-no-throw`**: code declaring it throws nothing (`@throws void`, or an attribute
+- **`turnout/phpstan-no-throw`**: code declaring it throws nothing (`@throws void`, or an attribute
   listed), checked call by call; `DeclaredThrows<'param', T>`, which `pipe()` uses to add a
   `BrokenPipe` unless the step declares it throws nothing.
 
-The library's own extension, `pipeline/phpstan-extension`, brings both and adds the library's
-attribute, `Pipeline\NoThrow`. Install it for development, as PHPStan is
-(`composer require --dev pipeline/phpstan-extension`); the library itself needs none of them to
+The library's own extension, `turnout/phpstan-extension`, brings both and adds the library's
+attribute, `Turnout\NoThrow`. Install it for development, as PHPStan is
+(`composer require --dev turnout/phpstan-extension`); the library itself needs none of them to
 run. With `phpstan/extension-installer` all three are picked up by themselves; otherwise include
 them:
 
 ```yaml
 includes:
-    - vendor/pipeline/phpstan-utility-types/extension.neon
-    - vendor/pipeline/phpstan-no-throw/extension.neon
-    - vendor/pipeline/phpstan-extension/extension.neon
+    - vendor/turnout/phpstan-utility-types/extension.neon
+    - vendor/turnout/phpstan-no-throw/extension.neon
+    - vendor/turnout/phpstan-extension/extension.neon
 ```
 
 ## What it types
@@ -67,8 +67,8 @@ declare(strict_types=1);
 
 // PHPStan: Offset 'label' does not exist on array{name: string, stock: int}.
 
-use Pipeline\Construct;
-use Pipeline\Pipeline;
+use Turnout\Construct;
+use Turnout\Pipeline;
 
 require 'vendor/autoload.php';
 
@@ -110,7 +110,7 @@ declare(strict_types=1);
 
 // PHPStan: is #[NoThrow] but throws DivisionByZeroError.
 
-use Pipeline\NoThrow;
+use Turnout\NoThrow;
 
 require 'vendor/autoload.php';
 
@@ -126,12 +126,12 @@ final class Share
 
 ## The setting
 
-The settings are `pipeline/phpstan-no-throw`'s:
+The settings are `turnout/phpstan-no-throw`'s:
 
 ```yaml
 parameters:
     noThrow:
-        attributes: [Pipeline\NoThrow]   # the attributes that declare code throws nothing, beside @throws void (the library lists its own)
+        attributes: [Turnout\NoThrow]   # the attributes that declare code throws nothing, beside @throws void (the library lists its own)
         trustBuiltins: true               # such code may call PHP's built-in functions
 ```
 

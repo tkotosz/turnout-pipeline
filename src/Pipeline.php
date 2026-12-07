@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Pipeline;
+namespace Turnout;
 
-use Pipeline\Description\PipelineDescription;
-use Pipeline\Internal\ClassName;
-use Pipeline\Internal\Escaping;
-use Pipeline\Internal\Failed;
-use Pipeline\Internal\Guarded;
-use Pipeline\Internal\HandlerStage;
-use Pipeline\Internal\Stage;
-use Pipeline\Internal\StepStage;
-use Pipeline\Internal\TeeStage;
+use Turnout\Description\PipelineDescription;
+use Turnout\Internal\ClassName;
+use Turnout\Internal\Escaping;
+use Turnout\Internal\Failed;
+use Turnout\Internal\Guarded;
+use Turnout\Internal\HandlerStage;
+use Turnout\Internal\Stage;
+use Turnout\Internal\StepStage;
+use Turnout\Internal\TeeStage;
 
 /**
  * A pipeline: steps on the value track, handlers on the error track, run in order. PHPStan knows

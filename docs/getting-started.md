@@ -6,8 +6,8 @@ The library needs PHP 8.4 or newer. It is not published yet: add it to an applic
 repository (or from its repository) and require it.
 
 ```sh
-composer config repositories.pipeline path ../pipeline
-composer require pipeline/pipeline:@dev
+composer config repositories.turnout path ../turnout
+composer require turnout/turnout:@dev
 ```
 
 ## The PHPStan extension
@@ -17,18 +17,18 @@ whether every one is handled, whether a step that says it does not throw really 
 takes the library's PHPStan extension, installed for development as PHPStan is:
 
 ```sh
-composer require --dev pipeline/phpstan-extension
+composer require --dev turnout/phpstan-extension
 ```
 
-It brings the two general PHPStan extensions it builds on, `pipeline/phpstan-utility-types` and
-`pipeline/phpstan-no-throw`. With `phpstan/extension-installer` all three are picked up by
+It brings the two general PHPStan extensions it builds on, `turnout/phpstan-utility-types` and
+`turnout/phpstan-no-throw`. With `phpstan/extension-installer` all three are picked up by
 themselves; otherwise include them in your `phpstan.neon`:
 
 ```yaml
 includes:
-    - vendor/pipeline/phpstan-utility-types/extension.neon
-    - vendor/pipeline/phpstan-no-throw/extension.neon
-    - vendor/pipeline/phpstan-extension/extension.neon
+    - vendor/turnout/phpstan-utility-types/extension.neon
+    - vendor/turnout/phpstan-no-throw/extension.neon
+    - vendor/turnout/phpstan-extension/extension.neon
 ```
 
 Run PHPStan at level 6 or higher (the examples here are checked at level max).
@@ -44,8 +44,8 @@ implementing `DomainError`, returned and never thrown.
 
 declare(strict_types=1);
 
-use Pipeline\DomainError;
-use Pipeline\Pipeline;
+use Turnout\DomainError;
+use Turnout\Pipeline;
 
 require 'vendor/autoload.php';
 
@@ -100,10 +100,10 @@ error. Declare it `Pipeline<…, …, never>`: PHPStan then reports every error 
 
 declare(strict_types=1);
 
-// PHPStan: should return Pipeline\Pipeline<
+// PHPStan: should return Turnout\Pipeline<
 
-use Pipeline\DomainError;
-use Pipeline\Pipeline;
+use Turnout\DomainError;
+use Turnout\Pipeline;
 
 require 'vendor/autoload.php';
 
@@ -136,10 +136,10 @@ error track: `pipeError()` adds one, and its parameter's type says which errors 
 
 declare(strict_types=1);
 
-use Pipeline\BrokenPipe;
-use Pipeline\DomainError;
-use Pipeline\NoThrow;
-use Pipeline\Pipeline;
+use Turnout\BrokenPipe;
+use Turnout\DomainError;
+use Turnout\NoThrow;
+use Turnout\Pipeline;
 
 require 'vendor/autoload.php';
 

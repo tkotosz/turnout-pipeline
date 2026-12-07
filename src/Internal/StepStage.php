@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Internal;
+namespace Turnout\Internal;
 
-use Pipeline\BrokenPipe;
-use Pipeline\Description\StepDescription;
-use Pipeline\DomainError;
-use Pipeline\Observer;
-use Pipeline\Pipeline;
+use Turnout\BrokenPipe;
+use Turnout\Description\StepDescription;
+use Turnout\DomainError;
+use Turnout\Observer;
+use Turnout\Pipeline;
 
 /** @internal A step on the value track: an error passes by; an exception becomes a BrokenPipe. */
 final readonly class StepStage implements Stage

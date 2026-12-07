@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Tests;
+namespace Turnout\Tests;
 
-use Pipeline\DomainError;
+use Turnout\DomainError;
 
 final readonly class Empty_ implements DomainError
 {

@@ -1,7 +1,7 @@
 # Runs
 
 The [viewer](viewer.md) shows what a pipeline is; recorded runs show what it did. An application
-records its runs with `Pipeline\Trace\Traces`, and the viewer replays them on the board: which
+records its runs with `Turnout\Trace\Traces`, and the viewer replays them on the board: which
 chips ran, what each gave, where an error started and where it went, what threw.
 
 ## Recording
@@ -14,11 +14,11 @@ folder, one folder per pipeline:
 
 declare(strict_types=1);
 
-use Pipeline\BrokenPipe;
-use Pipeline\NoThrow;
-use Pipeline\Pipeline;
-use Pipeline\Trace\Keep;
-use Pipeline\Trace\Traces;
+use Turnout\BrokenPipe;
+use Turnout\NoThrow;
+use Turnout\Pipeline;
+use Turnout\Trace\Keep;
+use Turnout\Trace\Traces;
 
 require 'vendor/autoload.php';
 
@@ -64,7 +64,7 @@ empty: failed
 - An exception leaving the run (from code marked `#[NoThrow]` whose claim was wrong) is
   recorded, then thrown on.
 
-`Pipeline\Trace\Recorder` is the [observer](observing.md) underneath, for recording runs any
+`Turnout\Trace\Recorder` is the [observer](observing.md) underneath, for recording runs any
 other way: `$pipeline->run($input, $recorder)`, then `$recorder->events()`.
 
 ## Replaying
@@ -72,7 +72,7 @@ other way: `$pipeline->run($input, $recorder)`, then `$recorder->events()`.
 Start the viewer with the folder of traces:
 
 ```sh
-vendor/bin/pipeline view --traces var/traces
+vendor/bin/turnout view --traces var/traces
 ```
 
 - **The runs** of the pipeline on the board are listed in the panel, newest first: time, label,
@@ -97,7 +97,7 @@ vendor/bin/pipeline view --traces var/traces
   each machine, so the viewer says when it is not.
 
 Try it on the example application: `php examples/record.php` records a few requests into
-`var/traces`, then `php bin/pipeline view --pipelines examples/pipelines.php --traces var/traces`.
+`var/traces`, then `php bin/turnout view --pipelines examples/pipelines.php --traces var/traces`.
 The example's run for a page that does not exist, replayed: `choose` gave `NoneAccepted`, its
 handler answered, the last handler did not run.
 

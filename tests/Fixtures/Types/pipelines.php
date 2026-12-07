@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Tests\Fixtures\Types;
+namespace Turnout\Tests\Fixtures\Types;
 
-use Pipeline\Construct;
-use Pipeline\DomainError;
-use Pipeline\NoThrow;
-use Pipeline\NotAccepted;
-use Pipeline\Pipeline;
+use Turnout\Construct;
+use Turnout\DomainError;
+use Turnout\NoThrow;
+use Turnout\NotAccepted;
+use Turnout\Pipeline;
 
 use function PHPStan\Testing\assertType;
 
@@ -26,34 +26,34 @@ final class Save { public function __invoke(User $u): User|Taken|Down { return m
 final class Respond { public function __invoke(User $u): Response { return new Response(); } }
 
 $start = Pipeline::for(Request::class);
-assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\Request, Pipeline\Tests\Fixtures\Types\Request, never>', $start);
+assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\Request, Turnout\Tests\Fixtures\Types\Request, never>', $start);
 
 $parsed = $start->pipe(new Parse());
-assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\Request, Pipeline\Tests\Fixtures\Types\User, Pipeline\BrokenPipe|Pipeline\Tests\Fixtures\Types\InvalidRequest>', $parsed);
+assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\Request, Turnout\Tests\Fixtures\Types\User, Turnout\BrokenPipe|Turnout\Tests\Fixtures\Types\InvalidRequest>', $parsed);
 
 $saved = $parsed->pipe(new Save())->pipe(new Respond());
-assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\Request, Pipeline\Tests\Fixtures\Types\Response, Pipeline\BrokenPipe|Pipeline\Tests\Fixtures\Types\Down|Pipeline\Tests\Fixtures\Types\InvalidRequest|Pipeline\Tests\Fixtures\Types\Taken>', $saved);
+assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\Request, Turnout\Tests\Fixtures\Types\Response, Turnout\BrokenPipe|Turnout\Tests\Fixtures\Types\Down|Turnout\Tests\Fixtures\Types\InvalidRequest|Turnout\Tests\Fixtures\Types\Taken>', $saved);
 
 $handled = $saved
     ->pipeError(static fn (Taken $e): Response => new Response())
     ->pipeError(static fn (InvalidRequest|Down $e): Response|Taken => $e instanceof Down ? new Taken() : new Response());
-assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\Request, Pipeline\Tests\Fixtures\Types\Response, Pipeline\BrokenPipe|Pipeline\Tests\Fixtures\Types\Taken>', $handled);
+assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\Request, Turnout\Tests\Fixtures\Types\Response, Turnout\BrokenPipe|Turnout\Tests\Fixtures\Types\Taken>', $handled);
 
 // the last handler not marked NoThrow: its own exception may give a new BrokenPipe
-assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\Request, Pipeline\Tests\Fixtures\Types\Response, Pipeline\BrokenPipe>', $handled->pipeError(static fn (Taken|\Pipeline\BrokenPipe $e): Response => new Response()));
-$all = $handled->pipeError(#[NoThrow] static function (Taken|\Pipeline\BrokenPipe $e): Response {
+assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\Request, Turnout\Tests\Fixtures\Types\Response, Turnout\BrokenPipe>', $handled->pipeError(static fn (Taken|\Turnout\BrokenPipe $e): Response => new Response()));
+$all = $handled->pipeError(#[NoThrow] static function (Taken|\Turnout\BrokenPipe $e): Response {
     return new Response();
 });
 // no error left: an empty union, which PHPStan prints *NEVER* (accepted wherever `never` is required)
-assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\Request, Pipeline\Tests\Fixtures\Types\Response, *NEVER*>', $all);
-assertType('Pipeline\Tests\Fixtures\Types\Response', $all(new Request()));
+assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\Request, Turnout\Tests\Fixtures\Types\Response, *NEVER*>', $all);
+assertType('Turnout\Tests\Fixtures\Types\Response', $all(new Request()));
 
 $guarded = Pipeline::for(Request::class)
     ->pipe(static fn (Request $r): Request|NotAccepted => $r->path === '' ? new NotAccepted() : $r)
     ->pipe(new Parse());
-assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\Request, Pipeline\Tests\Fixtures\Types\User, Pipeline\BrokenPipe|Pipeline\NoneAccepted|Pipeline\Tests\Fixtures\Types\InvalidRequest>', Construct::choose($guarded, $parsed));
+assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\Request, Turnout\Tests\Fixtures\Types\User, Turnout\BrokenPipe|Turnout\NoneAccepted|Turnout\Tests\Fixtures\Types\InvalidRequest>', Construct::choose($guarded, $parsed));
 
-assertType('Pipeline\Pipeline<list<Pipeline\Tests\Fixtures\Types\Request>, list<Pipeline\Tests\Fixtures\Types\User>, Pipeline\BrokenPipe|Pipeline\Tests\Fixtures\Types\InvalidRequest>', Construct::each($parsed));
+assertType('Turnout\Pipeline<list<Turnout\Tests\Fixtures\Types\Request>, list<Turnout\Tests\Fixtures\Types\User>, Turnout\BrokenPipe|Turnout\Tests\Fixtures\Types\InvalidRequest>', Construct::each($parsed));
 
 $orders = Pipeline::for(Request::class)->pipe(static fn (Request $r): Orders|Down => $r->path === '' ? new Down() : new Orders());
 final class CountOrTaken
@@ -63,22 +63,22 @@ final class CountOrTaken
 }
 // all: the values by name; the next step uses them
 $joined = Construct::all(['user' => $parsed, 'orders' => $orders]);
-assertType('Pipeline\\Pipeline<Pipeline\\Tests\\Fixtures\\Types\\Request, array{user: Pipeline\\Tests\\Fixtures\\Types\\User, orders: Pipeline\\Tests\\Fixtures\\Types\\Orders}, Pipeline\\BrokenPipe|Pipeline\\Tests\\Fixtures\\Types\\Down|Pipeline\\Tests\\Fixtures\\Types\\InvalidRequest>', $joined);
-assertType('Pipeline\\Pipeline<Pipeline\\Tests\\Fixtures\\Types\\Request, Pipeline\\Tests\\Fixtures\\Types\\UserWithOrders, Pipeline\\BrokenPipe|Pipeline\\Tests\\Fixtures\\Types\\Down|Pipeline\\Tests\\Fixtures\\Types\\InvalidRequest>', $joined->pipe(static fn (array $parts): UserWithOrders => new UserWithOrders(...$parts)));
-assertType('Pipeline\\Pipeline<Pipeline\\Tests\\Fixtures\\Types\\Request, int, Pipeline\\BrokenPipe|Pipeline\\Tests\\Fixtures\\Types\\Down|Pipeline\\Tests\\Fixtures\\Types\\InvalidRequest|Pipeline\\Tests\\Fixtures\\Types\\Taken>', $joined->pipe(new CountOrTaken()));
+assertType('Turnout\\Pipeline<Turnout\\Tests\\Fixtures\\Types\\Request, array{user: Turnout\\Tests\\Fixtures\\Types\\User, orders: Turnout\\Tests\\Fixtures\\Types\\Orders}, Turnout\\BrokenPipe|Turnout\\Tests\\Fixtures\\Types\\Down|Turnout\\Tests\\Fixtures\\Types\\InvalidRequest>', $joined);
+assertType('Turnout\\Pipeline<Turnout\\Tests\\Fixtures\\Types\\Request, Turnout\\Tests\\Fixtures\\Types\\UserWithOrders, Turnout\\BrokenPipe|Turnout\\Tests\\Fixtures\\Types\\Down|Turnout\\Tests\\Fixtures\\Types\\InvalidRequest>', $joined->pipe(static fn (array $parts): UserWithOrders => new UserWithOrders(...$parts)));
+assertType('Turnout\\Pipeline<Turnout\\Tests\\Fixtures\\Types\\Request, int, Turnout\\BrokenPipe|Turnout\\Tests\\Fixtures\\Types\\Down|Turnout\\Tests\\Fixtures\\Types\\InvalidRequest|Turnout\\Tests\\Fixtures\\Types\\Taken>', $joined->pipe(new CountOrTaken()));
 
 // tee: the value goes on unchanged; an error the action may return joins the errors
 final class Mailed implements DomainError {}
 final class Mail { public function __invoke(User $u): Mailed|null { return random_int(0, 1) === 0 ? null : new Mailed(); } }
-assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\Request, Pipeline\Tests\Fixtures\Types\User, Pipeline\BrokenPipe|Pipeline\Tests\Fixtures\Types\InvalidRequest>', $parsed->tee(static function (User $u): void {}));
-assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\Request, Pipeline\Tests\Fixtures\Types\User, Pipeline\BrokenPipe|Pipeline\Tests\Fixtures\Types\InvalidRequest|Pipeline\Tests\Fixtures\Types\Mailed>', $parsed->tee(new Mail()));
+assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\Request, Turnout\Tests\Fixtures\Types\User, Turnout\BrokenPipe|Turnout\Tests\Fixtures\Types\InvalidRequest>', $parsed->tee(static function (User $u): void {}));
+assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\Request, Turnout\Tests\Fixtures\Types\User, Turnout\BrokenPipe|Turnout\Tests\Fixtures\Types\InvalidRequest|Turnout\Tests\Fixtures\Types\Mailed>', $parsed->tee(new Mail()));
 
 // a pipeline as an error handler: it takes the error it starts from, as its input; what it gives
 // recovers, its own errors join the rest
 final class Log { public function __invoke(Taken $e): void {} }
 $answerTaken = Pipeline::for(Taken::class)->tee(new Log())->pipe(static fn (Taken $e): Response => new Response());
-assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\Taken, Pipeline\Tests\Fixtures\Types\Response, Pipeline\BrokenPipe>', $answerTaken);
-assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\Request, Pipeline\Tests\Fixtures\Types\Response, Pipeline\BrokenPipe|Pipeline\Tests\Fixtures\Types\Down|Pipeline\Tests\Fixtures\Types\InvalidRequest>', $saved->pipeError($answerTaken));
+assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\Taken, Turnout\Tests\Fixtures\Types\Response, Turnout\BrokenPipe>', $answerTaken);
+assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\Request, Turnout\Tests\Fixtures\Types\Response, Turnout\BrokenPipe|Turnout\Tests\Fixtures\Types\Down|Turnout\Tests\Fixtures\Types\InvalidRequest>', $saved->pipeError($answerTaken));
 
 // a pipeline with every error handled can be used further: no unresolvable type
-assertType('Pipeline\Pipeline<list<Pipeline\Tests\Fixtures\Types\Request>, list<Pipeline\Tests\Fixtures\Types\Response>, *NEVER*>', Construct::each($all));
+assertType('Turnout\Pipeline<list<Turnout\Tests\Fixtures\Types\Request>, list<Turnout\Tests\Fixtures\Types\Response>, *NEVER*>', Construct::each($all));

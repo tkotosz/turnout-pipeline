@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Tests;
+namespace Turnout\Tests;
 
 use PHPUnit\Framework\TestCase;
-use Pipeline\BrokenPipe;
-use Pipeline\Construct;
-use Pipeline\Description\StepDescription;
-use Pipeline\DomainError;
-use Pipeline\Invalid;
-use Pipeline\NoneAccepted;
-use Pipeline\NoThrow;
-use Pipeline\NotAccepted;
-use Pipeline\Observer;
-use Pipeline\Pipeline;
+use Turnout\BrokenPipe;
+use Turnout\Construct;
+use Turnout\Description\StepDescription;
+use Turnout\DomainError;
+use Turnout\Invalid;
+use Turnout\NoneAccepted;
+use Turnout\NoThrow;
+use Turnout\NotAccepted;
+use Turnout\Observer;
+use Turnout\Pipeline;
 
 final readonly class Text
 {
@@ -100,7 +100,7 @@ final class PipelineTest extends TestCase
 
         $handled = $pipeline->describe()->steps[1];
         self::assertSame(['handler', 'Answer too short', TooShort::class], [$handled->kind, $handled->label, $handled->input]);
-        self::assertSame(['Answer too short'], array_map(static fn (\Pipeline\Description\PipelineDescription $held): string => $held->name, array_values($handled->holds)));
+        self::assertSame(['Answer too short'], array_map(static fn (\Turnout\Description\PipelineDescription $held): string => $held->name, array_values($handled->holds)));
     }
 
     public function testAnExceptionInAStepBecomesABrokenPipeNamingTheStep(): void
@@ -115,7 +115,7 @@ final class PipelineTest extends TestCase
         self::assertStringStartsWith('closure at PipelineTest.php:', $result->step);
     }
 
-    /** @return iterable<string, array{\Closure(Pipeline<Text, mixed, \Pipeline\DomainError>): Pipeline<Text, mixed, \Pipeline\DomainError>}> */
+    /** @return iterable<string, array{\Closure(Pipeline<Text, mixed, \Turnout\DomainError>): Pipeline<Text, mixed, \Turnout\DomainError>}> */
     public static function nestings(): iterable
     {
         yield 'at the top' => [static fn (Pipeline $failing): Pipeline => $failing];
@@ -124,14 +124,14 @@ final class PipelineTest extends TestCase
         yield 'in a part of an all' => [
             static function (Pipeline $failing): Pipeline {
                 // a pipeline given untyped: the types a part needs, said
-                /** @var Pipeline<Text, mixed, \Pipeline\DomainError> $failing */
+                /** @var Pipeline<Text, mixed, \Turnout\DomainError> $failing */
                 return Pipeline::for(Text::class)->pipe(Construct::all(['part' => $failing]));
             },
         ];
         yield 'in a part of a validateAll' => [
             static function (Pipeline $failing): Pipeline {
                 // a pipeline given untyped: the types a part needs, said
-                /** @var Pipeline<Text, mixed, \Pipeline\DomainError> $failing */
+                /** @var Pipeline<Text, mixed, \Turnout\DomainError> $failing */
                 return Pipeline::for(Text::class)->pipe(Construct::validateAll(['part' => $failing]));
             },
         ];
@@ -139,7 +139,7 @@ final class PipelineTest extends TestCase
         yield 'in an item of a validateEach' => [static fn (Pipeline $failing): Pipeline => Pipeline::for(Text::class)->pipe(static fn (Text $t): array => [$t])->pipe(Construct::validateEach($failing))];
     }
 
-    /** @param \Closure(Pipeline<Text, mixed, \Pipeline\DomainError>): Pipeline<Text, mixed, \Pipeline\DomainError> $nest */
+    /** @param \Closure(Pipeline<Text, mixed, \Turnout\DomainError>): Pipeline<Text, mixed, \Turnout\DomainError> $nest */
     #[\PHPUnit\Framework\Attributes\DataProvider('nestings')]
     public function testAnExceptionInAHandlerBecomesABrokenPipeHoweverDeepItIs(\Closure $nest): void
     {
@@ -152,7 +152,7 @@ final class PipelineTest extends TestCase
         self::assertSame('the BrokenPipe handler got it', $pipeline(new Text('x')));
     }
 
-    /** @param \Closure(Pipeline<Text, mixed, \Pipeline\DomainError>): Pipeline<Text, mixed, \Pipeline\DomainError> $nest */
+    /** @param \Closure(Pipeline<Text, mixed, \Turnout\DomainError>): Pipeline<Text, mixed, \Turnout\DomainError> $nest */
     #[\PHPUnit\Framework\Attributes\DataProvider('nestings')]
     public function testAHandlerMarkedNoThrowThatThrowsStopsTheRunHoweverDeepItIs(\Closure $nest): void
     {
@@ -198,7 +198,7 @@ final class PipelineTest extends TestCase
             // a wrong claim, on purpose: the library's PHPStan rule reports it, the runtime must not hide it
             // @phpstan-ignore noThrow.arrowFunction
             ->pipe(/** @throws void */ static fn (Text $t): string => throw $exception)
-            ->pipeError(static fn (\Pipeline\DomainError $e): string => 'turned into an error');
+            ->pipeError(static fn (\Turnout\DomainError $e): string => 'turned into an error');
 
         $this->expectExceptionObject($exception);
         $declared(new Text('x'));

@@ -22,9 +22,9 @@ declare(strict_types=1);
 
 // Viewer: constructs-tee $place
 
-use Pipeline\BrokenPipe;
-use Pipeline\NoThrow;
-use Pipeline\Pipeline;
+use Turnout\BrokenPipe;
+use Turnout\NoThrow;
+use Turnout\Pipeline;
 
 require 'vendor/autoload.php';
 
@@ -67,10 +67,10 @@ declare(strict_types=1);
 
 // Viewer: constructs-nesting $shout
 
-use Pipeline\BrokenPipe;
-use Pipeline\DomainError;
-use Pipeline\NoThrow;
-use Pipeline\Pipeline;
+use Turnout\BrokenPipe;
+use Turnout\DomainError;
+use Turnout\NoThrow;
+use Turnout\Pipeline;
 
 require 'vendor/autoload.php';
 
@@ -117,10 +117,10 @@ declare(strict_types=1);
 
 // Viewer: constructs-handler-pipeline $pay
 
-use Pipeline\BrokenPipe;
-use Pipeline\DomainError;
-use Pipeline\NoThrow;
-use Pipeline\Pipeline;
+use Turnout\BrokenPipe;
+use Turnout\DomainError;
+use Turnout\NoThrow;
+use Turnout\Pipeline;
 
 require 'vendor/autoload.php';
 
@@ -175,12 +175,12 @@ declare(strict_types=1);
 
 // Viewer: constructs-choose $cli › choose
 
-use Pipeline\BrokenPipe;
-use Pipeline\Construct;
-use Pipeline\NoThrow;
-use Pipeline\NoneAccepted;
-use Pipeline\NotAccepted;
-use Pipeline\Pipeline;
+use Turnout\BrokenPipe;
+use Turnout\Construct;
+use Turnout\NoThrow;
+use Turnout\NoneAccepted;
+use Turnout\NotAccepted;
+use Turnout\Pipeline;
 
 require 'vendor/autoload.php';
 
@@ -226,9 +226,9 @@ declare(strict_types=1);
 
 // Viewer: constructs-each $formatAll
 
-use Pipeline\Construct;
-use Pipeline\DomainError;
-use Pipeline\Pipeline;
+use Turnout\Construct;
+use Turnout\DomainError;
+use Turnout\Pipeline;
 
 require 'vendor/autoload.php';
 
@@ -281,9 +281,9 @@ declare(strict_types=1);
 
 // Viewer: constructs-all $compare › all
 
-use Pipeline\Construct;
-use Pipeline\DomainError;
-use Pipeline\Pipeline;
+use Turnout\Construct;
+use Turnout\DomainError;
+use Turnout\Pipeline;
 
 require 'vendor/autoload.php';
 
@@ -336,8 +336,8 @@ parameters, and PHPStan checks they do.
 
 declare(strict_types=1);
 
-use Pipeline\Construct;
-use Pipeline\Pipeline;
+use Turnout\Construct;
+use Turnout\Pipeline;
 
 require 'vendor/autoload.php';
 
@@ -386,12 +386,12 @@ declare(strict_types=1);
 
 // Viewer: constructs-validate-all $signUp › validate all
 
-use Pipeline\BrokenPipe;
-use Pipeline\Construct;
-use Pipeline\DomainError;
-use Pipeline\Invalid;
-use Pipeline\NoThrow;
-use Pipeline\Pipeline;
+use Turnout\BrokenPipe;
+use Turnout\Construct;
+use Turnout\DomainError;
+use Turnout\Invalid;
+use Turnout\NoThrow;
+use Turnout\Pipeline;
 
 require 'vendor/autoload.php';
 
@@ -460,12 +460,12 @@ declare(strict_types=1);
 
 // Viewer: constructs-validate-each $importAll
 
-use Pipeline\BrokenPipe;
-use Pipeline\Construct;
-use Pipeline\DomainError;
-use Pipeline\Invalid;
-use Pipeline\NoThrow;
-use Pipeline\Pipeline;
+use Turnout\BrokenPipe;
+use Turnout\Construct;
+use Turnout\DomainError;
+use Turnout\Invalid;
+use Turnout\NoThrow;
+use Turnout\Pipeline;
 
 require 'vendor/autoload.php';
 

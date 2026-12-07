@@ -22,9 +22,9 @@ each a `StepDescription`:
 
 declare(strict_types=1);
 
-use Pipeline\Construct;
-use Pipeline\NotAccepted;
-use Pipeline\Pipeline;
+use Turnout\Construct;
+use Turnout\NotAccepted;
+use Turnout\Pipeline;
 
 require 'vendor/autoload.php';
 
@@ -40,7 +40,7 @@ $home = Pipeline::for(Request::class, 'Home')
     ->pipe(static fn (Request $r): string => 'welcome', 'Welcome');
 $app = Pipeline::for(Request::class, 'App')->pipe(Construct::choose($home));
 
-function show(\Pipeline\Description\PipelineDescription $pipeline, string $indent = ''): void
+function show(\Turnout\Description\PipelineDescription $pipeline, string $indent = ''): void
 {
     foreach ($pipeline->steps as $step) {
         echo $indent, $step->kind, ': ', $step->name ?? $step->label, "\n";
@@ -62,9 +62,9 @@ pipeline: choose
 
 ## As data
 
-- `Pipeline\Picture\Export::of($pipeline->describe())` gives it as the viewer reads it (an array,
+- `Turnout\Picture\Export::of($pipeline->describe())` gives it as the viewer reads it (an array,
   for JSON): each stage's value types and domain errors listed apart, where each error goes, and
-  whether an exception can come out of it. `vendor/bin/pipeline export` prints the pipelines of a
+  whether an exception can come out of it. `vendor/bin/turnout export` prints the pipelines of a
   `pipelines.php` this way.
-- `Pipeline\Picture\Mermaid::of($pipeline->describe())` gives it as a Mermaid flowchart, for a
+- `Turnout\Picture\Mermaid::of($pipeline->describe())` gives it as a Mermaid flowchart, for a
   page or a README.

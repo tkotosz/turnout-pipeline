@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Tests\Fixtures\Types\Validation;
+namespace Turnout\Tests\Fixtures\Types\Validation;
 
-use Pipeline\BrokenPipe;
-use Pipeline\Construct;
-use Pipeline\DomainError;
-use Pipeline\Invalid;
-use Pipeline\Pipeline;
+use Turnout\BrokenPipe;
+use Turnout\Construct;
+use Turnout\DomainError;
+use Turnout\Invalid;
+use Turnout\Pipeline;
 
 use function PHPStan\Testing\assertType;
 
@@ -26,21 +26,21 @@ $name = Pipeline::for(Form::class)->pipe(new CheckName());
 $email = Pipeline::for(Form::class)->pipe(new CheckEmail());
 
 $signUp = Construct::validateAll(['name' => $name, 'email' => $email]);
-assertType('Pipeline\\Pipeline<Pipeline\\Tests\\Fixtures\\Types\\Validation\\Form, array{name: Pipeline\\Tests\\Fixtures\\Types\\Validation\\Name, email: Pipeline\\Tests\\Fixtures\\Types\\Validation\\Email}, Pipeline\\BrokenPipe|Pipeline\\Invalid<Pipeline\\Tests\\Fixtures\\Types\\Validation\\EmailInvalid|Pipeline\\Tests\\Fixtures\\Types\\Validation\\NameTooShort>>', $signUp);
+assertType('Turnout\\Pipeline<Turnout\\Tests\\Fixtures\\Types\\Validation\\Form, array{name: Turnout\\Tests\\Fixtures\\Types\\Validation\\Name, email: Turnout\\Tests\\Fixtures\\Types\\Validation\\Email}, Turnout\\BrokenPipe|Turnout\\Invalid<Turnout\\Tests\\Fixtures\\Types\\Validation\\EmailInvalid|Turnout\\Tests\\Fixtures\\Types\\Validation\\NameTooShort>>', $signUp);
 // the next step makes what it likes of the fields: here, spread into a constructor by name
 $applicant = $signUp->pipe(static fn (array $fields): Applicant => new Applicant(...$fields));
-assertType('Pipeline\\Pipeline<Pipeline\\Tests\\Fixtures\\Types\\Validation\\Form, Pipeline\\Tests\\Fixtures\\Types\\Validation\\Applicant, Pipeline\\BrokenPipe|Pipeline\\Invalid<Pipeline\\Tests\\Fixtures\\Types\\Validation\\EmailInvalid|Pipeline\\Tests\\Fixtures\\Types\\Validation\\NameTooShort>>', $applicant);
+assertType('Turnout\\Pipeline<Turnout\\Tests\\Fixtures\\Types\\Validation\\Form, Turnout\\Tests\\Fixtures\\Types\\Validation\\Applicant, Turnout\\BrokenPipe|Turnout\\Invalid<Turnout\\Tests\\Fixtures\\Types\\Validation\\EmailInvalid|Turnout\\Tests\\Fixtures\\Types\\Validation\\NameTooShort>>', $applicant);
 
 $answered = $applicant
     ->pipe(static fn (Applicant $a): Response => new Response())
     ->pipeError(static fn (Invalid $invalid): Response => new Response());
-assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\Types\Validation\Form, Pipeline\Tests\Fixtures\Types\Validation\Response, Pipeline\BrokenPipe>', $answered);
+assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\Validation\Form, Turnout\Tests\Fixtures\Types\Validation\Response, Turnout\BrokenPipe>', $answered);
 
 $rows = Construct::validateEach($name);
-assertType('Pipeline\Pipeline<list<Pipeline\Tests\Fixtures\Types\Validation\Form>, list<Pipeline\Tests\Fixtures\Types\Validation\Name>, Pipeline\BrokenPipe|Pipeline\Invalid<Pipeline\Tests\Fixtures\Types\Validation\NameTooShort>>', $rows);
+assertType('Turnout\Pipeline<list<Turnout\Tests\Fixtures\Types\Validation\Form>, list<Turnout\Tests\Fixtures\Types\Validation\Name>, Turnout\BrokenPipe|Turnout\Invalid<Turnout\Tests\Fixtures\Types\Validation\NameTooShort>>', $rows);
 
 /** @param Invalid<NameTooShort|EmailInvalid> $invalid */
 function messages(Invalid $invalid): void
 {
-    assertType('non-empty-array<Pipeline\Tests\Fixtures\Types\Validation\EmailInvalid|Pipeline\Tests\Fixtures\Types\Validation\NameTooShort>', $invalid->errors);
+    assertType('non-empty-array<Turnout\Tests\Fixtures\Types\Validation\EmailInvalid|Turnout\Tests\Fixtures\Types\Validation\NameTooShort>', $invalid->errors);
 }

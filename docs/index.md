@@ -1,4 +1,4 @@
-# pipeline
+# Turnout
 
 Typed two-track pipelines for PHP. A flow is written by hand as a chain of small steps: values
 travel on one track, domain errors on the other. PHPStan knows, for every pipeline, what it
@@ -11,9 +11,9 @@ error goes.
 
 declare(strict_types=1);
 
-use Pipeline\DomainError;
-use Pipeline\NoThrow;
-use Pipeline\Pipeline;
+use Turnout\DomainError;
+use Turnout\NoThrow;
+use Turnout\Pipeline;
 
 require 'vendor/autoload.php';
 

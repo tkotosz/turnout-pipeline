@@ -33,7 +33,7 @@ jobs:
           # the lowest versions of the dependencies composer.json allows
           - { php: '8.4', lowest: true }
     # the library and, beside it, its PHPStan extension and the two it builds on (composer.json's
-    # path repositories, for development), until they are published (repositories renamed with the project)
+    # path repositories, for development), until they are published
     defaults:
       run:
         working-directory: pipeline

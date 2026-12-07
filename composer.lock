@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "827211bd682fb41e4420de876c44269b",
+    "content-hash": "325efb80f5d3452d999f5405588ac316",
     "packages": [],
     "packages-dev": [
         {
@@ -776,156 +776,6 @@
                 }
             ],
             "time": "2026-12-04T09:37:08+00:00"
-        },
-        {
-            "name": "pipeline/phpstan-extension",
-            "version": "dev-main",
-            "dist": {
-                "type": "path",
-                "url": "../phpstan-extension",
-                "reference": "7df8b179b465a9d6fd99bfa7800508a5bb00ae69"
-            },
-            "require": {
-                "php": ">=8.4",
-                "phpstan/phpstan": "^2.4",
-                "pipeline/phpstan-no-throw": "dev-main",
-                "pipeline/phpstan-utility-types": "dev-main"
-            },
-            "require-dev": {
-                "phpunit/phpunit": "^13.5",
-                "pipeline/pipeline": "dev-main"
-            },
-            "type": "phpstan-extension",
-            "extra": {
-                "phpstan": {
-                    "includes": [
-                        "extension.neon"
-                    ]
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Pipeline\\PHPStan\\Extension\\Tests\\": "tests/"
-                },
-                "classmap": [
-                    "tests/data/"
-                ]
-            },
-            "license": [
-                "MIT"
-            ],
-            "description": "PHPStan support for pipeline/pipeline: which errors a pipeline can end with, whether every one is handled, whether a step that says it throws nothing really does not",
-            "keywords": [
-                "phpstan",
-                "pipeline",
-                "railway-oriented programming",
-                "static analysis"
-            ],
-            "transport-options": {
-                "relative": true
-            }
-        },
-        {
-            "name": "pipeline/phpstan-no-throw",
-            "version": "dev-main",
-            "dist": {
-                "type": "path",
-                "url": "../phpstan-no-throw",
-                "reference": "3ea76b0c26749b5179601a65af9b2b7c116479ca"
-            },
-            "require": {
-                "php": ">=8.4",
-                "phpstan/phpstan": "^2.4"
-            },
-            "require-dev": {
-                "phpunit/phpunit": "^13.5"
-            },
-            "type": "phpstan-extension",
-            "extra": {
-                "phpstan": {
-                    "includes": [
-                        "extension.neon"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Pipeline\\PHPStan\\NoThrow\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Pipeline\\PHPStan\\NoThrow\\Tests\\": "tests/"
-                },
-                "classmap": [
-                    "tests/data/"
-                ]
-            },
-            "license": [
-                "MIT"
-            ],
-            "description": "Code that declares it throws nothing, for PHPStan: @throws void or an attribute, checked call by call, and DeclaredThrows<'param', T> for types that depend on it",
-            "keywords": [
-                "exceptions",
-                "nothrow",
-                "phpstan",
-                "static analysis",
-                "throws"
-            ],
-            "transport-options": {
-                "relative": true
-            }
-        },
-        {
-            "name": "pipeline/phpstan-utility-types",
-            "version": "dev-main",
-            "dist": {
-                "type": "path",
-                "url": "../phpstan-utility-types",
-                "reference": "598b4ddfb5aa636eae3d94184a060c73d563dabe"
-            },
-            "require": {
-                "php": ">=8.4",
-                "phpstan/phpstan": "^2.4"
-            },
-            "require-dev": {
-                "phpunit/phpunit": "^13.5"
-            },
-            "type": "phpstan-extension",
-            "extra": {
-                "phpstan": {
-                    "includes": [
-                        "extension.neon"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Pipeline\\PHPStan\\UtilityTypes\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Pipeline\\PHPStan\\UtilityTypes\\Tests\\": "tests/"
-                },
-                "classmap": [
-                    "tests/data/"
-                ]
-            },
-            "license": [
-                "MIT"
-            ],
-            "description": "Utility types for PHPStan's PHPDoc, as TypeScript has them: Exclude<T, U>, TemplateTypes<T, Class, 'Name'>, IntersectionOf<T>",
-            "keywords": [
-                "generics",
-                "phpstan",
-                "static analysis",
-                "types",
-                "utility types"
-            ],
-            "transport-options": {
-                "relative": true
-            }
         },
         {
             "name": "sebastian/cli-parser",
@@ -2153,12 +2003,162 @@
                 }
             ],
             "time": "2024-10-20T05:08:20+00:00"
+        },
+        {
+            "name": "turnout/phpstan-extension",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "../phpstan-extension",
+                "reference": "7df8b179b465a9d6fd99bfa7800508a5bb00ae69"
+            },
+            "require": {
+                "php": ">=8.4",
+                "phpstan/phpstan": "^2.4",
+                "turnout/phpstan-no-throw": "dev-main",
+                "turnout/phpstan-utility-types": "dev-main"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^13.5",
+                "turnout/turnout": "dev-main"
+            },
+            "type": "phpstan-extension",
+            "extra": {
+                "phpstan": {
+                    "includes": [
+                        "extension.neon"
+                    ]
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Turnout\\PHPStan\\Extension\\Tests\\": "tests/"
+                },
+                "classmap": [
+                    "tests/data/"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "PHPStan support for turnout/turnout: which errors a pipeline can end with, whether every one is handled, whether a step that says it throws nothing really does not",
+            "keywords": [
+                "phpstan",
+                "pipeline",
+                "railway-oriented programming",
+                "static analysis"
+            ],
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "turnout/phpstan-no-throw",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "../phpstan-no-throw",
+                "reference": "4411e8e05f9e883ab588ef2b2e1a29e31a392a80"
+            },
+            "require": {
+                "php": ">=8.4",
+                "phpstan/phpstan": "^2.4"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^13.5"
+            },
+            "type": "phpstan-extension",
+            "extra": {
+                "phpstan": {
+                    "includes": [
+                        "extension.neon"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Turnout\\PHPStan\\NoThrow\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Turnout\\PHPStan\\NoThrow\\Tests\\": "tests/"
+                },
+                "classmap": [
+                    "tests/data/"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Code that declares it throws nothing, for PHPStan: @throws void or an attribute, checked call by call, and DeclaredThrows<'param', T> for types that depend on it",
+            "keywords": [
+                "exceptions",
+                "nothrow",
+                "phpstan",
+                "static analysis",
+                "throws"
+            ],
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "turnout/phpstan-utility-types",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "../phpstan-utility-types",
+                "reference": "0f5129ed895ddb2626268dd64d1b338b379f483a"
+            },
+            "require": {
+                "php": ">=8.4",
+                "phpstan/phpstan": "^2.4"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^13.5"
+            },
+            "type": "phpstan-extension",
+            "extra": {
+                "phpstan": {
+                    "includes": [
+                        "extension.neon"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Turnout\\PHPStan\\UtilityTypes\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Turnout\\PHPStan\\UtilityTypes\\Tests\\": "tests/"
+                },
+                "classmap": [
+                    "tests/data/"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "PHPDoc types computed from other types, for PHPStan: Exclude<T, U>, TemplateTypes<T, Class, 'Name'>, IntersectionOf<T>",
+            "keywords": [
+                "generics",
+                "phpstan",
+                "static analysis",
+                "types",
+                "utility types"
+            ],
+            "transport-options": {
+                "relative": true
+            }
         }
     ],
     "aliases": [],
     "minimum-stability": "dev",
     "stability-flags": {
-        "pipeline/phpstan-extension": 20
+        "turnout/phpstan-extension": 20
     },
     "prefer-stable": true,
     "prefer-lowest": false,

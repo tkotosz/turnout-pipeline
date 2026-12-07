@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Picture;
+namespace Turnout\Picture;
 
-use Pipeline\DomainError;
+use Turnout\DomainError;
 
 /**
  * Reading the types written on steps and handlers, for pictures of pipelines: which parts of a

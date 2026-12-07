@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Tests;
+namespace Turnout\Tests;
 
 use PHPUnit\Framework\TestCase;
-use Pipeline\Examples\Users\App;
-use Pipeline\Examples\Users\Users;
-use Pipeline\Picture\Mermaid;
-use Pipeline\Pipeline;
+use Turnout\Examples\Users\App;
+use Turnout\Examples\Users\Users;
+use Turnout\Picture\Mermaid;
+use Turnout\Pipeline;
 
 /** A pipeline's picture: its arrows, read back by the labels of the nodes they join. */
 final class PictureTest extends TestCase

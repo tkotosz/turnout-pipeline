@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Internal;
+namespace Turnout\Internal;
 
-use Pipeline\Description\StepDescription;
-use Pipeline\DomainError;
-use Pipeline\Observer;
-use Pipeline\Pipeline;
+use Turnout\Description\StepDescription;
+use Turnout\DomainError;
+use Turnout\Observer;
+use Turnout\Pipeline;
 
 /**
  * @internal Several pipelines on the same input, every one of them run: their values by name when

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Pipeline;
+namespace Turnout;
 
-use Pipeline\Internal\AllStage;
-use Pipeline\Internal\ChooseStage;
-use Pipeline\Internal\EachStage;
-use Pipeline\Internal\ValidateAllStage;
-use Pipeline\Internal\ValidateEachStage;
+use Turnout\Internal\AllStage;
+use Turnout\Internal\ChooseStage;
+use Turnout\Internal\EachStage;
+use Turnout\Internal\ValidateAllStage;
+use Turnout\Internal\ValidateEachStage;
 
 /**
  * The few ways a flow leaves a straight line. Each gives a pipeline, so it is a step itself and

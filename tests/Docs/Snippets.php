@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Tests\Docs;
+namespace Turnout\Tests\Docs;
 
 /**
  * The code of the documentation: every ```php block of README.md and docs/*.md, written as files
@@ -11,7 +11,7 @@ namespace Pipeline\Tests\Docs;
  *
  * A block drawn in the docs says so in a comment: `// Viewer: <image> $pipeline`, or with the
  * chips to open first, `// Viewer: <image> $pipeline › choose`. Those are listed in
- * var/docs/pipelines.php (for `pipeline view`) and var/docs/shots.json (for the viewer's
+ * var/docs/pipelines.php (for `turnout view`) and var/docs/shots.json (for the viewer's
  * screenshots), so a picture is always of the code it sits under.
  */
 final class Snippets

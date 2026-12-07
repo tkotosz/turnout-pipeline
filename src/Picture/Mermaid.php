@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Picture;
+namespace Turnout\Picture;
 
-use Pipeline\BrokenPipe;
-use Pipeline\Description\PipelineDescription;
-use Pipeline\Description\StepDescription;
-use Pipeline\DomainError;
-use Pipeline\Invalid;
-use Pipeline\NoneAccepted;
-use Pipeline\NotAccepted;
+use Turnout\BrokenPipe;
+use Turnout\Description\PipelineDescription;
+use Turnout\Description\StepDescription;
+use Turnout\DomainError;
+use Turnout\Invalid;
+use Turnout\NoneAccepted;
+use Turnout\NotAccepted;
 
 /**
  * A pipeline as a Mermaid flowchart, from its description: steps on the value track (solid

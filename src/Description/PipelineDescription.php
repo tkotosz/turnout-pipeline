@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Description;
+namespace Turnout\Description;
 
 /** A pipeline, as it describes itself: its name, what it takes, its steps and handlers in order. */
 final readonly class PipelineDescription

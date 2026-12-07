@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Internal;
+namespace Turnout\Internal;
 
-use Pipeline\Description\StepDescription;
-use Pipeline\DomainError;
-use Pipeline\Observer;
-use Pipeline\Pipeline;
+use Turnout\Description\StepDescription;
+use Turnout\DomainError;
+use Turnout\Observer;
+use Turnout\Pipeline;
 
 /** @internal A pipeline over every item of a list, every item run: their values, or an Invalid holding every item's error. */
 final readonly class ValidateEachStage implements Stage

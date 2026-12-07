@@ -1,5 +1,5 @@
 {
-    "name": "pipeline/pipeline",
+    "name": "turnout/turnout",
     "description": "Typed two-track pipelines for PHP: values on one track, domain errors on the other, checked by PHPStan",
     "type": "library",
     "license": "MIT",
@@ -23,25 +23,25 @@
     "require-dev": {
         "phpstan/phpstan": "^2.4",
         "phpunit/phpunit": "^13.5",
-        "pipeline/phpstan-extension": "dev-main"
+        "turnout/phpstan-extension": "dev-main"
     },
     "minimum-stability": "dev",
     "prefer-stable": true,
     "autoload": {
         "psr-4": {
-            "Pipeline\\": "src/"
+            "Turnout\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "Pipeline\\Tests\\": "tests/",
-            "Pipeline\\Examples\\": "examples/"
+            "Turnout\\Tests\\": "tests/",
+            "Turnout\\Examples\\": "examples/"
         }
     },
     "config": {
         "sort-packages": true
     },
     "bin": [
-        "bin/pipeline"
+        "bin/turnout"
     ]
 }
