@@ -53,14 +53,20 @@ The pictures on this page are of the example application (`examples/Users`, serv
 - **The hub** (the white dot) is where a chip switches rails: a step's domain errors curve down
   to the error rail (`+ UserAlreadyExists`), a handler's recovered value curves up (`takes …`).
 - **`⚡ BrokenPipe`** on the error rail is what an exception becomes: it appears after every chip
-  not marked `#[NoThrow]`, and disappears at the handler that takes it.
+  not marked `#[NoThrow]`, and disappears at the handler that takes it. The **⚡ BrokenPipe**
+  switch at the top right hides it, and the handlers taking it alone, to read the domain flow by
+  itself; the board is laid out again without them. (Replaying a run where something broke draws
+  it anyway: the run's path goes along it.)
 - **Input and Output** chips are the board's ends. The Output says `never ✓` when no error is
   left.
 
 ## Stepping inside
 
 Double-click a chip marked **⤵ opens**: a nested pipeline, a handler that is a pipeline, or a
-construct. The breadcrumb at the top leads back; Esc goes back one level. Inside:
+construct. The breadcrumb at the top leads back; Esc goes back one level, and so does the
+browser's back button. The address says where you are (the boards opened, by title, the chip
+picked, the run replayed and its step), so a reload lands in the same place and a link to it can
+be shared: `http://127.0.0.1:8070/Users/choose/Create%20a%20user?chip=SaveUser`. Inside:
 
 - **choose**: the choices in turn. The input comes on the value rail into the first choice;
   what a choice does not accept goes on a middle rail to the next; the last one not accepting it
