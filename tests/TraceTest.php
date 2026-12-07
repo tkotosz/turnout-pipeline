@@ -10,11 +10,9 @@ use Turnout\Pipeline\NoneAccepted;
 use Turnout\Pipeline\NotAccepted;
 use Turnout\Pipeline\NoThrow;
 use Turnout\Pipeline\Pipeline;
-use Turnout\Pipeline\Trace\Keep;
 use Turnout\Pipeline\Trace\Recorder;
 use Turnout\Pipeline\Trace\Summary;
-use Turnout\Pipeline\Trace\Traces;
-use Turnout\Pipeline\Viewer\Export;
+use Turnout\Pipeline\Export\PipelineExport;
 
 /** A value with two fields, as a trace shows it. */
 final readonly class Response
@@ -36,38 +34,19 @@ final readonly class Request
     }
 }
 
-/** Runs recorded: every event tied to its stage on the board, and kept as files. */
+/** Runs recorded: every event tied to its stage in the export, the whole run as data. */
 final class TraceTest extends TestCase
 {
-    private string $folder;
-
-    protected function setUp(): void
-    {
-        $this->folder = sys_get_temp_dir() . '/turnout-traces-' . bin2hex(random_bytes(4));
-    }
-
-    protected function tearDown(): void
-    {
-        foreach (glob("$this->folder/*/*.json") ?: [] as $file) {
-            unlink($file);
-        }
-        foreach (glob("$this->folder/*") ?: [] as $folder) {
-            rmdir($folder);
-        }
-        if (is_dir($this->folder)) {
-            rmdir($this->folder);
-        }
-    }
-
     public function testEveryEventIsTiedToItsStageOnTheBoard(): void
     {
         $words = self::words();
         $recorder = new Recorder($words);
 
-        $words->run(new Word('extraordinarily'), $recorder);
+        $word = new Word('extraordinarily');
+        $trace = $recorder->trace($word, $words->run($word, $recorder));
 
-        $titles = self::titles(Export::of($words->describe()));
-        $ran = array_map(static fn (array $e): string => $titles[$e['stage']] . ' ' . $e['event'] . ' ' . $e['value']['type'], $recorder->events());
+        $titles = self::titles(PipelineExport::of($words->describe()));
+        $ran = array_map(static fn (array $e): string => $titles[$e['stage']] . ' ' . $e['event'] . ' ' . $e['value']['type'], $trace['events']);
         self::assertSame([
             'choose in Word',
             'Only one in Word', 'Only one out Word',
@@ -88,94 +67,92 @@ final class TraceTest extends TestCase
     public function testAPipelineUsedInTwoPlacesGetsItsEventsAtEach(): void
     {
         $words = self::words();
-        $first = new Recorder($words);
-        $words->run(new Word('extraordinarily'), $first);
-        $second = new Recorder($words);
-        $words->run(new Word('one,extraordinarily'), $second);
+        $titles = self::titles(PipelineExport::of($words->describe()));
+        $answer = static function (Word $word) use ($words, $titles): array {
+            $recorder = new Recorder($words);
+            $events = $recorder->trace($word, $words->run($word, $recorder))['events'];
 
-        $titles = self::titles(Export::of($words->describe()));
-        $answer = static fn (Recorder $r): array => array_values(array_unique(array_map(static fn (array $e): string => $e['stage'], array_filter($r->events(), static fn (array $e): bool => $titles[$e['stage']] === 'Answer too long'))));
-        self::assertCount(2, array_unique([...$answer($first), ...$answer($second)]), 'the handler of one word and of many words are two stages');
+            return array_values(array_unique(array_map(static fn (array $e): string => $e['stage'], array_filter($events, static fn (array $e): bool => $titles[$e['stage']] === 'Answer too long'))));
+        };
+        self::assertCount(2, array_unique([...$answer(new Word('extraordinarily')), ...$answer(new Word('one,extraordinarily'))]), 'the handler of one word and of many words are two stages');
     }
 
     public function testAnEachGivesTheEventsOfEveryItem(): void
     {
         $words = self::words();
         $recorder = new Recorder($words);
-        $words->run(new Word('one,two'), $recorder);
+        $word = new Word('one,two');
+        $events = $recorder->trace($word, $words->run($word, $recorder))['events'];
 
-        $titles = self::titles(Export::of($words->describe()));
-        $checked = array_filter($recorder->events(), static fn (array $e): bool => $titles[$e['stage']] === 'CheckLength' && $e['event'] === 'out');
+        $titles = self::titles(PipelineExport::of($words->describe()));
+        $checked = array_filter($events, static fn (array $e): bool => $titles[$e['stage']] === 'CheckLength' && $e['event'] === 'out');
         self::assertCount(2, $checked, 'once per word');
     }
 
-    public function testFailuresOnlyKeepsTheRunsWhereSomethingBroke(): void
+    public function testATraceNamesItsPipelineAndTheVersionItRanOn(): void
     {
-        $traces = new Traces($this->folder, Keep::Failures);
+        $words = self::words();
+        $recorder = new Recorder($words);
+        $word = new Word('one');
+        $trace = $recorder->trace($word, $words->run($word, $recorder), 'one word');
+
+        self::assertSame(['turnout.trace/1', 'Words', PipelineExport::of($words->describe())['version'], 'one word'], [$trace['format'], $trace['pipeline'], $trace['version'], $trace['label']]);
+        self::assertSame(['value', false, 'string'], [$trace['outcome'], $trace['failed'], $trace['result']['type']]);
+        self::assertMatchesRegularExpression('/^\d{8}-\d{6}-\d{6}-[0-9a-f]{4}$/', $trace['id']);
+    }
+
+    public function testATraceSaysWhetherSomethingBroke(): void
+    {
         $words = self::words();
         $fragile = Pipeline::for(Word::class, 'Fragile')
             ->pipe(static fn (Word $w): string => $w->value === '' ? throw new \RuntimeException('empty') : $w->value)
             ->pipeError(#[NoThrow] static fn (BrokenPipe $e): string => 'broken');
+        $traced = static function (Pipeline $pipeline, Word $word): array {
+            $recorder = new Recorder($pipeline);
 
-        $traces->run('Words', $words, new Word('one'));
-        $traces->run('Words', $words, new Word('extraordinarily'));   // a word too long, answered: the flow working
-        $traces->run('Fragile', $fragile, new Word('fine'));
-        $traces->run('Fragile', $fragile, new Word(''), 'an empty word');
+            return $recorder->trace($word, $pipeline->run($word, $recorder));
+        };
 
-        self::assertSame([], $traces->runs('Words'));
-        $runs = $traces->runs('Fragile');
-        self::assertCount(1, $runs);
-        self::assertSame(['value', true, 'string', 'an empty word'], [$runs[0]['outcome'], $runs[0]['failed'], $runs[0]['result']['type'], $runs[0]['label']]);
-        $trace = $traces->trace('Fragile', $runs[0]['id']);
-        self::assertNotNull($trace);
-        self::assertSame(['Fragile', 'failed'], [$trace['pipeline'], $trace['events'][1]['event'] ?? null]);
-    }
-
-    public function testEveryRunIsKeptUpToTheMostOldestRemovedFirst(): void
-    {
-        $traces = new Traces($this->folder, Keep::Every, most: 2);
-        $words = self::words();
-        foreach (['one', 'two', 'three'] as $word) {
-            $traces->run('Words', $words, new Word($word));
-        }
-
-        $runs = $traces->runs('Words');
-        self::assertCount(2, $runs);
-        self::assertGreaterThan($runs[1]['id'], $runs[0]['id'], 'newest first');
+        // a word too long, answered: a domain error handled is the flow working
+        self::assertSame(['value', false], [$traced($words, new Word('extraordinarily'))['outcome'], $traced($words, new Word('extraordinarily'))['failed']]);
+        // a step that threw, its BrokenPipe answered: the run ended with a value, and something broke
+        $broken = $traced($fragile, new Word(''));
+        self::assertSame(['value', true, 'failed'], [$broken['outcome'], $broken['failed'], $broken['events'][1]['event'] ?? null]);
     }
 
     public function testValuesAreLeftOutUnlessAskedFor(): void
     {
         $words = self::words();
         $word = new Word('ada');
-        $without = new Traces($this->folder . '/without', Keep::Every);
-        $with = new Traces($this->folder . '/with', Keep::Every, values: true);
-        $without->run('Words', $words, $word);
-        $with->run('Words', $words, $word);
+        $text = static function (bool $values) use ($words, $word): array {
+            $recorder = new Recorder($words, values: $values);
+            $trace = $recorder->trace($word, $words->run($word, $recorder));
 
-        $text = static fn (Traces $t): array => array_values(array_filter(array_map(static fn (array $e): ?string => $e['value']['text'] ?? null, $t->trace('Words', $t->runs('Words')[0]['id'])['events'] ?? [])));
-        self::assertSame([], $text($without));
-        self::assertContains('"one word: ada"', $text($with));
-        array_map(unlink(...), [...glob("$this->folder/without/*/*.json") ?: [], ...glob("$this->folder/with/*/*.json") ?: []]);
-        array_map(rmdir(...), [...glob("$this->folder/without/*") ?: [], ...glob("$this->folder/with/*") ?: [], "$this->folder/without", "$this->folder/with"]);
+            return array_values(array_filter(array_map(static fn (array $e): ?string => $e['value']['text'] ?? null, $trace['events'])));
+        };
+
+        self::assertSame([], $text(false));
+        self::assertContains('"one word: ada"', $text(true));
     }
 
-    public function testAnExceptionLeavingTheRunIsRecordedThenThrownOn(): void
+    public function testAnExceptionLeavingTheRunIsTracedAsThrown(): void
     {
         $exception = new \LogicException('the claim was wrong');
         $pipeline = Pipeline::for(Word::class, 'Wrong claim')
             // @phpstan-ignore noThrow.arrowFunction (a wrong claim, on purpose)
             ->pipe(#[NoThrow] static fn (Word $w): string => throw $exception)
             ->pipeError(#[NoThrow] static fn (BrokenPipe $e): string => 'broken');
-        $traces = new Traces($this->folder, Keep::Failures);
+        $recorder = new Recorder($pipeline);
+        $word = new Word('x');
 
         try {
-            $traces->run('Wrong claim', $pipeline, new Word('x'));
+            $pipeline->run($word, $recorder);
             self::fail('thrown on');
         } catch (\LogicException $thrown) {
             self::assertSame($exception, $thrown);
+            $trace = $recorder->thrown($word, $thrown);
         }
-        self::assertSame(['thrown', 'LogicException'], [$traces->runs('Wrong claim')[0]['outcome'] ?? null, $traces->runs('Wrong claim')[0]['result']['type'] ?? null]);
+        self::assertSame(['thrown', true, 'LogicException'], [$trace['outcome'], $trace['failed'], $trace['result']['type']]);
     }
 
     public function testAValueKeptIsShownShort(): void
@@ -191,11 +168,6 @@ final class TraceTest extends TestCase
         $broken = Summary::of(new BrokenPipe(new \RuntimeException('disk full'), 'Log', 'Write the log'), true);
         self::assertSame(['BrokenPipe: RuntimeException', true, true, 'disk full'], [$broken['type'], $broken['error'] ?? null, $broken['broken'] ?? null, $broken['text'] ?? null]);
         self::assertSame(['@' => 'BrokenPipe', 'exception' => ['@' => 'RuntimeException', 'message' => 'disk full'], 'step' => 'Log', 'name' => 'Write the log'], $broken['full'] ?? null);
-    }
-
-    public function testAnIdOutsideTheFolderIsRefused(): void
-    {
-        self::assertNull(new Traces($this->folder)->trace('Words', '../../etc/passwd'));
     }
 
     /**

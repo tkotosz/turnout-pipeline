@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Pipeline\Viewer;
+namespace Turnout\Pipeline\Export;
 
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Internal\ClassName;
 use Turnout\Pipeline\Internal\TypeString;
 
 /**
- * @internal Reading the types written on steps and handlers, for the viewer: which parts of a
+ * @internal Reading the types written on steps and handlers, for the export: which parts of a
  * type are domain errors, which errors a handler takes, short names for people.
  */
 final class Types

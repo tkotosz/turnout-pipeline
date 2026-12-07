@@ -3,7 +3,7 @@
 Beyond a straight line of steps, a few constructs cover the shapes flows take: a side effect, a
 reused piece, a handler with steps of its own, a choice between routes, many items, several pieces
 of work on one input, validation that reports every problem at once. Each is a pipeline itself,
-so they nest. Each picture is the [viewer](viewer.md)'s board of the example above it.
+so they nest. Each picture is the viewer's board of the example above it, drawn from its [JSON](json.md).
 
 Each example ends with a handler taking `BrokenPipe` (what an exception becomes), marked
 `#[NoThrow]`: the result is then never an error, and PHPStan knows it is a value. See

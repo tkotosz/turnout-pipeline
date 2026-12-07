@@ -1,7 +1,7 @@
 # Turnout pipeline
 
-`turnout/pipeline`: typed two-track pipelines for PHP. A flow is written by hand as a chain of small steps: values
-travel on one track, domain errors on the other. PHPStan knows, for every pipeline, what it
+`turnout/pipeline`: typed two-track pipelines for PHP. A flow is written by hand as a chain of small
+steps: values travel on one track, domain errors on the other. PHPStan knows, for every pipeline, what it
 takes, the value it gives and every error it can end with, and tells you when one is left
 unhandled. A viewer draws the flows as railways, for learning them and for finding where an
 error goes.
@@ -69,10 +69,9 @@ echo checkout()(new Order(3))->cents, ' ', checkout()(new Order(0))->cents, "\n"
 - [Exceptions](docs/exceptions.md): every exception becomes a `BrokenPipe`, except in code
   marked `#[NoThrow]`.
 - [PHPStan](docs/phpstan.md): what the extension types and checks, its setting, its limits.
-- [The viewer](docs/viewer.md): `turnout view`, `turnout export`, and how to read a board.
-- [Runs](docs/runs.md): record runs, and replay them in the viewer.
+- [Pipelines and runs as JSON](docs/json.md): a pipeline's document and a run's, for a viewer.
 - [Observing runs](docs/observing.md): `Observer` and `run()`.
-- [Describing pipelines](docs/describing.md): `describe()`, the export the viewer reads.
+- [Describing pipelines](docs/describing.md): `describe()`.
 - [Reference](docs/reference.md): every public class and method.
 - [Where it comes from](docs/fsharp.md): railway-oriented programming, and the names it uses.
 

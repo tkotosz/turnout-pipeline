@@ -8,7 +8,7 @@ repository (or from its repository) and require it.
 ```sh
 composer config repositories.turnout path ../turnout
 composer config repositories.turnout-types path ../types
-composer require turnout/turnout:@dev
+composer require turnout/pipeline:@dev
 ```
 
 ## The PHPStan extension
@@ -225,4 +225,4 @@ otherwise be a new `BrokenPipe`, with nothing after it to take it.
 - [Concepts](concepts.md): the two tracks and every part, one by one.
 - [Constructs](constructs.md): choosing between pipelines, lists, several pipelines on one input,
   validation that reports every problem at once.
-- [The viewer](viewer.md): see your pipelines drawn.
+- [Pipelines and runs as JSON](json.md): for a viewer to draw them, and replay the runs.

@@ -1,0 +1,141 @@
+# Pipelines and runs as JSON
+
+The library gives a pipeline and a recorded run as plain data, ready for `json_encode()`: what a
+viewer draws, or any other tool reads. Writing them to files (where, how many, which runs) is the
+application's choice. Each document says what it is, so a reader needs no folder layout.
+
+## A pipeline
+
+`Turnout\Pipeline\Export\PipelineExport::of($pipeline->describe())` gives the pipeline with both
+tracks worked out, so a reader needs no reasoning about types:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use Turnout\Pipeline\BrokenPipe;
+use Turnout\Pipeline\Export\PipelineExport;
+use Turnout\Pipeline\NoThrow;
+use Turnout\Pipeline\Pipeline;
+
+require 'vendor/autoload.php';
+
+final readonly class Text
+{
+    public function __construct(public string $value)
+    {
+    }
+}
+
+$shout = Pipeline::for(Text::class, 'Shout')
+    ->pipe(static fn (Text $t): string => $t->value === '' ? throw new \RuntimeException('nothing to shout') : strtoupper($t->value), 'Shout it')
+    ->pipeError(#[NoThrow] static fn (BrokenPipe $e): string => 'broken', 'Answer broken');
+
+$document = PipelineExport::of($shout->describe());
+
+echo $document['format'], ' ', $document['name'], ', version of ', strlen($document['version']), " characters\n";
+echo json_encode(array_map(static fn (array $stage): array => [$stage['id'], $stage['kind'], $stage['title']], $document['stages']), JSON_THROW_ON_ERROR), "\n";
+```
+
+```text
+turnout.pipeline/1 Shout, version of 12 characters
+[["0","step","Shout it"],["1","handler","Answer broken"]]
+```
+
+- **The document**: its `format` (`turnout.pipeline/1`), the pipeline's `name`, and its
+  `version`: a hash of the rest, the same for the same pipeline and another when anything in it
+  changes (a step added, a closure moved). Then what it takes (`inputType`), the `value` it gives,
+  the `errors` that leave it, `throws` (the handler taking `BrokenPipe`, if any), `broken`
+  (whether a `BrokenPipe` can leave it), and its `stages`.
+- **Every stage**: an `id`, its `kind`, a `title` people read (the name it was given, its class,
+  or a closure's types), a `detail` (its class, or a closure with its file and line), its
+  `inputType`, its `value` (the types it gives on the value track), its `errors` (the domain
+  errors it gives), `routes` (each error → the id of the handler after it that takes it, or
+  `out`), and `breaks` (whether an exception in it becomes a `BrokenPipe`). A handler also lists
+  the errors it `takes`.
+- **What a stage holds**: a nested pipeline, a handler or a tee given a pipeline, and an `each`
+  hold it as `pipeline`; a `choose` its `choices`; an `all` its `parts`, each with its `name`.
+- **A stage's id is its position**: `3` is the pipeline's fourth stage; inside what a stage
+  holds, the holder's id, the pipeline's key there (`0` for its one pipeline, a choice's index, a
+  part's name) and the index: `2.1.0`, `4.user.1`. A construct used as a step (`->pipe(Pipeline::choose(…))`)
+  is the construct itself, under the step's id.
+
+## A run
+
+`Turnout\Pipeline\Trace\Recorder` is an [observer](observing.md): give it to `run()`, then ask
+it for the run, once it has ended:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use Turnout\Pipeline\BrokenPipe;
+use Turnout\Pipeline\NoThrow;
+use Turnout\Pipeline\Pipeline;
+use Turnout\Pipeline\Trace\Recorder;
+
+require 'vendor/autoload.php';
+
+final readonly class Text
+{
+    public function __construct(public string $value)
+    {
+    }
+}
+
+$shout = Pipeline::for(Text::class, 'Shout')
+    ->pipe(static fn (Text $t): string => $t->value === '' ? throw new \RuntimeException('nothing to shout') : strtoupper($t->value), 'Shout it')
+    ->pipeError(#[NoThrow] static fn (BrokenPipe $e): string => 'broken', 'Answer broken');
+
+foreach (['hi', ''] as $value) {
+    $input = new Text($value);
+    $recorder = new Recorder($shout);
+    try {
+        $result = $shout->run($input, $recorder);
+        $trace = $recorder->trace($input, $result, label: "shout '$value'");
+    } catch (\Throwable $exception) {
+        // code that declared it throws nothing, and threw: the run is kept, the exception goes on
+        $trace = $recorder->thrown($input, $exception, label: "shout '$value'");
+        throw $exception;
+    }
+    $events = array_map(static fn (array $e): string => "{$e['stage']} {$e['event']}", $trace['events']);
+    echo $trace['format'], ' ', $trace['label'], ': ', $trace['outcome'], $trace['failed'] ? ', failed' : '', ' (', implode(', ', $events), ")\n";
+}
+```
+
+```text
+turnout.trace/1 shout 'hi': value (0 in, 0 out)
+turnout.trace/1 shout '': value, failed (0 in, 0 failed, 1 in, 1 out)
+```
+
+- **The document**: its `format` (`turnout.trace/1`), an `id` (the time it was recorded, and a
+  few random characters), the `pipeline` it ran and the `version` it ran on (the export's), the
+  `label` the application gave it (`"GET /users/ada"`: the application chooses what it may show),
+  when (`at`) and how long (`ms`), the `outcome` (`value`, `error`, or `thrown`), whether it
+  `failed`, the `input` and the `result`, and its `events`.
+- **Every event**: the `stage` (its id in the pipeline's document), the `event` (`in`, `out`, or
+  `failed` when it threw), the `value` it took or gave, and the time since the run started (`ms`).
+- **Failed** means something broke (a step threw) or the run did not end with a value. A domain
+  error handled on the way is the flow working (a route not taken, a 404 answered): not a failure.
+- **Values are left out** unless asked for (`new Recorder($pipeline, values: true)`): a trace
+  keeps types (`Request`, `list(3)`), domain errors' and exceptions' classes, and times. Values
+  may be personal data. Kept, a value is short: a string quoted, a number, an object as its class
+  and first fields (`Response(status: 409, body: "ada@example.com is taken")`), an exception as
+  its message; and in full, up to 4 levels, 50 items and 1000 characters a string.
+
+## Keeping them
+
+What to keep is the application's: a pipeline's document once per version, every run in
+development and only the failed ones in production, as files in a folder, in a database, or sent
+elsewhere. The documents name their format, pipeline and version, so a reader pairs a run with
+the version of the pipeline it ran on, wherever the files are.
+
+## Viewing them
+
+The Turnout viewer (a repository of its own) is started on the folders holding the documents,
+draws every pipeline as a railway, replays the runs on them, and shows new files as they come in.
+The demo application (the `turnout/demo` repository) writes its documents to look at:
+
+![The demo application's Create a user, in the viewer](images/example-create-user.png)

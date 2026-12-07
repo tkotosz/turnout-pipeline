@@ -9,7 +9,7 @@ use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Internal\ClassName;
 
 /**
- * What a trace keeps of a value: its type (a class's short name, `list(3)`, `string`), whether it
+ * @internal What a trace keeps of a value: its type (a class's short name, `list(3)`, `string`), whether it
  * is a domain error, and, only when values are kept, a short text of it (a scalar, an exception's
  * message). Values may be personal data: they are left out unless asked for.
  */

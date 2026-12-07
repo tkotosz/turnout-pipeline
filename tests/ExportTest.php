@@ -12,7 +12,7 @@ use Turnout\Pipeline\NotAccepted;
 use Turnout\Pipeline\NoThrow;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Types\Type;
-use Turnout\Pipeline\Viewer\Export;
+use Turnout\Pipeline\Export\PipelineExport;
 
 /** A pipeline as the viewer reads it (its JSON): both tracks worked out, each error routed. */
 final class ExportTest extends TestCase
@@ -285,9 +285,46 @@ final class ExportTest extends TestCase
         self::assertSame(['Check', 'string', ['string'], ['Long']], [self::at($check, 'name'), self::at($check, 'inputType'), self::at($check, 'value'), self::at($check, 'errors')]);
     }
 
+    public function testTheDocumentSaysWhatItIsAndWhichVersion(): void
+    {
+        $check = static fn (string $name): Pipeline => Pipeline::for(Word::class, $name)->pipe(new CheckLength());
+        $exported = PipelineExport::of($check('Check')->describe());
+
+        self::assertSame(['turnout.pipeline/1', 'Check'], [$exported['format'], $exported['name']]);
+        self::assertMatchesRegularExpression('/^[0-9a-f]{12}$/', $exported['version']);
+        self::assertSame($exported['version'], PipelineExport::of($check('Check')->describe())['version'], 'the same pipeline, the same version');
+        self::assertNotSame($exported['version'], PipelineExport::of($check('Check')->pipe(static fn (Word $w): string => $w->value)->describe())['version'], 'a step more, another version');
+        self::assertNotSame($exported['version'], PipelineExport::of($check('Check a word')->describe())['version'], 'another name, another version');
+    }
+
+    public function testAStageIsNamedByItsPosition(): void
+    {
+        $exported = self::json(Pipeline::for(Word::class, 'Words')
+            ->pipe(new CheckLength())
+            ->pipe(Pipeline::validateAll([
+                'length' => Pipeline::for(Word::class)->pipe(static fn (Word $w): int => strlen($w->value)),
+                'upper' => Pipeline::for(Word::class)->pipe(static fn (Word $w): string => strtoupper($w->value)),
+            ]))
+            ->pipe(static fn (array $word): string => $word['upper'])
+            ->pipeError(Pipeline::for(Long::class, 'Answer too long')->pipe(static fn (Long $e): string => 'too long'))
+            ->describe());
+        $chosen = self::json(Pipeline::for(Word::class, 'Chosen')
+            ->pipe(Pipeline::choose(
+                Pipeline::for(Word::class)->pipe(static fn (Word $w): Word|NotAccepted => $w->value === 'only' ? $w : new NotAccepted()),
+                Pipeline::for(Word::class)->pipe(static fn (Word $w): string => $w->value),
+            ))
+            ->describe());
+
+        self::assertSame(['0', '1', '2', '3'], array_map(static fn (mixed $stage): mixed => self::at($stage, 'id'), self::list($exported, 'stages')));
+        // inside a construct used as a step (shown as the construct, under the step's id): a part by its name
+        self::assertSame(['1.length.0', '1.upper.0'], [self::at($exported, 'stages', 1, 'parts', 0, 'stages', 0, 'id'), self::at($exported, 'stages', 1, 'parts', 1, 'stages', 0, 'id')]);
+        // inside a handler that is a pipeline; inside a choice by its index
+        self::assertSame(['3.0.0', '0.1.0'], [self::at($exported, 'stages', 3, 'pipeline', 'stages', 0, 'id'), self::at($chosen, 'stages', 0, 'choices', 1, 'stages', 0, 'id')]);
+    }
+
     public function testRoutesAreAnObjectInJson(): void
     {
-        $json = json_encode(Export::of(Pipeline::for(Word::class, 'Plain')->pipe(static fn (Word $w): string => $w->value)->describe()), JSON_THROW_ON_ERROR);
+        $json = json_encode(PipelineExport::of(Pipeline::for(Word::class, 'Plain')->pipe(static fn (Word $w): string => $w->value)->describe()), JSON_THROW_ON_ERROR);
 
         self::assertStringContainsString('"routes":{}', $json);
     }
@@ -295,7 +332,7 @@ final class ExportTest extends TestCase
     /** The pipeline as the viewer gets it: its JSON, read back. */
     private static function json(PipelineDescription $pipeline): mixed
     {
-        return json_decode(json_encode(Export::of($pipeline), JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
+        return json_decode(json_encode(PipelineExport::of($pipeline), JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
     }
 
     /** What is found in exported data at a path of keys. */

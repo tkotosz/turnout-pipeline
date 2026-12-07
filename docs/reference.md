@@ -70,29 +70,14 @@ writes it as PHPDoc does. The package's README has the rest.
 | `Description\PipelineDescription` | `$name`, `$inputType`, `$steps` (a list of `StepDescription`) ([Describing pipelines](describing.md)) |
 | `Description\StepDescription` | `$kind`, `$label`, `$inputType`, `$outputType`, `$holds` (the pipelines it holds), `$noThrow`, `$name` (the name given, or null) |
 
-## Runs
+## As JSON
 
-| Name | What it is |
+| Name | What it gives |
 | --- | --- |
-| `Trace\Traces($folder, Keep $keep = Keep::Failures, bool $values = false, int $most = 200)` | runs pipelines recording each run, keeps the traces as files ([Runs](runs.md)) |
-| `->run(string $name, Pipeline $pipeline, mixed $input, ?string $label = null)` | runs it as `$pipeline($input)` does, and keeps the trace |
-| `->runs(string $name)` | the runs kept of a pipeline, newest first |
-| `->trace(string $name, string $id)` | one run kept, or null |
-| `Trace\Keep::Every`, `Keep::Failures` | which runs are kept |
-| `Trace\Recorder` | the observer recording one run: `events()` |
-
-## The viewer
-
-| Method | What it gives |
-| --- | --- |
-| `Viewer\Export::of(PipelineDescription $pipeline)` | the pipeline as the viewer reads it (an array, for JSON) |
-
-## Command
-
-| Command | What it does |
-| --- | --- |
-| `vendor/bin/turnout view [--pipelines pipelines.php] [--port 8070] [--traces var/traces]` | serves the viewer, and the runs kept to replay ([The viewer](viewer.md), [Runs](runs.md)) |
-| `vendor/bin/turnout export [--pipelines pipelines.php]` | prints the pipelines as JSON |
+| `Export\PipelineExport::of(PipelineDescription $pipeline)` | the pipeline's document (`turnout.pipeline/1`): an array, for JSON ([Pipelines and runs as JSON](json.md)) |
+| `Trace\Recorder(Pipeline $pipeline, bool $values = false)` | the observer recording one run: give it to `run()` |
+| `->trace(mixed $input, mixed $result, ?string $label = null)` | the run's document (`turnout.trace/1`), once it ended with a value or a domain error |
+| `->thrown(mixed $input, \Throwable $exception, ?string $label = null)` | the run's document, once an exception left it |
 
 ## PHPStan
 

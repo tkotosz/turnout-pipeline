@@ -22,7 +22,7 @@ errors after the step. Write the return type: a step without one is typed `mixed
 
 ### Naming a step
 
-A step is shown (in the [viewer](viewer.md), in a description) by its class, or, for a closure,
+A step is shown (in a viewer, in a description) by its class, or, for a closure,
 by its types (`Order → Order|EmptyOrder`). Give it a name people read as the second argument of
 `pipe()`, `tee()` or `pipeError()`; where it is written stays in its description.
 

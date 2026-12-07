@@ -8,7 +8,7 @@ namespace Turnout\Pipeline;
  * A step, tee or error handler that does not throw: on its class, its `__invoke`, a function, a
  * closure or an arrow function. PHPStan's own `@throws void` says the same, everywhere below.
  *
- * - A marked step adds no BrokenPipe to the pipeline's errors (PHPStan), and the viewer draws none.
+ * - A marked step adds no BrokenPipe to the pipeline's errors (PHPStan), and its export shows none.
  * - At runtime its exception, if the claim was wrong, is not turned into a BrokenPipe: it stops
  *   the run and is thrown, so the types never say less than what happens.
  * - A marked last handler of `BrokenPipe` leaves the pipeline with no error: nothing it throws

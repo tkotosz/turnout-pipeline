@@ -1,7 +1,7 @@
 # Describing pipelines
 
 What a pipeline is (its stages, their types, what they hold), as plain objects and as data: what
-the [viewer](viewer.md) draws, and what other tools can read.
+a viewer draws ([as JSON](json.md)), and what other tools can read.
 
 ## describe()
 
@@ -61,7 +61,7 @@ pipeline: choose
 
 ## As data
 
-`Turnout\Pipeline\Viewer\Export::of($pipeline->describe())` gives it as the viewer reads it (an array, for
-JSON): each stage's value types and domain errors listed apart, where each error goes, and whether
-an exception can come out of it. `vendor/bin/turnout export` prints the pipelines of a
-`pipelines.php` this way.
+`Turnout\Pipeline\Export\PipelineExport::of($pipeline->describe())` gives it as plain data for
+JSON, with both tracks worked out: each stage's value types and domain errors listed apart, where
+each error goes, and whether an exception can come out of it. See
+[Pipelines and runs as JSON](json.md).

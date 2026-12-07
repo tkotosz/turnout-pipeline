@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Tests\Docs;
 
+use Turnout\Pipeline\Export\PipelineExport;
+use Turnout\Pipeline\Pipeline;
+
 /**
  * The code of the documentation: every ```php block of README.md and docs/*.md, written as files
  * (each in a namespace of its own) to var/docs/, with the output a ```text block right after it
  * shows.
  *
  * A block drawn in the docs says so in a comment: `// Viewer: <image> $pipeline`, or with the
- * chips to open first, `// Viewer: <image> $pipeline › choose`. Those are listed in
- * var/docs/pipelines.php (for `turnout view`) and var/docs/shots.json (for the viewer's
- * screenshots), so a picture is always of the code it sits under.
+ * chips to open first, `// Viewer: <image> $pipeline › choose`. Those pipelines are written as
+ * documents to var/docs/pipelines/ (named after their picture, for the viewer to be started on),
+ * and listed in var/docs/shots.json (for the viewer's screenshots), so a picture is always of the
+ * code it sits under.
  */
 final class Snippets
 {
@@ -44,14 +48,14 @@ final class Snippets
         return $snippets;
     }
 
-    /** Writes every snippet as a file, the pipelines to draw, and the screenshots to take. */
+    /** Writes every snippet as a file, the pipelines to draw as documents, and the screenshots to take. */
     public static function write(): void
     {
         $folder = dirname(__DIR__, 2) . '/' . self::FOLDER;
-        if (!is_dir($folder)) {
-            mkdir($folder, 0o777, true);
+        if (!is_dir("$folder/pipelines")) {
+            mkdir("$folder/pipelines", 0o777, true);
         }
-        array_map(unlink(...), [...glob("$folder/*.php") ?: [], ...glob("$folder/*.json") ?: []]);
+        array_map(unlink(...), [...glob("$folder/*.php") ?: [], ...glob("$folder/*.json") ?: [], ...glob("$folder/pipelines/*.json") ?: []]);
         $drawn = [];
         foreach (self::all() as $snippet) {
             $namespace = 'Docs\\' . str_replace(['-', '.'], '_', ucfirst($snippet['name']));
@@ -63,31 +67,36 @@ final class Snippets
                 $drawn[] = ['file' => "{$snippet['name']}.php", ...$snippet['shot']];
             }
         }
-        $list = var_export(array_map(static fn (array $shot): array => [$shot['image'], $shot['file'], $shot['variable']], $drawn), true);
-        file_put_contents("$folder/pipelines.php", <<<PHP
-            <?php
+        foreach ($drawn as $shot) {
+            $pipeline = self::pipelineIn("$folder/{$shot['file']}", $shot['variable']);
+            $document = PipelineExport::of($pipeline->named($shot['image'])->describe());
+            file_put_contents("$folder/pipelines/{$shot['image']}.json", json_encode($document, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n");
+        }
+        file_put_contents("$folder/shots.json", json_encode(array_map(static fn (array $shot): array => ['image' => $shot['image'], 'path' => $shot['path']], $drawn), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . "\n");
+    }
 
-            declare(strict_types=1);
-
-            // The pipelines the docs draw, by the name of their picture: each from the snippet it sits
-            // under, run as the snippet runs (what it prints is dropped). Written by the docs test.
-
-            \$pipelines = [];
-            foreach ($list as [\$image, \$file, \$variable]) {
-                \$pipelines[\$image] = (static function () use (\$file, \$variable): mixed {
-                    ob_start();
-                    try {
-                        require __DIR__ . '/' . \$file;
-                    } finally {
-                        ob_end_clean();
-                    }
-
-                    return \$\$variable;
-                })();
+    /**
+     * The pipeline a snippet builds in a variable, run as the snippet runs (what it prints is dropped).
+     *
+     * @return Pipeline<never, mixed, \Turnout\Pipeline\DomainError>
+     */
+    private static function pipelineIn(string $file, string $variable): Pipeline
+    {
+        $defined = (static function (string $file): array {
+            ob_start();
+            try {
+                require $file;
+            } finally {
+                ob_end_clean();
             }
 
-            return \$pipelines;
-            PHP);
-        file_put_contents("$folder/shots.json", json_encode(array_map(static fn (array $shot): array => ['image' => $shot['image'], 'path' => $shot['path']], $drawn), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . "\n");
+            return get_defined_vars();
+        })($file);
+        $pipeline = $defined[$variable] ?? null;
+        if (!$pipeline instanceof Pipeline) {
+            throw new \LogicException("$file: no pipeline in \$$variable");
+        }
+
+        return $pipeline;
     }
 }

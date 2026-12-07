@@ -156,5 +156,5 @@ recorded sign-up, not logged (disk full)
 
 `LogEvent` catches its log's failure and returns it: PHPStan accepts its `#[NoThrow]` (a
 `catch (\Throwable)` clears what the `try` could throw), `LogUnavailable` is in the types, and the
-flow decides what it means (here: carry on). In the [viewer](viewer.md) it is a named error on
+flow decides what it means (here: carry on). In a viewer it is a named error on
 the rail, not a `⚡ BrokenPipe`.

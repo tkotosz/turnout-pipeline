@@ -76,5 +76,5 @@ observer threw what. An error handler that turns warnings into exceptions, as fr
 does not change that either: the message goes to PHP's error log instead.
 
 `Turnout\Pipeline\Trace\Recorder` is an observer recording a run for the viewer to replay: see
-[Runs](runs.md). What the `StepDescription` an observer gets holds: see
+[Pipelines and runs as JSON](json.md). What the `StepDescription` an observer gets holds: see
 [Describing pipelines](describing.md).

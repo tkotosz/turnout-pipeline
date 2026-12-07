@@ -2,22 +2,26 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Pipeline\Viewer;
+namespace Turnout\Pipeline\Export;
 
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Description\PipelineDescription;
 use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\Internal\StageIds;
 use Turnout\Pipeline\Internal\TypeString;
 use Turnout\Pipeline\Invalid;
 use Turnout\Pipeline\NoneAccepted;
 use Turnout\Pipeline\NotAccepted;
 
 /**
- * A pipeline for the viewer, as plain data (JSON): its stages with both tracks worked out, so the
- * viewer draws without reasoning about types.
+ * A pipeline as plain data for JSON (the format `turnout.pipeline/1`): its stages with both tracks
+ * worked out, so a reader (a viewer drawing it) needs no reasoning about types.
  *
- * - Every stage: an `id`, its `kind`, a `title` people read, a `detail` (its class, or a closure
+ * - The document: its `format`, the pipeline's `name`, and its `version`: a hash of the rest, the
+ *   same for the same pipeline, another when anything in it changes (a trace names the version it
+ *   ran on).
+ * - Every stage: an `id` (its position: `3`, `2.1.0`, `4.user.1`; see Internal\StageIds), its `kind`, a `title` people read, a `detail` (its class, or a closure
  *   with its file and line), its `inputType`, its `value` (the types it gives on the value track)
  *   and its `errors` (the domain errors it gives, short names), and `routes` (an object): each
  *   error → the id of the handler after it that takes it, or `out`.
@@ -35,45 +39,30 @@ use Turnout\Pipeline\NotAccepted;
  *
  * @phpstan-type Stage array<string, mixed>
  * @phpstan-type Exported array{name: string, inputType: string, value: list<string>, errors: list<string>, throws: ?string, broken: bool, stages: list<Stage>}
+ * @phpstan-type Document array{format: string, name: string, version: string, inputType: string, value: list<string>, errors: list<string>, throws: ?string, broken: bool, stages: list<Stage>}
  */
-final class Export
+final class PipelineExport
 {
-    private int $next = 0;
-
-    /** @var list<int> the descriptions from the root to the stage being exported (their object ids) */
-    private array $path = [];
-
-    /** @var array<string, string> each stage's chain of descriptions (`12/40/41`) → its id */
-    private array $keys = [];
+    public const string FORMAT = 'turnout.pipeline/1';
 
     private function __construct()
     {
     }
 
-    /** @return Exported */
+    /** @return Document */
     public static function of(PipelineDescription $pipeline): array
     {
-        return new self()->pipeline($pipeline);
+        $exported = self::pipeline($pipeline, null);
+        $version = substr(hash('sha256', json_encode($exported, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)), 0, 12);
+
+        return ['format' => self::FORMAT, 'name' => $exported['name'], 'version' => $version] + $exported;
     }
 
     /**
-     * The id `of()` gives each stage, by the chain of description objects from the root to it,
-     * object ids joined with `/`. Within the process describing the pipeline, an observer keeping
-     * the same chain while the pipeline runs (started: in, gave or failed: out) finds the stage
-     * of every event, also of a pipeline used in two places.
-     *
-     * @return array<string, string>
+     * @param string|null $holder where its stages are (StageIds::held()); null: the pipeline exported
+     * @return Exported
      */
-    public static function keys(PipelineDescription $pipeline): array
-    {
-        $export = new self();
-        $export->pipeline($pipeline);
-
-        return $export->keys;
-    }
-
-    /** @return Exported */
-    private function pipeline(PipelineDescription $pipeline): array
+    private static function pipeline(PipelineDescription $pipeline, ?string $holder): array
     {
         /** @var list<array<string, mixed>&array{id: string, classes: list<string>, routes: array<string, string>, value: list<string>}> $stages */
         $stages = [];
@@ -82,8 +71,8 @@ final class Export
         $throws = null;
         $broken = false;
         $value = [Types::short($pipeline->inputType)];
-        foreach ($pipeline->steps as $step) {
-            $stage = $this->stage($step);
+        foreach ($pipeline->steps as $index => $step) {
+            $stage = self::stage($step, $holder === null ? StageIds::top($index) : StageIds::inside($holder, $index));
             if ($step->kind === 'tee') {
                 // a tee passes on the value it was given
                 $stage['value'] = $value;
@@ -143,25 +132,10 @@ final class Export
      *
      * @return array<string, mixed>&array{id: string, classes: list<string>, routes: array<string, string>, value: list<string>, breaks: bool}
      */
-    private function stage(StepDescription $step): array
-    {
-        $this->path[] = spl_object_id($step);
-        try {
-            $stage = $this->stageOf($step);
-        } finally {
-            array_pop($this->path);
-        }
-
-        return $stage;
-    }
-
-    /**
-     * @return array<string, mixed>&array{id: string, classes: list<string>, routes: array<string, string>, value: list<string>, breaks: bool}
-     */
-    private function stageOf(StepDescription $step): array
+    private static function stage(StepDescription $step, string $id): array
     {
         $stage = [
-            'id' => 's' . $this->next++,
+            'id' => $id,
             'kind' => $step->kind,
             // the name it was given, or its class, or (a closure) its types
             'title' => $step->name ?? Types::title($step->label, $step->inputType, $step->outputType),
@@ -184,7 +158,7 @@ final class Export
                 }
                 // a pipeline as a tee: the tee passes its own value on; the errors the pipeline
                 // can end with go on the error track (a domain error on its value track too)
-                $inside[] = $stage['pipeline'] = $this->pipeline($nested);
+                $inside[] = $stage['pipeline'] = self::pipeline($nested, StageIds::held($id, 0));
                 $stage['title'] = $step->name ?? $nested->name;
                 [, $given] = self::sorted($stage['pipeline']['value'], $nested);
                 $stage['classes'] = array_values(array_unique([...self::left($nested), ...$given]));
@@ -195,18 +169,18 @@ final class Export
                     break;
                 }
                 // a pipeline as a handler: it gives what its pipeline ends with, sorted by type
-                $inside[] = $stage['pipeline'] = $this->pipeline($nested);
+                $inside[] = $stage['pipeline'] = self::pipeline($nested, StageIds::held($id, 0));
                 $stage['title'] = $step->name ?? $nested->name;
                 [$stage['value'], $given] = self::sorted($stage['pipeline']['value'], $nested);
                 $stage['classes'] = array_values(array_unique([...self::left($nested), ...$given]));
                 break;
             case 'pipeline':
                 $nested = $step->holds[0] ?? throw new \LogicException('no pipeline');
-                $only = count($nested->steps) === 1 ? $nested->steps[0] : null;
-                if ($only !== null && in_array($only->kind, ['choose', 'all', 'validateAll', 'each', 'validateEach'], true)) {
-                    // a construct used as a step: the construct itself, what it gives sorted as a
-                    // nested pipeline's is
-                    $construct = $this->stage($only);
+                $only = StageIds::constructUsedAsStep($step);
+                if ($only !== null) {
+                    // a construct used as a step: the construct itself, under the step's id, what
+                    // it gives sorted as a nested pipeline's is
+                    $construct = self::stage($only, $id);
                     [$construct['value'], $given] = self::sorted($construct['value'], $nested);
                     $construct['classes'] = array_values(array_unique([...$construct['classes'], ...$given]));
                     $construct['errors'] = array_map(Types::short(...), $construct['classes']);
@@ -214,7 +188,7 @@ final class Export
                     return $construct;
                 }
                 // a pipeline as a step: it gives what it ends with, sorted by type
-                $inside[] = $stage['pipeline'] = $this->pipeline($nested);
+                $inside[] = $stage['pipeline'] = self::pipeline($nested, StageIds::held($id, 0));
                 $stage['title'] = $step->name ?? $nested->name;
                 [$stage['value'], $given] = self::sorted($stage['pipeline']['value'], $nested);
                 $stage['classes'] = array_values(array_unique([...self::left($nested), ...$given]));
@@ -223,12 +197,12 @@ final class Export
             case 'validateEach':
                 $nested = $step->holds[0] ?? throw new \LogicException('no pipeline');
                 $stage['title'] = ($step->kind === 'each' ? 'each ' : 'validate each ') . $nested->name;
-                $inside[] = $stage['pipeline'] = $this->pipeline($nested);
+                $inside[] = $stage['pipeline'] = self::pipeline($nested, StageIds::held($id, 0));
                 $stage['value'] = array_map(static fn (string $item): string => "list<$item>", $stage['pipeline']['value']);
                 $stage['classes'] = $step->kind === 'each' ? self::left($nested) : self::collected(self::left($nested));
                 break;
             case 'choose':
-                $inside = $stage['choices'] = array_map($this->pipeline(...), array_values($step->holds));
+                $inside = $stage['choices'] = array_map(static fn (int|string $key, PipelineDescription $choice): array => self::pipeline($choice, StageIds::held($id, $key)), array_keys($step->holds), array_values($step->holds));
                 $stage['value'] = array_values(array_unique(array_merge(...array_map(static fn (array $choice): array => $choice['value'], $stage['choices']))));
                 $errors = [];
                 foreach ($step->holds as $choice) {
@@ -243,7 +217,7 @@ final class Export
                 $inside = $stage['parts'] = [];
                 $shape = [];
                 foreach ($step->holds as $name => $part) {
-                    $exported = ['name' => (string) $name] + $this->pipeline($part);
+                    $exported = ['name' => (string) $name] + self::pipeline($part, StageIds::held($id, $name));
                     $inside[] = $stage['parts'][] = $exported;
                     $shape[] = "$name: " . (implode('|', $exported['value']) ?: 'mixed');
                 }
@@ -263,7 +237,6 @@ final class Export
             }
         }
         $stage['errors'] = array_map(Types::short(...), $stage['classes']);
-        $this->keys[implode('/', $this->path)] = $stage['id'];
 
         return $stage;
     }
@@ -275,7 +248,7 @@ final class Export
      */
     private static function left(PipelineDescription $pipeline): array
     {
-        $exported = new self()->pipeline($pipeline);
+        $exported = self::pipeline($pipeline, null);
         $classes = [];
         foreach ($pipeline->steps as $step) {
             foreach (Types::errorsOf($step->outputType) as $class) {
