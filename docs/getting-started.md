@@ -13,17 +13,22 @@ composer require pipeline/pipeline:@dev
 ## The PHPStan extension
 
 Most of what the library gives is checked by PHPStan: which errors a pipeline can end with,
-whether every one is handled, whether a step that says it does not throw really does not. The
-library's extension (`extension.neon`) builds on two general PHPStan extensions installed with it,
-`pipeline/phpstan-utility-types` and `pipeline/phpstan-no-throw`. With
-`phpstan/extension-installer` all three are picked up by themselves; otherwise include them in
-your `phpstan.neon`:
+whether every one is handled, whether a step that says it does not throw really does not. That
+takes the library's PHPStan extension, installed for development as PHPStan is:
+
+```sh
+composer require --dev pipeline/phpstan-extension
+```
+
+It brings the two general PHPStan extensions it builds on, `pipeline/phpstan-utility-types` and
+`pipeline/phpstan-no-throw`. With `phpstan/extension-installer` all three are picked up by
+themselves; otherwise include them in your `phpstan.neon`:
 
 ```yaml
 includes:
     - vendor/pipeline/phpstan-utility-types/extension.neon
     - vendor/pipeline/phpstan-no-throw/extension.neon
-    - vendor/pipeline/pipeline/extension.neon
+    - vendor/pipeline/phpstan-extension/extension.neon
 ```
 
 Run PHPStan at level 6 or higher (the examples here are checked at level max).

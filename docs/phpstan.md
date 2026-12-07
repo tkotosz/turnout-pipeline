@@ -1,7 +1,7 @@
 # PHPStan
 
-The library is typed with PHPDoc generics, written with two general PHPStan extensions installed
-with it, neither knowing anything of pipelines:
+The library is typed with PHPDoc generics, written with two general PHPStan extensions, neither
+knowing anything of pipelines:
 
 - **`pipeline/phpstan-utility-types`**: types computed from other types, as TypeScript has them:
   `Exclude<T, U>` (what a handler leaves of the errors), `TemplateTypes<T, Class, 'Name'>` and
@@ -10,14 +10,17 @@ with it, neither knowing anything of pipelines:
   listed), checked call by call; `DeclaredThrows<'param', T>`, which `pipe()` uses to add a
   `BrokenPipe` unless the step declares it throws nothing.
 
-The library's own extension (`extension.neon`) only lists its attribute, `Pipeline\NoThrow`. With
-`phpstan/extension-installer` all three are picked up by themselves; otherwise include them:
+The library's own extension, `pipeline/phpstan-extension`, brings both and adds the library's
+attribute, `Pipeline\NoThrow`. Install it for development, as PHPStan is
+(`composer require --dev pipeline/phpstan-extension`); the library itself needs none of them to
+run. With `phpstan/extension-installer` all three are picked up by themselves; otherwise include
+them:
 
 ```yaml
 includes:
     - vendor/pipeline/phpstan-utility-types/extension.neon
     - vendor/pipeline/phpstan-no-throw/extension.neon
-    - vendor/pipeline/pipeline/extension.neon
+    - vendor/pipeline/phpstan-extension/extension.neon
 ```
 
 ## What it types

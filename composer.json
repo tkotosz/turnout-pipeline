@@ -6,6 +6,10 @@
     "repositories": [
         {
             "type": "path",
+            "url": "../phpstan-extension"
+        },
+        {
+            "type": "path",
             "url": "../phpstan-utility-types"
         },
         {
@@ -14,14 +18,15 @@
         }
     ],
     "require": {
-        "php": ">=8.4",
-        "pipeline/phpstan-no-throw": "dev-main",
-        "pipeline/phpstan-utility-types": "dev-main"
+        "php": ">=8.4"
     },
     "require-dev": {
         "phpstan/phpstan": "^2.4",
-        "phpunit/phpunit": "^13.5"
+        "phpunit/phpunit": "^13.5",
+        "pipeline/phpstan-extension": "dev-main"
     },
+    "minimum-stability": "dev",
+    "prefer-stable": true,
     "autoload": {
         "psr-4": {
             "Pipeline\\": "src/"
@@ -31,13 +36,6 @@
         "psr-4": {
             "Pipeline\\Tests\\": "tests/",
             "Pipeline\\Examples\\": "examples/"
-        }
-    },
-    "extra": {
-        "phpstan": {
-            "includes": [
-                "extension.neon"
-            ]
         }
     },
     "config": {

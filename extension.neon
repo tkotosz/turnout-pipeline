@@ -1,9 +1,0 @@
-# The library's PHPStan support: picked up by phpstan/extension-installer, or included by hand,
-# with the two extensions it builds on (installed with it):
-#   vendor/pipeline/phpstan-utility-types/extension.neon   Exclude, TemplateTypes, IntersectionOf
-#   vendor/pipeline/phpstan-no-throw/extension.neon        @throws void or an attribute; DeclaredThrows
-# The library's types are its PHPDoc; what it adds here is its attribute.
-parameters:
-    noThrow:
-        attributes:
-            - Pipeline\NoThrow

@@ -32,8 +32,8 @@ jobs:
           - { php: '8.6' }
           # the lowest versions of the dependencies composer.json allows
           - { php: '8.4', lowest: true }
-    # the library and, beside it, the two PHPStan extensions it requires from there (composer.json's
-    # path repositories), until they are published (repositories renamed with the project)
+    # the library and, beside it, its PHPStan extension and the two it builds on (composer.json's
+    # path repositories, for development), until they are published (repositories renamed with the project)
     defaults:
       run:
         working-directory: pipeline
@@ -41,6 +41,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           path: pipeline
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/phpstan-extension
+          path: phpstan-extension
 
       - uses: actions/checkout@v7
         with:
