@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Turnout\Tests\Fixtures\Rules\EachIterable;
 
-use Turnout\Construct;
 use Turnout\Pipeline;
 
 final class User {}
@@ -17,7 +16,7 @@ final class Orders implements \IteratorAggregate
     public function getIterator(): \ArrayIterator { return new \ArrayIterator([]); }
 }
 
-$names = Construct::each(Pipeline::for(User::class)->pipe(static fn (User $u): string => 'ada'));
+$names = Pipeline::each(Pipeline::for(User::class)->pipe(static fn (User $u): string => 'ada'));
 
 // a collection of something else, passed in
 $names(new Orders());

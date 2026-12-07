@@ -22,7 +22,6 @@ and `steps`, each a `StepDescription`:
 
 declare(strict_types=1);
 
-use Turnout\Construct;
 use Turnout\NotAccepted;
 use Turnout\Pipeline;
 
@@ -38,7 +37,7 @@ final readonly class Request
 $home = Pipeline::for(Request::class, 'Home')
     ->pipe(static fn (Request $r): Request|NotAccepted => $r->path === '/' ? $r : new NotAccepted(), 'Only /')
     ->pipe(static fn (Request $r): string => 'welcome', 'Welcome');
-$app = Pipeline::for(Request::class, 'App')->pipe(Construct::choose($home));
+$app = Pipeline::for(Request::class, 'App')->pipe(Pipeline::choose($home));
 
 function show(\Turnout\Description\PipelineDescription $pipeline, string $indent = ''): void
 {

@@ -6,7 +6,6 @@ namespace Turnout\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Turnout\BrokenPipe;
-use Turnout\Construct;
 use Turnout\Description\StepDescription;
 use Turnout\DomainError;
 use Turnout\Invalid;
@@ -207,23 +206,23 @@ final class PipelineTest extends TestCase
     {
         yield 'at the top' => [static fn (Pipeline $failing): Pipeline => $failing];
         yield 'in a nested pipeline' => [static fn (Pipeline $failing): Pipeline => Pipeline::for(Text::class)->pipe($failing)];
-        yield 'in a choice of a choose' => [static fn (Pipeline $failing): Pipeline => Pipeline::for(Text::class)->pipe(Construct::choose($failing))];
+        yield 'in a choice of a choose' => [static fn (Pipeline $failing): Pipeline => Pipeline::for(Text::class)->pipe(Pipeline::choose($failing))];
         yield 'in a part of an all' => [
             static function (Pipeline $failing): Pipeline {
                 // a pipeline given untyped: the types a part needs, said
                 /** @var Pipeline<Text, mixed, \Turnout\DomainError> $failing */
-                return Pipeline::for(Text::class)->pipe(Construct::all(['part' => $failing]));
+                return Pipeline::for(Text::class)->pipe(Pipeline::all(['part' => $failing]));
             },
         ];
         yield 'in a part of a validateAll' => [
             static function (Pipeline $failing): Pipeline {
                 // a pipeline given untyped: the types a part needs, said
                 /** @var Pipeline<Text, mixed, \Turnout\DomainError> $failing */
-                return Pipeline::for(Text::class)->pipe(Construct::validateAll(['part' => $failing]));
+                return Pipeline::for(Text::class)->pipe(Pipeline::validateAll(['part' => $failing]));
             },
         ];
-        yield 'in an item of an each' => [static fn (Pipeline $failing): Pipeline => Pipeline::for(Text::class)->pipe(static fn (Text $t): array => [$t])->pipe(Construct::each($failing))];
-        yield 'in an item of a validateEach' => [static fn (Pipeline $failing): Pipeline => Pipeline::for(Text::class)->pipe(static fn (Text $t): array => [$t])->pipe(Construct::validateEach($failing))];
+        yield 'in an item of an each' => [static fn (Pipeline $failing): Pipeline => Pipeline::for(Text::class)->pipe(static fn (Text $t): array => [$t])->pipe(Pipeline::each($failing))];
+        yield 'in an item of a validateEach' => [static fn (Pipeline $failing): Pipeline => Pipeline::for(Text::class)->pipe(static fn (Text $t): array => [$t])->pipe(Pipeline::validateEach($failing))];
     }
 
     /** @param \Closure(Pipeline<Text, mixed, \Turnout\DomainError>): Pipeline<Text, mixed, \Turnout\DomainError> $nest */
@@ -315,16 +314,16 @@ final class PipelineTest extends TestCase
             ->pipe(static fn (Text $t): Text|NotAccepted => strlen($t->value) > 3 ? $t : new NotAccepted())
             ->pipe(static fn (Text $t): string => 'long');
         $empty = Pipeline::for(Text::class, 'none')->pipe(static fn (Text $t): NotAccepted => new NotAccepted());
-        $choose = Construct::choose($short, $long);
+        $choose = Pipeline::choose($short, $long);
 
         self::assertSame(['short', 'long'], [$choose(new Text('abc')), $choose(new Text('abcd'))]);
-        self::assertInstanceOf(NoneAccepted::class, Construct::choose($empty)(new Text('x')));
+        self::assertInstanceOf(NoneAccepted::class, Pipeline::choose($empty)(new Text('x')));
     }
 
     public function testEachGivesTheValuesOrTheFirstError(): void
     {
         $length = Pipeline::for(Text::class)->pipe(static fn (Text $t): int|TooShort => $t->value === '' ? new TooShort() : strlen($t->value));
-        $each = Construct::each($length);
+        $each = Pipeline::each($length);
 
         self::assertSame([1, 2], $each([new Text('a'), new Text('bb')]));
         self::assertInstanceOf(TooShort::class, $each([new Text('a'), new Text(''), new Text('ccc')]));
@@ -333,7 +332,7 @@ final class PipelineTest extends TestCase
     public function testEachTakesAnyIterableAndGivesAList(): void
     {
         $length = Pipeline::for(Text::class)->pipe(static fn (Text $t): int => strlen($t->value));
-        $each = Construct::each($length);
+        $each = Pipeline::each($length);
         $generator = (static function (): \Generator {
             yield 'x' => new Text('a');
             yield 'x' => new Text('bb');
@@ -352,7 +351,7 @@ final class PipelineTest extends TestCase
     {
         $length = Pipeline::for(Text::class)->pipe(static fn (Text $t): int|TooShort => $t->value === '' ? new TooShort() : strlen($t->value));
         $upper = Pipeline::for(Text::class)->pipe(new Upper());
-        $all = Construct::all(['length' => $length, 'upper' => $upper]);
+        $all = Pipeline::all(['length' => $length, 'upper' => $upper]);
 
         self::assertSame(['length' => 2, 'upper' => 'HI'], $all(new Text('hi')));
         self::assertInstanceOf(TooShort::class, $all(new Text('')), 'the first part that fails gives its error');
@@ -363,11 +362,11 @@ final class PipelineTest extends TestCase
         $part = Pipeline::for(Text::class);
         $wrongs = [
             // @phpstan-ignore argument.type, argument.templateType (unnamed on purpose: refused at runtime too)
-            static fn (): Pipeline => Construct::all([$part]),
+            static fn (): Pipeline => Pipeline::all([$part]),
             // @phpstan-ignore argument.type, argument.templateType (one unnamed)
-            static fn (): Pipeline => Construct::validateAll([$part, 'named' => $part]),
+            static fn (): Pipeline => Pipeline::validateAll([$part, 'named' => $part]),
             // @phpstan-ignore argument.type, argument.templateType (none)
-            static fn (): Pipeline => Construct::all([]),
+            static fn (): Pipeline => Pipeline::all([]),
         ];
         foreach ($wrongs as $wrong) {
             try {
@@ -415,7 +414,7 @@ final class PipelineTest extends TestCase
 
             return strlen($t->value) > 3 ? new TooLong() : strlen($t->value);
         });
-        $validate = Construct::validateAll(['text' => $notEmpty, 'length' => $short]);
+        $validate = Pipeline::validateAll(['text' => $notEmpty, 'length' => $short]);
 
         self::assertSame(['text' => 'hi', 'length' => 2], $validate(new Text('hi')));
         $invalid = $validate(new Text('toolong'));
@@ -423,7 +422,7 @@ final class PipelineTest extends TestCase
         self::assertEquals(['length' => new TooLong()], $invalid->errors, 'by the name of the part');
         $ran = [];
         $empty = Pipeline::for(Text::class)->pipe(static fn (Text $t): TooShort => new TooShort());
-        $both = Construct::validateAll(['text' => $empty, 'length' => $short]);
+        $both = Pipeline::validateAll(['text' => $empty, 'length' => $short]);
         self::assertEquals(new Invalid(['text' => new TooShort()]), $both(new Text('x')), 'the second part worked: only the first error');
         self::assertSame(['short'], $ran, 'every part ran');
     }
@@ -431,7 +430,7 @@ final class PipelineTest extends TestCase
     public function testValidateEachRunsEveryItemAndGivesEveryErrorByItem(): void
     {
         $length = Pipeline::for(Text::class)->pipe(static fn (Text $t): int|TooShort => $t->value === '' ? new TooShort() : strlen($t->value));
-        $validate = Construct::validateEach($length);
+        $validate = Pipeline::validateEach($length);
 
         self::assertSame([1, 2], $validate([new Text('a'), new Text('bb')]));
         self::assertEquals(new Invalid([1 => new TooShort(), 3 => new TooShort()]), $validate([new Text('a'), new Text(''), new Text('c'), new Text('')]));
@@ -440,7 +439,7 @@ final class PipelineTest extends TestCase
     public function testValidateEachKeysTheErrorsByPositionWhateverTheIterable(): void
     {
         $length = Pipeline::for(Text::class)->pipe(static fn (Text $t): int|TooShort => $t->value === '' ? new TooShort() : strlen($t->value));
-        $validate = Construct::validateEach($length);
+        $validate = Pipeline::validateEach($length);
 
         self::assertSame([1, 2], $validate(new Texts([new Text('a'), new Text('bb')])));
         self::assertEquals(new Invalid([1 => new TooShort()]), $validate(['ada' => new Text('a'), 'bob' => new Text('')]), 'by position, not by name');
@@ -457,15 +456,15 @@ final class PipelineTest extends TestCase
         $breaks = Pipeline::for(Text::class)->pipe(static fn (Text $t): int => throw new \RuntimeException('db down'));
         $short = Pipeline::for(Text::class)->pipe(static fn (Text $t): TooShort => new TooShort());
 
-        self::assertInstanceOf(BrokenPipe::class, Construct::validateAll(['short' => $short, 'breaks' => $breaks])(new Text('x')));
-        self::assertInstanceOf(BrokenPipe::class, Construct::validateEach($breaks)([new Text('x')]));
+        self::assertInstanceOf(BrokenPipe::class, Pipeline::validateAll(['short' => $short, 'breaks' => $breaks])(new Text('x')));
+        self::assertInstanceOf(BrokenPipe::class, Pipeline::validateEach($breaks)([new Text('x')]));
     }
 
     public function testConstructsNestAsSteps(): void
     {
         $length = Pipeline::for(Text::class)->pipe(static fn (Text $t): int => strlen($t->value));
         $pipeline = Pipeline::for(Text::class)
-            ->pipe(Construct::all(['length' => $length, 'upper' => Pipeline::for(Text::class)->pipe(static fn (Text $t): string => strtoupper($t->value))]))
+            ->pipe(Pipeline::all(['length' => $length, 'upper' => Pipeline::for(Text::class)->pipe(static fn (Text $t): string => strtoupper($t->value))]))
             ->pipe(static fn (array $p): Pair => new Pair(...$p))
             ->pipe(static fn (Pair $p): string => "$p->upper:$p->length");
 
@@ -481,7 +480,7 @@ final class PipelineTest extends TestCase
 
         self::assertSame(5, $check('hello'));
         self::assertInstanceOf(TooShort::class, $check('hi'));
-        self::assertSame([3, 4], Construct::each($check)(['one', 'four']));
+        self::assertSame([3, 4], Pipeline::each($check)(['one', 'four']));
         self::assertSame(2, $count([new Text('a'), new Text('b')]));
     }
 
@@ -513,7 +512,7 @@ final class PipelineTest extends TestCase
         self::assertSame(['list<Text>', 'list<' . Text::class . '>'], $describe(Pipeline::for(Type::listOf(Text::class))), 'named by the type with short class names');
         self::assertSame(['Answer', TooShort::class . '|' . TooLong::class], $describe(Pipeline::for(Type::anyOf(TooShort::class, TooLong::class), 'Answer')));
         self::assertSame(['Text', Text::class], $describe(Pipeline::for(Text::class)));
-        self::assertSame(['each Text', 'iterable<' . Text::class . '>'], $describe(Construct::each(Pipeline::for(Text::class))));
+        self::assertSame(['each Text', 'iterable<' . Text::class . '>'], $describe(Pipeline::each(Pipeline::for(Text::class))));
     }
 
     public function testAClassThatDoesNotExistIsRefused(): void
@@ -556,7 +555,7 @@ final class PipelineTest extends TestCase
             ->pipe(static fn (Text $t): Text|TooShort => strlen($t->value) < 2 ? new TooShort() : $t, 'Take the text')
             ->tee(static function (Text $t): void {
             }, 'Look at it')
-            ->pipe(Construct::all(['text' => Pipeline::for(Text::class)]), 'Keep it')
+            ->pipe(Pipeline::all(['text' => Pipeline::for(Text::class)]), 'Keep it')
             ->pipeError(static fn (TooShort $e): array => ['text' => new Text('short')], 'Answer short')
             ->pipe(static fn (array $values): Text => $values['text'])
             ->describe()->steps;

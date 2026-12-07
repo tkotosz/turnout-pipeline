@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Turnout\Tests\Fixtures\Types\Input;
 
-use Turnout\Construct;
 use Turnout\DomainError;
 use Turnout\Pipeline;
 use Turnout\Types\Type;
@@ -46,8 +45,8 @@ assertType('Turnout\Pipeline<list<Turnout\Tests\Fixtures\Types\Input\User>, int<
 
 // each and validateEach over strings
 $check = Pipeline::for(Type::string())->pipe(new CheckEmail());
-assertType('Turnout\Pipeline<iterable<string>, list<string>, Turnout\BrokenPipe|Turnout\Tests\Fixtures\Types\Input\InvalidEmail>', Construct::each($check));
-assertType('Turnout\Pipeline<iterable<string>, list<string>, Turnout\BrokenPipe|Turnout\Invalid<Turnout\Tests\Fixtures\Types\Input\InvalidEmail>>', Construct::validateEach($check));
+assertType('Turnout\Pipeline<iterable<string>, list<string>, Turnout\BrokenPipe|Turnout\Tests\Fixtures\Types\Input\InvalidEmail>', Pipeline::each($check));
+assertType('Turnout\Pipeline<iterable<string>, list<string>, Turnout\BrokenPipe|Turnout\Invalid<Turnout\Tests\Fixtures\Types\Input\InvalidEmail>>', Pipeline::validateEach($check));
 
 // a handler pipeline from a union of errors
 $answer = Pipeline::for(Type::anyOf(Taken::class, Down::class), 'Answer')->pipe(static fn (Taken|Down $e): Response => new Response());

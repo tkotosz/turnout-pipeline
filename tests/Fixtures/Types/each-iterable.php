@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Turnout\Tests\Fixtures\Types\EachIterable;
 
-use Turnout\Construct;
 use Turnout\DomainError;
 use Turnout\Pipeline;
 use Turnout\Types\Type;
@@ -25,9 +24,9 @@ final class Users implements \IteratorAggregate
 /** @return \Generator<int, User> */
 function users(): \Generator { yield new User(); }
 
-$names = Construct::each(Pipeline::for(User::class)->pipe(new Name()));
+$names = Pipeline::each(Pipeline::for(User::class)->pipe(new Name()));
 assertType('Turnout\Pipeline<iterable<Turnout\Tests\Fixtures\Types\EachIterable\User>, list<string>, Turnout\BrokenPipe|Turnout\Tests\Fixtures\Types\EachIterable\Missing>', $names);
-assertType('Turnout\Pipeline<iterable<Turnout\Tests\Fixtures\Types\EachIterable\User>, list<string>, Turnout\BrokenPipe|Turnout\Invalid<Turnout\Tests\Fixtures\Types\EachIterable\Missing>>', Construct::validateEach(Pipeline::for(User::class)->pipe(new Name())));
+assertType('Turnout\Pipeline<iterable<Turnout\Tests\Fixtures\Types\EachIterable\User>, list<string>, Turnout\BrokenPipe|Turnout\Invalid<Turnout\Tests\Fixtures\Types\EachIterable\Missing>>', Pipeline::validateEach(Pipeline::for(User::class)->pipe(new Name())));
 
 // what goes in: a list, a collection, a generator, an array keyed by name; a list comes out
 assertType('list<string>|Turnout\BrokenPipe|Turnout\Tests\Fixtures\Types\EachIterable\Missing', $names([new User()]));
@@ -39,4 +38,4 @@ $names(['ada' => new User()]);
 assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\EachIterable\Users, list<string>, Turnout\BrokenPipe|Turnout\Tests\Fixtures\Types\EachIterable\Missing>', Pipeline::for(Users::class)->pipe($names));
 
 // over strings
-assertType('Turnout\Pipeline<iterable<string>, list<int<0, max>>, Turnout\BrokenPipe>', Construct::each(Pipeline::for(Type::string())->pipe(static fn (string $s): int => strlen($s))));
+assertType('Turnout\Pipeline<iterable<string>, list<int<0, max>>, Turnout\BrokenPipe>', Pipeline::each(Pipeline::for(Type::string())->pipe(static fn (string $s): int => strlen($s))));

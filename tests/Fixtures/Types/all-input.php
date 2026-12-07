@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Turnout\Tests\Fixtures\Types\AllInput;
 
-use Turnout\Construct;
 use Turnout\Pipeline;
 
 use function PHPStan\Testing\assertType;
@@ -21,7 +20,7 @@ final class FindOrders { public function __invoke(HasId $h): Orders { return new
 // Request), not what any of them takes (HasId would let a Job through to FindUser)
 $user = Pipeline::for(Request::class)->pipe(new FindUser());
 $orders = Pipeline::for(HasId::class)->pipe(new FindOrders());
-assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\AllInput\Request, array{user: Turnout\Tests\Fixtures\Types\AllInput\User, orders: Turnout\Tests\Fixtures\Types\AllInput\Orders}, Turnout\BrokenPipe>', Construct::all(['user' => $user, 'orders' => $orders]));
-assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\AllInput\Request, array{orders: Turnout\Tests\Fixtures\Types\AllInput\Orders, user: Turnout\Tests\Fixtures\Types\AllInput\User}, Turnout\BrokenPipe>', Construct::validateAll(['orders' => $orders, 'user' => $user]));
+assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\AllInput\Request, array{user: Turnout\Tests\Fixtures\Types\AllInput\User, orders: Turnout\Tests\Fixtures\Types\AllInput\Orders}, Turnout\BrokenPipe>', Pipeline::all(['user' => $user, 'orders' => $orders]));
+assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\AllInput\Request, array{orders: Turnout\Tests\Fixtures\Types\AllInput\Orders, user: Turnout\Tests\Fixtures\Types\AllInput\User}, Turnout\BrokenPipe>', Pipeline::validateAll(['orders' => $orders, 'user' => $user]));
 // a part alone: its own input
-assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\AllInput\HasId, array{orders: Turnout\Tests\Fixtures\Types\AllInput\Orders}, Turnout\BrokenPipe>', Construct::all(['orders' => $orders]));
+assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\AllInput\HasId, array{orders: Turnout\Tests\Fixtures\Types\AllInput\Orders}, Turnout\BrokenPipe>', Pipeline::all(['orders' => $orders]));

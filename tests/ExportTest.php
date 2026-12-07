@@ -6,7 +6,6 @@ namespace Turnout\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Turnout\BrokenPipe;
-use Turnout\Construct;
 use Turnout\Description\PipelineDescription;
 use Turnout\Examples\Users\App;
 use Turnout\Examples\Users\Users;
@@ -162,7 +161,7 @@ final class ExportTest extends TestCase
     public function testAConstructUsedAsAStepIsTheConstructItself(): void
     {
         $exported = self::json(Pipeline::for(Word::class, 'Both')
-            ->pipe(Construct::all([
+            ->pipe(Pipeline::all([
                 'first' => Pipeline::for(Word::class)->pipe(static fn (Word $w): string => $w->value),
                 'second' => Pipeline::for(Word::class)->pipe(static fn (Word $w): string|Long => strlen($w->value) > 10 ? new Long() : $w->value),
             ]))

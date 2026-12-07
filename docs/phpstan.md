@@ -32,11 +32,11 @@ includes:
 | `->pipe($step)`, step returning `B\|E` | value `B`; errors grow by `E`, and by `BrokenPipe` unless the step declares it throws nothing (`#[NoThrow]`, `@throws void`) or is a pipeline |
 | `->tee($action)` | value unchanged; errors grow by what the action returns, and by `BrokenPipe` unless it declares it throws nothing |
 | `->pipeError($handler)`, taking `E`, returning `R\|F` | errors lose `E`, grow by `F` (and `BrokenPipe` unless it declares it throws nothing); the value grows by `R` |
-| `Construct::choose(...)` | the pipelines' values; their errors, `NotAccepted` replaced by `NoneAccepted` |
-| `Construct::each($p)` | `Pipeline<iterable<In>, list<Out>, Err>`: an array, a collection or a generator in, a list out |
-| `Construct::all(['a' => $p, 'b' => $q])` | input: what every part takes (each gets the same input); value: the parts' values by name, `array{a: A, b: B}`; errors: the parts' |
-| `Construct::validateAll(['a' => $p, 'b' => $q])` | value: the same; errors: `Invalid<the parts' errors>` (none when no part gives a domain error), a part's `BrokenPipe` as it is |
-| `Construct::validateEach($p)` | `Pipeline<iterable<In>, list<Out>, Invalid<Err>\|BrokenPipe>` |
+| `Pipeline::choose(...)` | the pipelines' values; their errors, `NotAccepted` replaced by `NoneAccepted` |
+| `Pipeline::each($p)` | `Pipeline<iterable<In>, list<Out>, Err>`: an array, a collection or a generator in, a list out |
+| `Pipeline::all(['a' => $p, 'b' => $q])` | input: what every part takes (each gets the same input); value: the parts' values by name, `array{a: A, b: B}`; errors: the parts' |
+| `Pipeline::validateAll(['a' => $p, 'b' => $q])` | value: the same; errors: `Invalid<the parts' errors>` (none when no part gives a domain error), a part's `BrokenPipe` as it is |
+| `Pipeline::validateEach($p)` | `Pipeline<iterable<In>, list<Out>, Invalid<Err>\|BrokenPipe>` |
 
 A step's return type is the source of everything: write it (`User|UserNotFound`). A step without
 one is `mixed`, and the pipeline knows nothing after it.
@@ -68,7 +68,6 @@ declare(strict_types=1);
 
 // PHPStan: Offset 'label' does not exist on array{name: string, stock: int}.
 
-use Turnout\Construct;
 use Turnout\Pipeline;
 
 require 'vendor/autoload.php';
@@ -80,7 +79,7 @@ final readonly class Item
     }
 }
 
-$describe = Construct::all([
+$describe = Pipeline::all([
     'name' => Pipeline::for(Item::class)->pipe(static fn (Item $i): string => $i->name),
     'stock' => Pipeline::for(Item::class)->pipe(static fn (Item $i): int => $i->stock),
 ])->pipe(static fn (array $values): string => "{$values['name']}: {$values['label']}");

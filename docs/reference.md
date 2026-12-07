@@ -36,15 +36,15 @@ them.
 `->matches($value)` tells whether a value is of it (PHPStan narrows the value), `->toString()`
 writes it as PHPDoc does. The package's README has the rest.
 
-## Construct
+## Constructs
 
 | Method | What it gives | Explained in |
 | --- | --- | --- |
-| `Construct::choose(Pipeline ...$choices)` | the first pipeline that accepts the input (does not give `NotAccepted`); `NoneAccepted` when none does | [Constructs](constructs.md#choose-the-first-pipeline-that-accepts-the-input) |
-| `Construct::each(Pipeline $each)` | the pipeline run for every item of an iterable, a list of their values out; the first error stops it | [Constructs](constructs.md#each-a-pipeline-for-every-item) |
-| `Construct::all(array $parts)`, the parts by name | the parts run on one input, their values by name; the first error stops it | [Constructs](constructs.md#all-several-pipelines-on-one-input-their-values-by-name) |
-| `Construct::validateAll(array $parts)`, the parts by name | every part runs; their values by name, or one `Invalid` with every error by the part's name | [Constructs](constructs.md#validateall-every-check-every-problem-at-once) |
-| `Construct::validateEach(Pipeline $each)` | every item of an iterable runs; a list of their values, or one `Invalid` with every item's error by position | [Constructs](constructs.md#validateeach-every-item-every-problem-at-once) |
+| `Pipeline::choose(Pipeline ...$choices)` | the first pipeline that accepts the input (does not give `NotAccepted`); `NoneAccepted` when none does | [Constructs](constructs.md#choose-the-first-pipeline-that-accepts-the-input) |
+| `Pipeline::each(Pipeline $each)` | the pipeline run for every item of an iterable, a list of their values out; the first error stops it | [Constructs](constructs.md#each-a-pipeline-for-every-item) |
+| `Pipeline::all(array $parts)`, the parts by name | the parts run on one input, their values by name; the first error stops it | [Constructs](constructs.md#all-several-pipelines-on-one-input-their-values-by-name) |
+| `Pipeline::validateAll(array $parts)`, the parts by name | every part runs; their values by name, or one `Invalid` with every error by the part's name | [Constructs](constructs.md#validateall-every-check-every-problem-at-once) |
+| `Pipeline::validateEach(Pipeline $each)` | every item of an iterable runs; a list of their values, or one `Invalid` with every item's error by position | [Constructs](constructs.md#validateeach-every-item-every-problem-at-once) |
 
 ## Errors
 

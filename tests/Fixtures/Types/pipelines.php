@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Turnout\Tests\Fixtures\Types;
 
-use Turnout\Construct;
 use Turnout\DomainError;
 use Turnout\NoThrow;
 use Turnout\NotAccepted;
@@ -51,9 +50,9 @@ assertType('Turnout\Tests\Fixtures\Types\Response', $all(new Request()));
 $guarded = Pipeline::for(Request::class)
     ->pipe(static fn (Request $r): Request|NotAccepted => $r->path === '' ? new NotAccepted() : $r)
     ->pipe(new Parse());
-assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\Request, Turnout\Tests\Fixtures\Types\User, Turnout\BrokenPipe|Turnout\NoneAccepted|Turnout\Tests\Fixtures\Types\InvalidRequest>', Construct::choose($guarded, $parsed));
+assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\Request, Turnout\Tests\Fixtures\Types\User, Turnout\BrokenPipe|Turnout\NoneAccepted|Turnout\Tests\Fixtures\Types\InvalidRequest>', Pipeline::choose($guarded, $parsed));
 
-assertType('Turnout\Pipeline<iterable<Turnout\Tests\Fixtures\Types\Request>, list<Turnout\Tests\Fixtures\Types\User>, Turnout\BrokenPipe|Turnout\Tests\Fixtures\Types\InvalidRequest>', Construct::each($parsed));
+assertType('Turnout\Pipeline<iterable<Turnout\Tests\Fixtures\Types\Request>, list<Turnout\Tests\Fixtures\Types\User>, Turnout\BrokenPipe|Turnout\Tests\Fixtures\Types\InvalidRequest>', Pipeline::each($parsed));
 
 $orders = Pipeline::for(Request::class)->pipe(static fn (Request $r): Orders|Down => $r->path === '' ? new Down() : new Orders());
 final class CountOrTaken
@@ -62,7 +61,7 @@ final class CountOrTaken
     public function __invoke(array $parts): int|Taken { return random_int(0, 1) === 0 ? new Taken() : random_int(1, 9); }
 }
 // all: the values by name; the next step uses them
-$joined = Construct::all(['user' => $parsed, 'orders' => $orders]);
+$joined = Pipeline::all(['user' => $parsed, 'orders' => $orders]);
 assertType('Turnout\\Pipeline<Turnout\\Tests\\Fixtures\\Types\\Request, array{user: Turnout\\Tests\\Fixtures\\Types\\User, orders: Turnout\\Tests\\Fixtures\\Types\\Orders}, Turnout\\BrokenPipe|Turnout\\Tests\\Fixtures\\Types\\Down|Turnout\\Tests\\Fixtures\\Types\\InvalidRequest>', $joined);
 assertType('Turnout\\Pipeline<Turnout\\Tests\\Fixtures\\Types\\Request, Turnout\\Tests\\Fixtures\\Types\\UserWithOrders, Turnout\\BrokenPipe|Turnout\\Tests\\Fixtures\\Types\\Down|Turnout\\Tests\\Fixtures\\Types\\InvalidRequest>', $joined->pipe(static fn (array $parts): UserWithOrders => new UserWithOrders(...$parts)));
 assertType('Turnout\\Pipeline<Turnout\\Tests\\Fixtures\\Types\\Request, int, Turnout\\BrokenPipe|Turnout\\Tests\\Fixtures\\Types\\Down|Turnout\\Tests\\Fixtures\\Types\\InvalidRequest|Turnout\\Tests\\Fixtures\\Types\\Taken>', $joined->pipe(new CountOrTaken()));
@@ -81,4 +80,4 @@ assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\Taken, Turnout\Tests\F
 assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\Types\Request, Turnout\Tests\Fixtures\Types\Response, Turnout\BrokenPipe|Turnout\Tests\Fixtures\Types\Down|Turnout\Tests\Fixtures\Types\InvalidRequest>', $saved->pipeError($answerTaken));
 
 // a pipeline with every error handled can be used further: no unresolvable type
-assertType('Turnout\Pipeline<iterable<Turnout\Tests\Fixtures\Types\Request>, list<Turnout\Tests\Fixtures\Types\Response>, *NEVER*>', Construct::each($all));
+assertType('Turnout\Pipeline<iterable<Turnout\Tests\Fixtures\Types\Request>, list<Turnout\Tests\Fixtures\Types\Response>, *NEVER*>', Pipeline::each($all));
