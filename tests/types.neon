@@ -1,5 +1,7 @@
 # PHPStan on the fixtures, as an application would run it: with the library's extension.
 includes:
+    - ../vendor/pipeline/phpstan-utility-types/extension.neon
+    - ../vendor/pipeline/phpstan-no-throw/extension.neon
     - ../extension.neon
 
 parameters:

@@ -129,7 +129,7 @@ final readonly class Pipeline
      */
     public function __invoke(mixed $input): mixed
     {
-        // @phpstan-ignore pipeline.noThrow.mayThrow (run() turns every exception into a BrokenPipe but for one from code that declared it throws nothing, which is meant to leave)
+        // @phpstan-ignore noThrow.mayThrow (run() turns every exception into a BrokenPipe but for one from code that declared it throws nothing, which is meant to leave)
         return $this->run($input);
     }
 

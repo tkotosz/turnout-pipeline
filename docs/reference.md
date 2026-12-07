@@ -81,7 +81,7 @@ them.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `pipeline.noThrow.attributes` | `[Pipeline\NoThrow]` | the attributes that declare code throws nothing, beside `@throws void` |
-| `pipeline.noThrow.trustBuiltins` | `true` | code declaring it throws nothing may call PHP's built-in functions |
+| `noThrow.attributes` | `[Pipeline\NoThrow]` | the attributes that declare code throws nothing, beside `@throws void` |
+| `noThrow.trustBuiltins` | `true` | code declaring it throws nothing may call PHP's built-in functions |
 
 The rest is in [PHPStan](phpstan.md).

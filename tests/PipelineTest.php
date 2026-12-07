@@ -160,7 +160,7 @@ final class PipelineTest extends TestCase
         $failing = Pipeline::for(Text::class)
             ->pipe(static fn (Text $t): TooShort => new TooShort())
             // a wrong claim, on purpose: the library's PHPStan rule reports it, the runtime must not hide it
-            // @phpstan-ignore pipeline.noThrow.arrowFunction
+            // @phpstan-ignore noThrow.arrowFunction
             ->pipeError(#[NoThrow] static fn (TooShort $e): string => throw $exception);
         // a BrokenPipe handler around it does not get it: the exception leaves the run as it was
         $pipeline = $nest($failing)->pipeError(static fn (BrokenPipe $e): string => 'turned into a BrokenPipe');
@@ -178,7 +178,7 @@ final class PipelineTest extends TestCase
         $exception = new \RuntimeException('the claim was wrong');
         $marked = Pipeline::for(Text::class)
             // a wrong claim, on purpose: the library's PHPStan rule reports it, the runtime must not hide it
-            // @phpstan-ignore pipeline.noThrow.arrowFunction
+            // @phpstan-ignore noThrow.arrowFunction
             ->pipe(Pipeline::for(Text::class)->pipe(#[NoThrow] static fn (Text $t): string => throw $exception))
             ->pipeError(static fn (BrokenPipe $e): string => 'turned into a BrokenPipe');
         $unmarked = Pipeline::for(Text::class)
@@ -196,7 +196,7 @@ final class PipelineTest extends TestCase
         $exception = new \RuntimeException('the claim was wrong');
         $declared = Pipeline::for(Text::class)
             // a wrong claim, on purpose: the library's PHPStan rule reports it, the runtime must not hide it
-            // @phpstan-ignore pipeline.noThrow.arrowFunction
+            // @phpstan-ignore noThrow.arrowFunction
             ->pipe(/** @throws void */ static fn (Text $t): string => throw $exception)
             ->pipeError(static fn (\Pipeline\DomainError $e): string => 'turned into an error');
 
@@ -454,7 +454,7 @@ final class PipelineTest extends TestCase
         $exception = new \LogicException('handling failed');
         $pipeline = Pipeline::for(Text::class)->pipe(Pipeline::for(Text::class)
             ->pipe(static fn (Text $t): TooShort => new TooShort())
-            // @phpstan-ignore pipeline.noThrow.arrowFunction (a wrong claim, on purpose)
+            // @phpstan-ignore noThrow.arrowFunction (a wrong claim, on purpose)
             ->pipeError(#[NoThrow] static fn (TooShort $e): string => throw $exception));
 
         try {
