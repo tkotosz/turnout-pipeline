@@ -64,9 +64,10 @@ The pictures on this page are of the example application (`examples/Users`, serv
 
 Double-click a chip marked **⤵ opens**: a nested pipeline, a handler that is a pipeline, or a
 construct. The breadcrumb at the top leads back; Esc goes back one level, and so does the
-browser's back button. The address says where you are (the boards opened, by title, the chip
-picked, the run replayed and its step), so a reload lands in the same place and a link to it can
-be shared: `http://127.0.0.1:8070/Users/choose/Create%20a%20user?chip=SaveUser`. Inside:
+browser's back button. The address says where you are (the boards opened, by their titles as
+slugs, the chip picked, the run replayed and its step), so a reload lands in the same place and a
+link to it can be shared: `http://127.0.0.1:8070/Users/choose/create-a-user?chip=saveuser`.
+Inside:
 
 - **choose**: the choices in turn. The input comes on the value rail into the first choice;
   what a choice does not accept goes on a middle rail to the next; the last one not accepting it
