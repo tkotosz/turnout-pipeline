@@ -67,14 +67,14 @@ final readonly class Pipeline
      * @template TStep
      * @param callable(TOut): TStep $step a callable, or another pipeline
      * @param string|null $name what people read for it (in a picture of the pipeline), instead of its class or its types
-     * @return Pipeline<TIn, (TStep is DomainError ? never : TStep), TErr|(TStep is DomainError ? TStep : never)|DeclaredThrows<'step', BrokenPipe>>
+     * @return Pipeline<TIn, Exclude<TStep, DomainError>, TErr|Extract<TStep, DomainError>|DeclaredThrows<'step', BrokenPipe>>
      */
     public function pipe(callable $step, ?string $name = null): self
     {
         /** @var callable(mixed): mixed $step */
         $stage = new StepStage($step instanceof self ? $step->stages : $step, $name);
 
-        /** @var Pipeline<TIn, (TStep is DomainError ? never : TStep), TErr|(TStep is DomainError ? TStep : never)|DeclaredThrows<'step', BrokenPipe>> */
+        /** @var Pipeline<TIn, Exclude<TStep, DomainError>, TErr|Extract<TStep, DomainError>|DeclaredThrows<'step', BrokenPipe>> */
         return new self($this->stages->with($stage));
     }
 
@@ -86,14 +86,14 @@ final readonly class Pipeline
      * @template TResult
      * @param callable(TOut): TResult $action a callable, or another pipeline
      * @param string|null $name what people read for it (in a picture of the pipeline), instead of its class or its types
-     * @return Pipeline<TIn, TOut, TErr|(TResult is DomainError ? TResult : never)|DeclaredThrows<'action', BrokenPipe>>
+     * @return Pipeline<TIn, TOut, TErr|Extract<TResult, DomainError>|DeclaredThrows<'action', BrokenPipe>>
      */
     public function tee(callable $action, ?string $name = null): self
     {
         /** @var callable(mixed): mixed $action */
         $stage = new TeeStage($action instanceof self ? $action->stages : $action, $name);
 
-        /** @var Pipeline<TIn, TOut, TErr|(TResult is DomainError ? TResult : never)|DeclaredThrows<'action', BrokenPipe>> */
+        /** @var Pipeline<TIn, TOut, TErr|Extract<TResult, DomainError>|DeclaredThrows<'action', BrokenPipe>> */
         return new self($this->stages->with($stage));
     }
 
@@ -107,14 +107,14 @@ final readonly class Pipeline
      * @template TResult
      * @param callable(THandled): TResult $handler its first parameter names the errors it takes
      * @param string|null $name what people read for it (in a picture of the pipeline), instead of its class or its types
-     * @return Pipeline<TIn, TOut|(TResult is DomainError ? never : TResult), Exclude<TErr, THandled>|(TResult is DomainError ? TResult : never)|DeclaredThrows<'handler', BrokenPipe>>
+     * @return Pipeline<TIn, TOut|Exclude<TResult, DomainError>, Exclude<TErr, THandled>|Extract<TResult, DomainError>|DeclaredThrows<'handler', BrokenPipe>>
      */
     public function pipeError(callable $handler, ?string $name = null): self
     {
         /** @var callable(DomainError): mixed $handler */
         $stage = new HandlerStage($handler instanceof self ? $handler->stages : $handler, $name);
 
-        /** @var Pipeline<TIn, TOut|(TResult is DomainError ? never : TResult), Exclude<TErr, THandled>|(TResult is DomainError ? TResult : never)|DeclaredThrows<'handler', BrokenPipe>> */
+        /** @var Pipeline<TIn, TOut|Exclude<TResult, DomainError>, Exclude<TErr, THandled>|Extract<TResult, DomainError>|DeclaredThrows<'handler', BrokenPipe>> */
         return new self($this->stages->with($stage));
     }
 

@@ -7,5 +7,5 @@ includes:
 parameters:
     level: max
     excludePaths:
-        # the docs' pipelines, for drawing them: not a snippet
-        - ../var/docs/pipelines.php
+        # the script writing the docs' pipelines as documents, for drawing them: not a snippet
+        - ../var/docs/documents.php

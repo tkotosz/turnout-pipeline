@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Tests\Docs;
 
-use Turnout\Pipeline\Export\PipelineExport;
-use Turnout\Pipeline\Pipeline;
 
 /**
  * The code of the documentation: every ```php block of README.md and docs/*.md, written as files
@@ -67,36 +65,43 @@ final class Snippets
                 $drawn[] = ['file' => "{$snippet['name']}.php", ...$snippet['shot']];
             }
         }
-        foreach ($drawn as $shot) {
-            $pipeline = self::pipelineIn("$folder/{$shot['file']}", $shot['variable']);
-            $document = PipelineExport::of($pipeline->named($shot['image'])->describe());
-            file_put_contents("$folder/pipelines/{$shot['image']}.json", json_encode($document, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n");
+        // the pipelines are built by running their snippets: in a process of their own, as the
+        // snippets declare classes (a second run in this one would declare them again)
+        $list = var_export(array_map(static fn (array $shot): array => [$shot['image'], $shot['file'], $shot['variable']], $drawn), true);
+        file_put_contents("$folder/documents.php", <<<PHP
+            <?php
+
+            declare(strict_types=1);
+
+            // Writes the pipelines the docs draw as documents, each named after its picture, from the
+            // snippet it sits under, run as the snippet runs (what it prints is dropped). Written and
+            // run by the docs test.
+
+            require dirname(__DIR__, 2) . '/vendor/autoload.php';
+
+            foreach ($list as [\$image, \$file, \$variable]) {
+                \$pipeline = (static function () use (\$file, \$variable): mixed {
+                    ob_start();
+                    try {
+                        require __DIR__ . '/' . \$file;
+                    } finally {
+                        ob_end_clean();
+                    }
+
+                    return get_defined_vars()[\$variable] ?? null;
+                })();
+                if (!\$pipeline instanceof \\Turnout\\Pipeline\\Pipeline) {
+                    fwrite(STDERR, "\$file: no pipeline in \$\$variable\\n");
+                    exit(1);
+                }
+                \$document = \\Turnout\\Pipeline\\Export\\PipelineExport::of(\$pipeline->named(\$image)->describe());
+                file_put_contents(__DIR__ . "/pipelines/\$image.json", json_encode(\$document, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\\n");
+            }
+            PHP);
+        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg("$folder/documents.php") . ' 2>&1', $output, $code);
+        if ($code !== 0) {
+            throw new \RuntimeException('The docs pictures\' pipelines could not be written: ' . implode("\n", $output));
         }
         file_put_contents("$folder/shots.json", json_encode(array_map(static fn (array $shot): array => ['image' => $shot['image'], 'path' => $shot['path']], $drawn), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . "\n");
-    }
-
-    /**
-     * The pipeline a snippet builds in a variable, run as the snippet runs (what it prints is dropped).
-     *
-     * @return Pipeline<never, mixed, \Turnout\Pipeline\DomainError>
-     */
-    private static function pipelineIn(string $file, string $variable): Pipeline
-    {
-        $defined = (static function (string $file): array {
-            ob_start();
-            try {
-                require $file;
-            } finally {
-                ob_end_clean();
-            }
-
-            return get_defined_vars();
-        })($file);
-        $pipeline = $defined[$variable] ?? null;
-        if (!$pipeline instanceof Pipeline) {
-            throw new \LogicException("$file: no pipeline in \$$variable");
-        }
-
-        return $pipeline;
     }
 }
