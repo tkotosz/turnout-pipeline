@@ -6,17 +6,35 @@ namespace Turnout\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Turnout\BrokenPipe;
-use Turnout\Examples\Users\App;
-use Turnout\Examples\Users\Request;
-use Turnout\Examples\Users\User;
-use Turnout\Examples\Users\Users;
+use Turnout\NoneAccepted;
+use Turnout\NotAccepted;
 use Turnout\NoThrow;
-use Turnout\Viewer\Export;
 use Turnout\Pipeline;
 use Turnout\Trace\Keep;
 use Turnout\Trace\Recorder;
 use Turnout\Trace\Summary;
 use Turnout\Trace\Traces;
+use Turnout\Viewer\Export;
+
+/** A value with two fields, as a trace shows it. */
+final readonly class Response
+{
+    public function __construct(public int $status, public string $body)
+    {
+    }
+}
+
+/** A value with more fields than a trace shows in short, some of them lists. */
+final readonly class Request
+{
+    /**
+     * @param array<string, string> $body
+     * @param list<array<string, string>> $rows
+     */
+    public function __construct(public string $method, public string $path, public array $body = [], public array $rows = [])
+    {
+    }
+}
 
 /** Runs recorded: every event tied to its stage on the board, and kept as files. */
 final class TraceTest extends TestCase
@@ -43,77 +61,71 @@ final class TraceTest extends TestCase
 
     public function testEveryEventIsTiedToItsStageOnTheBoard(): void
     {
-        $app = self::app();
-        $recorder = new Recorder($app);
+        $words = self::words();
+        $recorder = new Recorder($words);
 
-        $app->run(new Request('POST', '/users', ['name' => 'ada2', 'email' => 'ada@example.com', 'password' => 'correct horse', 'confirm' => 'correct horse', 'terms' => 'yes']), $recorder);
+        $words->run(new Word('extraordinarily'), $recorder);
 
-        $titles = self::titles(Export::of($app->describe()));
+        $titles = self::titles(Export::of($words->describe()));
         $ran = array_map(static fn (array $e): string => $titles[$e['stage']] . ' ' . $e['event'] . ' ' . $e['value']['type'], $recorder->events());
         self::assertSame([
-            'choose in Request',
-            'Route in Request',
-            'Route out Request',
-            'validate all in Request',
-            'CheckName in Request', 'CheckName out string',
-            'CheckEmail in Request', 'CheckEmail out string',
-            'CheckPassword in Request', 'CheckPassword out string',
-            'CheckConfirmation in Request', 'CheckConfirmation out string',
-            'CheckTerms in Request', 'CheckTerms out bool',
-            'validate all out array(5)',
-            'Make the user in array(5)', 'Make the user out User',
-            'SaveUser in User',
-            'SaveUser out UserAlreadyExists',
-            'Answer a conflict in UserAlreadyExists',
-            'LogConflict in UserAlreadyExists', 'LogConflict out null',
-            'Conflict in UserAlreadyExists', 'Conflict out Response',
-            'Answer a conflict out Response',
-            'choose out Response',
+            'choose in Word',
+            'Only one in Word', 'Only one out Word',
+            'validate all in Word',
+            'Read it in Word', 'Read it out string',
+            'Count it in Word', 'Count it out int',
+            'validate all out array(2)',
+            'Make the word in array(2)', 'Make the word out Word',
+            'CheckLength in Word', 'CheckLength out Long',
+            'Answer too long in Long',
+            'Log it in Long', 'Log it out null',
+            'Say so in Long', 'Say so out string',
+            'Answer too long out string',
+            'choose out string',
         ], $ran);
     }
 
     public function testAPipelineUsedInTwoPlacesGetsItsEventsAtEach(): void
     {
-        $app = self::app();
-        $taken = ['name' => 'ada2', 'email' => 'ada@example.com'];
-        $first = new Recorder($app);
-        $app->run(new Request('POST', '/users', [...$taken, 'password' => 'correct horse', 'confirm' => 'correct horse', 'terms' => 'yes']), $first);
-        $second = new Recorder($app);
-        $app->run(new Request('POST', '/users/import', rows: [$taken]), $second);
+        $words = self::words();
+        $first = new Recorder($words);
+        $words->run(new Word('extraordinarily'), $first);
+        $second = new Recorder($words);
+        $words->run(new Word('one,extraordinarily'), $second);
 
-        $titles = self::titles(Export::of($app->describe()));
-        $answer = static fn (Recorder $r): array => array_values(array_unique(array_map(static fn (array $e): string => $e['stage'], array_filter($r->events(), static fn (array $e): bool => $titles[$e['stage']] === 'Answer a conflict'))));
-        self::assertCount(2, array_unique([...$answer($first), ...$answer($second)]), 'the conflict handler of the sign-up and of the import are two stages');
+        $titles = self::titles(Export::of($words->describe()));
+        $answer = static fn (Recorder $r): array => array_values(array_unique(array_map(static fn (array $e): string => $e['stage'], array_filter($r->events(), static fn (array $e): bool => $titles[$e['stage']] === 'Answer too long'))));
+        self::assertCount(2, array_unique([...$answer($first), ...$answer($second)]), 'the handler of one word and of many words are two stages');
     }
 
     public function testAnEachGivesTheEventsOfEveryItem(): void
     {
-        $app = self::app();
-        $recorder = new Recorder($app);
-        $app->run(new Request('GET', '/users'), $recorder);
+        $words = self::words();
+        $recorder = new Recorder($words);
+        $words->run(new Word('one,two'), $recorder);
 
-        $titles = self::titles(Export::of($app->describe()));
-        $described = array_filter($recorder->events(), static fn (array $e): bool => $titles[$e['stage']] === 'Describe' && $e['event'] === 'out');
-        self::assertCount(2, $described, 'once per user');
+        $titles = self::titles(Export::of($words->describe()));
+        $checked = array_filter($recorder->events(), static fn (array $e): bool => $titles[$e['stage']] === 'CheckLength' && $e['event'] === 'out');
+        self::assertCount(2, $checked, 'once per word');
     }
 
     public function testFailuresOnlyKeepsTheRunsWhereSomethingBroke(): void
     {
         $traces = new Traces($this->folder, Keep::Failures);
-        $app = self::app();
-        $fragile = Pipeline::for(Text::class, 'Fragile')
-            ->pipe(static fn (Text $t): string => $t->value === '' ? throw new \RuntimeException('empty') : $t->value)
+        $words = self::words();
+        $fragile = Pipeline::for(Word::class, 'Fragile')
+            ->pipe(static fn (Word $w): string => $w->value === '' ? throw new \RuntimeException('empty') : $w->value)
             ->pipeError(#[NoThrow] static fn (BrokenPipe $e): string => 'broken');
 
-        $traces->run('Users', $app, new Request('GET', '/users/ada'));
-        $traces->run('Users', $app, new Request('GET', '/users/bob'));      // a 404 answered: the flow working
-        $traces->run('Fragile', $fragile, new Text('fine'));
-        $traces->run('Fragile', $fragile, new Text(''), 'an empty text');
+        $traces->run('Words', $words, new Word('one'));
+        $traces->run('Words', $words, new Word('extraordinarily'));   // a word too long, answered: the flow working
+        $traces->run('Fragile', $fragile, new Word('fine'));
+        $traces->run('Fragile', $fragile, new Word(''), 'an empty word');
 
-        self::assertSame([], $traces->runs('Users'));
+        self::assertSame([], $traces->runs('Words'));
         $runs = $traces->runs('Fragile');
         self::assertCount(1, $runs);
-        self::assertSame(['value', true, 'string', 'an empty text'], [$runs[0]['outcome'], $runs[0]['failed'], $runs[0]['result']['type'], $runs[0]['label']]);
+        self::assertSame(['value', true, 'string', 'an empty word'], [$runs[0]['outcome'], $runs[0]['failed'], $runs[0]['result']['type'], $runs[0]['label']]);
         $trace = $traces->trace('Fragile', $runs[0]['id']);
         self::assertNotNull($trace);
         self::assertSame(['Fragile', 'failed'], [$trace['pipeline'], $trace['events'][1]['event'] ?? null]);
@@ -122,28 +134,28 @@ final class TraceTest extends TestCase
     public function testEveryRunIsKeptUpToTheMostOldestRemovedFirst(): void
     {
         $traces = new Traces($this->folder, Keep::Every, most: 2);
-        $app = self::app();
-        foreach (['/users/ada', '/users/alan', '/users/bob'] as $path) {
-            $traces->run('Users', $app, new Request('GET', $path));
+        $words = self::words();
+        foreach (['one', 'two', 'three'] as $word) {
+            $traces->run('Words', $words, new Word($word));
         }
 
-        $runs = $traces->runs('Users');
+        $runs = $traces->runs('Words');
         self::assertCount(2, $runs);
         self::assertGreaterThan($runs[1]['id'], $runs[0]['id'], 'newest first');
     }
 
     public function testValuesAreLeftOutUnlessAskedFor(): void
     {
-        $app = self::app();
-        $request = new Request('GET', '/users');
+        $words = self::words();
+        $word = new Word('ada');
         $without = new Traces($this->folder . '/without', Keep::Every);
         $with = new Traces($this->folder . '/with', Keep::Every, values: true);
-        $without->run('Users', $app, $request);
-        $with->run('Users', $app, $request);
+        $without->run('Words', $words, $word);
+        $with->run('Words', $words, $word);
 
-        $text = static fn (Traces $t): array => array_values(array_filter(array_map(static fn (array $e): ?string => $e['value']['text'] ?? null, $t->trace('Users', $t->runs('Users')[0]['id'])['events'] ?? [])));
+        $text = static fn (Traces $t): array => array_values(array_filter(array_map(static fn (array $e): ?string => $e['value']['text'] ?? null, $t->trace('Words', $t->runs('Words')[0]['id'])['events'] ?? [])));
         self::assertSame([], $text($without));
-        self::assertContains('"ada <ada@example.com>"', $text($with));
+        self::assertContains('"one word: ada"', $text($with));
         array_map(unlink(...), [...glob("$this->folder/without/*/*.json") ?: [], ...glob("$this->folder/with/*/*.json") ?: []]);
         array_map(rmdir(...), [...glob("$this->folder/without/*") ?: [], ...glob("$this->folder/with/*") ?: [], "$this->folder/without", "$this->folder/with"]);
     }
@@ -151,14 +163,14 @@ final class TraceTest extends TestCase
     public function testAnExceptionLeavingTheRunIsRecordedThenThrownOn(): void
     {
         $exception = new \LogicException('the claim was wrong');
-        $pipeline = Pipeline::for(Text::class, 'Wrong claim')
+        $pipeline = Pipeline::for(Word::class, 'Wrong claim')
             // @phpstan-ignore noThrow.arrowFunction (a wrong claim, on purpose)
-            ->pipe(#[NoThrow] static fn (Text $t): string => throw $exception)
+            ->pipe(#[NoThrow] static fn (Word $w): string => throw $exception)
             ->pipeError(#[NoThrow] static fn (BrokenPipe $e): string => 'broken');
         $traces = new Traces($this->folder, Keep::Failures);
 
         try {
-            $traces->run('Wrong claim', $pipeline, new Text('x'));
+            $traces->run('Wrong claim', $pipeline, new Word('x'));
             self::fail('thrown on');
         } catch (\LogicException $thrown) {
             self::assertSame($exception, $thrown);
@@ -168,7 +180,7 @@ final class TraceTest extends TestCase
 
     public function testAValueKeptIsShownShort(): void
     {
-        $response = new \Turnout\Examples\Users\Response(409, 'ada@example.com is taken');
+        $response = new Response(409, 'ada@example.com is taken');
 
         self::assertSame(['type' => 'Response', 'text' => 'Response(status: 409, body: "ada@example.com is taken")', 'full' => ['@' => 'Response', 'status' => 409, 'body' => 'ada@example.com is taken']], Summary::of($response, true));
         // the whole value: every field, nested
@@ -183,13 +195,45 @@ final class TraceTest extends TestCase
 
     public function testAnIdOutsideTheFolderIsRefused(): void
     {
-        self::assertNull(new Traces($this->folder)->trace('Users', '../../etc/passwd'));
+        self::assertNull(new Traces($this->folder)->trace('Words', '../../etc/passwd'));
     }
 
-    /** @return Pipeline<Request, \Turnout\Examples\Users\Response, never> */
-    private static function app(): Pipeline
+    /**
+     * A small flow with a stage of every kind: a choose, a guard, a validateAll, steps (a class
+     * among them), an each, and a handler pipeline used in two places.
+     *
+     * @return Pipeline<Word, string, BrokenPipe>
+     */
+    private static function words(): Pipeline
     {
-        return App::pipeline(new Users(['ada' => new User('ada', 'ada@example.com'), 'alan' => new User('alan', 'alan@example.org')]));
+        $answerLong = Pipeline::for(Long::class, 'Answer too long')
+            ->tee(static function (Long $e): void {
+            }, 'Log it')
+            ->pipe(static fn (Long $e): string => 'too long', 'Say so');
+        $one = Pipeline::for(Word::class, 'One word')
+            ->pipe(static fn (Word $w): Word|NotAccepted => str_contains($w->value, ',') ? new NotAccepted() : $w, 'Only one')
+            ->pipe(Pipeline::validateAll([
+                'value' => Pipeline::for(Word::class)->pipe(static fn (Word $w): string => $w->value, 'Read it'),
+                'length' => Pipeline::for(Word::class)->pipe(static fn (Word $w): int => strlen($w->value), 'Count it'),
+            ]))
+            ->pipe(static fn (array $word): Word => new Word($word['value']), 'Make the word')
+            ->pipe(new CheckLength())
+            ->pipe(static fn (Word $w): string => "one word: $w->value", 'Answer')
+            ->pipeError($answerLong);
+        $many = Pipeline::for(Word::class, 'Many words')
+            ->pipe(static fn (Word $w): Word|NotAccepted => str_contains($w->value, ',') ? $w : new NotAccepted(), 'Only many')
+            ->pipe(
+                /** @return list<Word> */
+                static fn (Word $w): array => array_map(static fn (string $part): Word => new Word($part), explode(',', $w->value)),
+                'Split',
+            )
+            ->pipe(Pipeline::each(Pipeline::for(Word::class, 'Check every word')->pipe(new CheckLength())))
+            ->pipe(static fn (array $words): string => count($words) . ' words', 'Count them')
+            ->pipeError($answerLong);
+
+        return Pipeline::for(Word::class, 'Words')
+            ->pipe(Pipeline::choose($one, $many))
+            ->pipeError(static fn (Empty_|NoneAccepted $e): string => 'nothing to say', 'Nothing to say');
     }
 
     /**

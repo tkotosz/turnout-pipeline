@@ -96,9 +96,9 @@ vendor/bin/turnout view --traces var/traces
 - **A run in a link** from someone else is replayed when it is kept here too; runs are files on
   each machine, so the viewer says when it is not.
 
-Try it on the example application: `php examples/record.php` records a few requests into
-`var/traces`, then `php bin/turnout view --pipelines examples/pipelines.php --traces var/traces`.
-The example's run for a page that does not exist, replayed: `choose` gave `NoneAccepted`, its
-handler answered, the last handler did not run.
+Try it on the demo application (the `turnout/demo` repository): there, `php record.php` records a
+few requests into `var/traces`, then `vendor/bin/turnout view --traces var/traces`. The demo's run
+for a page that does not exist, replayed: `choose` gave `NoneAccepted`, its handler answered, the
+last handler did not run.
 
-![The example application's run for GET /nowhere, replayed](images/example-run.png)
+![The demo application's run for GET /nowhere, replayed](images/example-run.png)

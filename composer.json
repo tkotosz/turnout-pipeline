@@ -39,8 +39,7 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "Turnout\\Tests\\": "tests/",
-            "Turnout\\Examples\\": "examples/"
+            "Turnout\\Tests\\": "tests/"
         }
     },
     "config": {

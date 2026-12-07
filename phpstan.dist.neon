@@ -9,6 +9,5 @@ parameters:
         - src
         - bin
         - tests
-        - examples
     excludePaths:
         - tests/Fixtures
