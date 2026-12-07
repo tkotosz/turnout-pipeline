@@ -19,8 +19,8 @@ includes:
 | `->pipeError($handler)`, taking `E`, returning `R\|F` | errors lose `E`, grow by `F` (and `BrokenPipe` unless marked); the value grows by `R` |
 | `Construct::choose(...)` | the pipelines' values; their errors, `NotAccepted` replaced by `NoneAccepted` |
 | `Construct::each($p)` | `Pipeline<list<In>, list<Out>, Err>` |
-| `Construct::all(a: $p, b: $q)` | value: the parts' values by name, `array{a: A, b: B}`; errors: the parts' |
-| `Construct::validateAll(a: $p, b: $q)` | value: the same; errors: `Invalid<the parts' errors>`, a part's `BrokenPipe` as it is |
+| `Construct::all(['a' => $p, 'b' => $q])` | value: the parts' values by name, `array{a: A, b: B}`; errors: the parts' |
+| `Construct::validateAll(['a' => $p, 'b' => $q])` | value: the same; errors: `Invalid<the parts' errors>` (none when no part gives a domain error), a part's `BrokenPipe` as it is |
 | `Construct::validateEach($p)` | `Pipeline<list<In>, list<Out>, Invalid<Err>\|BrokenPipe>` |
 
 A step's return type is the source of everything: write it (`User|UserNotFound`). A step without
@@ -42,14 +42,16 @@ type check reports a pipeline that can still end with an error (see
 
 ### The parts of all and validateAll
 
-Every part is named; their values go on by name, and the step after uses them by name:
+The parts are given by name (`['name' => $p, 'stock' => $q]`): a part without a name is reported
+("expects non-empty-array<string, …>"). Their values go on by name, as an array shape PHPStan
+knows, so the step after is checked like any step:
 
 ```php
 <?php
 
 declare(strict_types=1);
 
-// PHPStan: Part 1 of all() has no name: name every part, as in all(user: $findUser, orders: $findOrders).
+// PHPStan: Offset 'label' does not exist on array{name: string, stock: int}.
 
 use Pipeline\Construct;
 use Pipeline\Pipeline;
@@ -63,16 +65,14 @@ final readonly class Item
     }
 }
 
-// refused when it runs too: built here, not run
-$describe = static fn (): Pipeline => Construct::all(
-    Pipeline::for(Item::class)->pipe(static fn (Item $i): string => $i->name),
-    stock: Pipeline::for(Item::class)->pipe(static fn (Item $i): int => $i->stock),
-);
+$describe = Construct::all([
+    'name' => Pipeline::for(Item::class)->pipe(static fn (Item $i): string => $i->name),
+    'stock' => Pipeline::for(Item::class)->pipe(static fn (Item $i): int => $i->stock),
+])->pipe(static fn (array $values): string => "{$values['name']}: {$values['label']}");
 ```
 
-The step after them is checked like any step: a name the values do not have
-(`$values['label']`), or values spread into a constructor whose parameters have other names, is
-reported by PHPStan itself.
+Values spread into a constructor (`new Item(...$values)`) are checked the same way: a name its
+parameters do not have, or one missing, is reported by PHPStan itself.
 
 ### Every #[NoThrow] claim
 

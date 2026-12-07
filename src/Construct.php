@@ -56,35 +56,36 @@ final class Construct
     }
 
     /**
-     * Several pipelines on the same input, each named (`all(user: $findUser, orders: $findOrders)`),
-     * run in order: their values by name (`array{user: User, orders: Orders}`), for the next step
-     * to use. The first part that ends with an error gives that error. Typed by the PHPStan
-     * extension.
+     * Several pipelines on the same input, each under a name (`all(['user' => $findUser, 'orders' =>
+     * $findOrders])`), run in order: their values by name (`array{user: User, orders: Orders}`), for
+     * the next step to use. The first part that ends with an error gives that error.
      *
-     * @param Pipeline<mixed, mixed, DomainError> ...$parts named
-     * @return Pipeline<mixed, array<string, mixed>, DomainError>
+     * @template TParts of non-empty-array<string, Pipeline<never, mixed, DomainError>>
+     * @param TParts $parts by name
+     * @return Pipeline<template-type<value-of<TParts>, Pipeline, 'TIn'>, TemplateTypes<TParts, Pipeline, 'TOut'>, template-type<value-of<TParts>, Pipeline, 'TErr'>>
      */
-    public static function all(Pipeline ...$parts): Pipeline
+    public static function all(array $parts): Pipeline
     {
         $stage = new AllStage(self::named('all', $parts));
 
-        /** @var Pipeline<mixed, array<string, mixed>, DomainError> */
+        /** @var Pipeline<template-type<value-of<TParts>, Pipeline, 'TIn'>, TemplateTypes<TParts, Pipeline, 'TOut'>, template-type<value-of<TParts>, Pipeline, 'TErr'>> */
         return Pipeline::ofStage('all', $stage->describe()->input, $stage);
     }
 
     /**
      * Like `all()`, but every part runs whatever fails: their values by name when all succeed;
      * otherwise an Invalid holding every part's error by the part's name (applicative
-     * validation). A BrokenPipe is given as it is. Typed by the PHPStan extension.
+     * validation). A BrokenPipe is given as it is; no Invalid when no part can give a domain error.
      *
-     * @param Pipeline<mixed, mixed, DomainError> ...$parts named
-     * @return Pipeline<mixed, array<string, mixed>, DomainError>
+     * @template TParts of non-empty-array<string, Pipeline<never, mixed, DomainError>>
+     * @param TParts $parts by name
+     * @return Pipeline<template-type<value-of<TParts>, Pipeline, 'TIn'>, TemplateTypes<TParts, Pipeline, 'TOut'>, (template-type<value-of<TParts>, Pipeline, 'TErr'> is BrokenPipe ? never : Invalid<Exclude<template-type<value-of<TParts>, Pipeline, 'TErr'>, BrokenPipe>>)|(BrokenPipe&template-type<value-of<TParts>, Pipeline, 'TErr'>)>
      */
-    public static function validateAll(Pipeline ...$parts): Pipeline
+    public static function validateAll(array $parts): Pipeline
     {
         $stage = new ValidateAllStage(self::named('validateAll', $parts));
 
-        /** @var Pipeline<mixed, array<string, mixed>, DomainError> */
+        /** @var Pipeline<template-type<value-of<TParts>, Pipeline, 'TIn'>, TemplateTypes<TParts, Pipeline, 'TOut'>, (template-type<value-of<TParts>, Pipeline, 'TErr'> is BrokenPipe ? never : Invalid<Exclude<template-type<value-of<TParts>, Pipeline, 'TErr'>, BrokenPipe>>)|(BrokenPipe&template-type<value-of<TParts>, Pipeline, 'TErr'>)> */
         return Pipeline::ofStage('validate all', $stage->describe()->input, $stage);
     }
 
@@ -107,18 +108,19 @@ final class Construct
     }
 
     /**
-     * The parts, every one named.
+     * The parts, every one named (PHPStan checks it; this, for code it does not see).
      *
-     * @param array<int|string, Pipeline<mixed, mixed, DomainError>> $parts
+     * @param array<mixed> $parts
      * @return non-empty-array<string, Pipeline<mixed, mixed, DomainError>>
      */
     private static function named(string $construct, array $parts): array
     {
         $named = [];
         foreach ($parts as $name => $part) {
-            if (!is_string($name)) {
-                throw new \InvalidArgumentException("$construct: name every part, as in $construct(user: \$findUser, orders: \$findOrders)");
+            if (!is_string($name) || !$part instanceof Pipeline) {
+                throw new \InvalidArgumentException("$construct: give the parts by name, as in $construct(['user' => \$findUser, 'orders' => \$findOrders])");
             }
+            /** @var Pipeline<mixed, mixed, DomainError> $part */
             $named[$name] = $part;
         }
         if ($named === []) {

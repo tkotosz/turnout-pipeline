@@ -25,7 +25,7 @@ final class Response {}
 $name = Pipeline::for(Form::class)->pipe(new CheckName());
 $email = Pipeline::for(Form::class)->pipe(new CheckEmail());
 
-$signUp = Construct::validateAll(name: $name, email: $email);
+$signUp = Construct::validateAll(['name' => $name, 'email' => $email]);
 assertType('Pipeline\\Pipeline<Pipeline\\Tests\\Fixtures\\Types\\Validation\\Form, array{name: Pipeline\\Tests\\Fixtures\\Types\\Validation\\Name, email: Pipeline\\Tests\\Fixtures\\Types\\Validation\\Email}, Pipeline\\BrokenPipe|Pipeline\\Invalid<Pipeline\\Tests\\Fixtures\\Types\\Validation\\EmailInvalid|Pipeline\\Tests\\Fixtures\\Types\\Validation\\NameTooShort>>', $signUp);
 // the next step makes what it likes of the fields: here, spread into a constructor by name
 $applicant = $signUp->pipe(static fn (array $fields): Applicant => new Applicant(...$fields));

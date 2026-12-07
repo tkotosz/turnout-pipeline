@@ -23,12 +23,13 @@ services:
         tags:
             - phpstan.broker.dynamicMethodReturnTypeExtension
     -
-        class: Pipeline\PHPStan\AllReturnType
+        # Exclude<T, U> and TemplateTypes<T, Class, 'Name'>: generic type operators, typing all() and
+        # validateAll() in plain PHPDoc
+        class: Pipeline\PHPStan\Operators\OperatorsTypeNodeResolverExtension
         tags:
-            - phpstan.broker.dynamicStaticMethodReturnTypeExtension
+            - phpstan.phpDoc.typeNodeResolverExtension
 
 rules:
-    - Pipeline\PHPStan\AllNamedRule
     - Pipeline\PHPStan\NoThrowMethodRule
     - Pipeline\PHPStan\NoThrowFunctionRule
     - Pipeline\PHPStan\NoThrowClosureRule

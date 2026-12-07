@@ -28,10 +28,10 @@ library follows it where it helps, and differs where PHP makes things simpler.
   type; here the union grows as steps are added, and shrinks as handlers take errors.
 - **Exceptions are errors by default.** Every exception becomes a `BrokenPipe` on the error
   track, except in code marked `#[NoThrow]`, whose claim PHPStan checks.
-- **The values come by name, and combining them is a step.** `all(user: $findUser, orders:
-  $findOrders)` gives `array{user: User, orders: Orders}`, a record of the values, as in
-  TypeScript's `Effect.all({ user, orders })`; F#, Haskell and Scala combine positionally, with a
-  function (`mapN`). Here the function is the next step, so any work it does shows on the board
-  like any step's.
+- **The values come by name, and combining them is a step.** `all(['user' => $findUser,
+  'orders' => $findOrders])` gives `array{user: User, orders: Orders}`, a record of the values,
+  as in TypeScript's `Effect.all({ user, orders })`; F#, Haskell and Scala combine positionally,
+  with a function (`mapN`). Here the function is the next step, so any work it does shows on the
+  board like any step's.
 - **Validation collects domain errors only.** `validateAll` and `validateEach` gather every
   problem into one `Invalid`; a `BrokenPipe` is not a validation problem, and is given as it is.

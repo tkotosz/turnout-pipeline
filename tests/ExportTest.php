@@ -141,10 +141,10 @@ final class ExportTest extends TestCase
     public function testAConstructUsedAsAStepIsTheConstructItself(): void
     {
         $exported = self::json(Pipeline::for(Word::class, 'Both')
-            ->pipe(Construct::all(
-                first: Pipeline::for(Word::class)->pipe(static fn (Word $w): string => $w->value),
-                second: Pipeline::for(Word::class)->pipe(static fn (Word $w): string|Long => strlen($w->value) > 10 ? new Long() : $w->value),
-            ))
+            ->pipe(Construct::all([
+                'first' => Pipeline::for(Word::class)->pipe(static fn (Word $w): string => $w->value),
+                'second' => Pipeline::for(Word::class)->pipe(static fn (Word $w): string|Long => strlen($w->value) > 10 ? new Long() : $w->value),
+            ]))
             ->describe());
 
         self::assertCount(1, self::list($exported, 'stages'));

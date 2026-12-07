@@ -36,12 +36,12 @@ assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\NoThrowTypes\Request, Pipe
 assertType('Pipeline\Pipeline<Pipeline\Tests\Fixtures\NoThrowTypes\Request, Pipeline\Tests\Fixtures\NoThrowTypes\Response, Pipeline\BrokenPipe|Pipeline\Tests\Fixtures\NoThrowTypes\NotFound>', Pipeline::for(Request::class)->pipe(Pipeline::for(Request::class)->pipe(new Find())->pipe(new Answer())));
 // all and validateAll add nothing of their own: the parts' errors only (none for validateAll's
 // Invalid when no part gives a domain error); the step after them is a step like any other
-$both = Construct::all(a: $quiet, b: $quiet);
+$both = Construct::all(['a' => $quiet, 'b' => $quiet]);
 assertType('Pipeline\\Pipeline<Pipeline\\Tests\\Fixtures\\NoThrowTypes\\Request, array{a: Pipeline\\Tests\\Fixtures\\NoThrowTypes\\Response, b: Pipeline\\Tests\\Fixtures\\NoThrowTypes\\Response}, never>', $both);
 assertType('Pipeline\\Pipeline<Pipeline\\Tests\\Fixtures\\NoThrowTypes\\Request, int, Pipeline\\BrokenPipe>', $both->pipe(static fn (array $r): int => $r['a']->status + $r['b']->status));
 assertType('Pipeline\\Pipeline<Pipeline\\Tests\\Fixtures\\NoThrowTypes\\Request, int, never>', $both->pipe(#[NoThrow] static fn (array $r): int => $r['a']->status + $r['b']->status));
-assertType('Pipeline\\Pipeline<Pipeline\\Tests\\Fixtures\\NoThrowTypes\\Request, array{found: Pipeline\\Tests\\Fixtures\\NoThrowTypes\\Response, quiet: Pipeline\\Tests\\Fixtures\\NoThrowTypes\\Response}, Pipeline\\Invalid<Pipeline\\Tests\\Fixtures\\NoThrowTypes\\NotFound>>', Construct::validateAll(found: Pipeline::for(Request::class)->pipe(new AnswerToo()), quiet: $quiet));
-assertType('Pipeline\\Pipeline<Pipeline\\Tests\\Fixtures\\NoThrowTypes\\Request, array{quiet: Pipeline\\Tests\\Fixtures\\NoThrowTypes\\Response}, never>', Construct::validateAll(quiet: $quiet));
+assertType('Pipeline\\Pipeline<Pipeline\\Tests\\Fixtures\\NoThrowTypes\\Request, array{found: Pipeline\\Tests\\Fixtures\\NoThrowTypes\\Response, quiet: Pipeline\\Tests\\Fixtures\\NoThrowTypes\\Response}, Pipeline\\Invalid<Pipeline\\Tests\\Fixtures\\NoThrowTypes\\NotFound>>', Construct::validateAll(['found' => Pipeline::for(Request::class)->pipe(new AnswerToo()), 'quiet' => $quiet]));
+assertType('Pipeline\\Pipeline<Pipeline\\Tests\\Fixtures\\NoThrowTypes\\Request, array{quiet: Pipeline\\Tests\\Fixtures\\NoThrowTypes\\Response}, never>', Construct::validateAll(['quiet' => $quiet]));
 
 /** @return Pipeline<Request, Response, never> a pipeline of steps that do not throw needs no BrokenPipe handler */
 function edge(): Pipeline

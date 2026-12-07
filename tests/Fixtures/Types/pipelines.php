@@ -62,7 +62,7 @@ final class CountOrTaken
     public function __invoke(array $parts): int|Taken { return random_int(0, 1) === 0 ? new Taken() : random_int(1, 9); }
 }
 // all: the values by name; the next step uses them
-$joined = Construct::all(user: $parsed, orders: $orders);
+$joined = Construct::all(['user' => $parsed, 'orders' => $orders]);
 assertType('Pipeline\\Pipeline<Pipeline\\Tests\\Fixtures\\Types\\Request, array{user: Pipeline\\Tests\\Fixtures\\Types\\User, orders: Pipeline\\Tests\\Fixtures\\Types\\Orders}, Pipeline\\BrokenPipe|Pipeline\\Tests\\Fixtures\\Types\\Down|Pipeline\\Tests\\Fixtures\\Types\\InvalidRequest>', $joined);
 assertType('Pipeline\\Pipeline<Pipeline\\Tests\\Fixtures\\Types\\Request, Pipeline\\Tests\\Fixtures\\Types\\UserWithOrders, Pipeline\\BrokenPipe|Pipeline\\Tests\\Fixtures\\Types\\Down|Pipeline\\Tests\\Fixtures\\Types\\InvalidRequest>', $joined->pipe(static fn (array $parts): UserWithOrders => new UserWithOrders(...$parts)));
 assertType('Pipeline\\Pipeline<Pipeline\\Tests\\Fixtures\\Types\\Request, int, Pipeline\\BrokenPipe|Pipeline\\Tests\\Fixtures\\Types\\Down|Pipeline\\Tests\\Fixtures\\Types\\InvalidRequest|Pipeline\\Tests\\Fixtures\\Types\\Taken>', $joined->pipe(new CountOrTaken()));
