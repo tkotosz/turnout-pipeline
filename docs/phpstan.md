@@ -4,8 +4,9 @@ The library is typed with PHPDoc generics, written with two general PHPStan exte
 knowing anything of pipelines:
 
 - **`turnout/phpstan-utility-types`**: types computed from other types, as TypeScript has them:
-  `Exclude<T, U>` (what a handler leaves of the errors), `TemplateTypes<T, Class, 'Name'>` and
-  `IntersectionOf<T>` (the values and the input of `all()`).
+  `Exclude<T, U>` and `Extract<T, U>` (what a step gives split into values and domain errors; what
+  a handler leaves of the errors), `TemplateTypes<T, Class, 'Name'>` and `IntersectionOf<T>` (the
+  values and the input of `all()`).
 - **`turnout/phpstan-no-throw`**: code declaring it throws nothing (`@throws void`, or an attribute
   listed), checked call by call; `DeclaredThrows<'param', T>`, which `pipe()` uses to add a
   `BrokenPipe` unless the step declares it throws nothing.
@@ -139,6 +140,10 @@ Another attribute listed counts for the types and the checks; the runtime only r
 and `@throws void`, so for steps use those.
 
 ## Limits
+
+- **A step returning an interface** (`ResponseInterface`): what it gives is a value. A class
+  implementing both that interface and `DomainError` could exist, and at run time such an object
+  goes on the error track; PHPStan takes it for a value. Keep domain errors classes of their own.
 
 - **A step taking only part of a union** (`Taken` after `Taken|Down`) is reported from level 7,
   where PHPStan reports partially wrong union types; at level 6 it is not.
