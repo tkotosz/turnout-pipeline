@@ -24,10 +24,12 @@ final class StaticAnalysisTest extends TestCase
         $class = 'Pipeline\Tests\Fixtures\Rules';
         $errors = $this->analyse('tests/Fixtures/Rules/all.php');
 
-        self::assertSame([21, 21, 22, 22], array_column($errors, 0));
+        self::assertSame([21, 21, 22, 22, 30], array_column($errors, 0));
         self::assertStringStartsWith('Parameter #1 $parts of static method Pipeline\Construct::all() expects non-empty-array<string, ', $errors[0][1] ?? '');
         self::assertSame("Missing parameter \$orders ($class\\Orders) in call to $class\\UserWithOrders constructor.", $errors[2][1] ?? '');
         self::assertSame("Unknown parameter \$order in call to $class\\UserWithOrders constructor.", $errors[3][1] ?? '');
+        // every part gets the same input: the all takes what every part takes
+        self::assertStringEndsWith("expects $class\\Ask, $class\\Job given.", $errors[4][1] ?? '');
     }
 
     public function testANoThrowClaimIsChecked(): void
