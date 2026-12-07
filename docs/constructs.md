@@ -167,7 +167,7 @@ declined: over the limit
 
 ## choose: the first pipeline that accepts the input
 
-`Construct::choose($a, $b, …)` tries its pipelines in order, and the first that **accepts** the
+`Pipeline::choose($a, $b, …)` tries its pipelines in order, and the first that **accepts** the
 input gives the result. A pipeline declines by returning `NotAccepted` from a guard step (a
 route that does not match); the input then goes on to the next. When none accepts it, `choose`
 gives `NoneAccepted`. Errors other than `NotAccepted` are the choice's own: they leave `choose`.
@@ -180,7 +180,6 @@ declare(strict_types=1);
 // Viewer: constructs-choose $cli › choose
 
 use Turnout\BrokenPipe;
-use Turnout\Construct;
 use Turnout\NoThrow;
 use Turnout\NoneAccepted;
 use Turnout\NotAccepted;
@@ -198,7 +197,7 @@ final readonly class Command
 $only = static fn (string $name): \Closure => static fn (Command $c): Command|NotAccepted => $c->name === $name ? $c : new NotAccepted("not $name");
 
 $cli = Pipeline::for(Command::class)
-    ->pipe(Construct::choose(
+    ->pipe(Pipeline::choose(
         Pipeline::for(Command::class, 'Greet')->pipe($only('greet'))->pipe(static fn (Command $c): string => 'Hello!'),
         Pipeline::for(Command::class, 'Leave')->pipe($only('leave'))->pipe(static fn (Command $c): string => 'Bye!'),
     ))
@@ -220,7 +219,7 @@ choice; what a choice does not accept goes on a middle track to the next:
 
 ## each: a pipeline for every item
 
-`Construct::each($pipeline)` runs a pipeline for every item of an iterable (an array, a collection
+`Pipeline::each($pipeline)` runs a pipeline for every item of an iterable (an array, a collection
 object, a generator) and gives the list of their values, in the order the items came. The first
 item that ends with an error stops it, and that error is the result. Keys are not kept: what comes
 out is always a list.
@@ -232,7 +231,6 @@ declare(strict_types=1);
 
 // Viewer: constructs-each $formatAll
 
-use Turnout\Construct;
 use Turnout\DomainError;
 use Turnout\Pipeline;
 
@@ -255,7 +253,7 @@ final readonly class Negative implements DomainError
 $format = Pipeline::for(Price::class, 'Format a price')
     ->pipe(static fn (Price $p): string|Negative => $p->cents < 0 ? new Negative($p->cents) : sprintf('%.2f', $p->cents / 100));
 
-$formatAll = Construct::each($format);
+$formatAll = Pipeline::each($format);
 
 $all = $formatAll([new Price(250), new Price(1999)]);
 $stopped = $formatAll([new Price(250), new Price(-5), new Price(-7)]);
@@ -273,14 +271,14 @@ Its type: `Pipeline<iterable<Price>, list<string>, Negative|BrokenPipe>`: a type
 
 Items need not be objects: an item pipeline taking a
 [`Type`](getting-started.md#a-pipeline-from-any-value) runs over items of that type, so
-`Construct::each(Pipeline::for(Type::string())->pipe($checkEmail))` runs over an
+`Pipeline::each(Pipeline::for(Type::string())->pipe($checkEmail))` runs over an
 `iterable<string>`.
 
 ![The each above](images/constructs-each.png)
 
 ## all: several pipelines on one input, their values by name
 
-`Construct::all(['first' => $a, 'second' => $b, …])` runs several pipelines on the same input, in
+`Pipeline::all(['first' => $a, 'second' => $b, …])` runs several pipelines on the same input, in
 order, each under a name, and gives their values by name: `array{first: int, second: int}`. The
 first part that ends with an error stops it. The step after it does what it likes with the values,
 like any step: you see it on the board, with its own errors. Use it for independent pieces of work
@@ -293,7 +291,6 @@ declare(strict_types=1);
 
 // Viewer: constructs-all $compare › all
 
-use Turnout\Construct;
 use Turnout\DomainError;
 use Turnout\Pipeline;
 
@@ -317,7 +314,7 @@ $ages = ['ada' => 36, 'alan' => 41];
 $find = static fn (string $name): int|Unknown => $ages[$name] ?? new Unknown($name);
 
 $compare = Pipeline::for(Request::class)
-    ->pipe(Construct::all([
+    ->pipe(Pipeline::all([
         'first' => Pipeline::for(Request::class)->pipe(static fn (Request $r): int|Unknown => $find($r->first)),
         'second' => Pipeline::for(Request::class)->pipe(static fn (Request $r): int|Unknown => $find($r->second)),
     ]))
@@ -348,7 +345,6 @@ parameters, and PHPStan checks they do.
 
 declare(strict_types=1);
 
-use Turnout\Construct;
 use Turnout\Pipeline;
 
 require 'vendor/autoload.php';
@@ -368,7 +364,7 @@ final readonly class Profile
 }
 
 $profile = Pipeline::for(Request::class)
-    ->pipe(Construct::all([
+    ->pipe(Pipeline::all([
         'user' => Pipeline::for(Request::class)->pipe(static fn (Request $r): string => "user $r->id"),
         'orders' => Pipeline::for(Request::class)->pipe(static fn (Request $r): int => 3),
     ]))
@@ -384,7 +380,7 @@ user 7, 3 orders
 
 ## validateAll: every check, every problem at once
 
-`Construct::validateAll(['name' => $a, 'email' => $b, …])` is `all` for validation: **every** part
+`Pipeline::validateAll(['name' => $a, 'email' => $b, …])` is `all` for validation: **every** part
 runs, whatever fails. When all succeed, it gives their values by name. Otherwise the result is one
 `Invalid` error holding every failing part's error, by the part's name: a form shows all its
 problems at once, each by its field. PHPStan knows what an `Invalid` holds (`Invalid<Problem>`); a
@@ -399,7 +395,6 @@ declare(strict_types=1);
 // Viewer: constructs-validate-all $signUp › validate all
 
 use Turnout\BrokenPipe;
-use Turnout\Construct;
 use Turnout\DomainError;
 use Turnout\Invalid;
 use Turnout\NoThrow;
@@ -435,7 +430,7 @@ function report(Invalid $invalid): string
 }
 
 $signUp = Pipeline::for(Form::class)
-    ->pipe(Construct::validateAll([
+    ->pipe(Pipeline::validateAll([
         'name' => Pipeline::for(Form::class)->pipe(static fn (Form $f): string|Problem => strlen($f->name) >= 2 ? $f->name : new Problem('too short')),
         'email' => Pipeline::for(Form::class)->pipe(static fn (Form $f): string|Problem => str_contains($f->email, '@') ? $f->email : new Problem('no @')),
     ]))
@@ -461,7 +456,7 @@ chip gathering their values by name; their errors are collected into one:
 
 ## validateEach: every item, every problem at once
 
-`Construct::validateEach($pipeline)` is `each` for validation: **every** item runs, and the
+`Pipeline::validateEach($pipeline)` is `each` for validation: **every** item runs, and the
 result is the list of their values, or one `Invalid` holding every failing item's error by the
 item's position: 0, 1, 2, … in the order the items came, whatever the input's keys (an import
 that reports every bad row).
@@ -474,7 +469,6 @@ declare(strict_types=1);
 // Viewer: constructs-validate-each $importAll
 
 use Turnout\BrokenPipe;
-use Turnout\Construct;
 use Turnout\DomainError;
 use Turnout\Invalid;
 use Turnout\NoThrow;
@@ -504,7 +498,7 @@ $import = Pipeline::for(Row::class, 'Check a row')
 
 $importAll = Pipeline::for(Row::class)
     ->pipe(static fn (Row $first): array => [$first, new Row('nope'), new Row('alan@example.com'), new Row('x')])
-    ->pipe(Construct::validateEach($import))
+    ->pipe(Pipeline::validateEach($import))
     ->pipe(static fn (array $emails): string => count($emails) . ' imported')
     ->pipeError(rows(...))
     ->pipeError(#[NoThrow] static fn (BrokenPipe $e): string => 'Something broke.');
@@ -525,8 +519,8 @@ bad rows: 2, 4
 | a side effect that must not change the value | `tee()` |
 | a piece of a flow to name or reuse | a pipeline as a step |
 | handling an error that takes steps (log, then answer) | a pipeline as an error handler |
-| several routes, the first that fits | `Construct::choose()` with `NotAccepted` guards |
-| many items, stop at the first that fails | `Construct::each()` |
-| many items, report every one that fails | `Construct::validateEach()` |
-| independent work on one input, the values by name | `Construct::all()` |
-| checks on one input, report every problem | `Construct::validateAll()` |
+| several routes, the first that fits | `Pipeline::choose()` with `NotAccepted` guards |
+| many items, stop at the first that fails | `Pipeline::each()` |
+| many items, report every one that fails | `Pipeline::validateEach()` |
+| independent work on one input, the values by name | `Pipeline::all()` |
+| checks on one input, report every problem | `Pipeline::validateAll()` |

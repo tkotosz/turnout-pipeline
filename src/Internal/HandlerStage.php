@@ -8,7 +8,6 @@ use Turnout\BrokenPipe;
 use Turnout\Description\StepDescription;
 use Turnout\DomainError;
 use Turnout\Observer;
-use Turnout\Pipeline;
 use Turnout\Types\Type;
 
 /**
@@ -30,14 +29,14 @@ final readonly class HandlerStage implements Stage
      * track, and what it ends with is sorted like a callable's result (ending with the error it
      * took keeps it an error).
      *
-     * @param callable(DomainError): mixed $handler
+     * @param (callable(DomainError): mixed)|Stages $handler a callable, or a handler pipeline's stages
      */
     public function __construct(private mixed $handler, ?string $name = null)
     {
-        if ($handler instanceof Pipeline) {
+        if ($handler instanceof Stages) {
             $pipeline = $handler->describe();
             $this->description = new StepDescription('handler', $pipeline->name, $pipeline->inputType, 'mixed', [$pipeline], false, $name);
-            $this->takes = $handler->inputType();
+            $this->takes = $handler->inputType;
         } else {
             $this->description = new StepDescription('handler', Callables::label($handler), Callables::input($handler), Callables::output($handler), [], Callables::noThrow($handler), $name);
             $this->takes = Callables::takes($handler);
@@ -52,8 +51,8 @@ final readonly class HandlerStage implements Stage
         $error = $value->error;
         $handler = $this->handler;
         // what it gives is sorted by type, a pipeline's too: giving back the error it took keeps it an error
-        $call = $handler instanceof Pipeline
-            ? static fn (): mixed => Failed::ifError($handler->track($error, $observer))
+        $call = $handler instanceof Stages
+            ? static fn (): mixed => Failed::ifError($handler->run($error, $observer))
             : static fn (): mixed => Failed::ifError($handler($error));
 
         // its exception becomes a BrokenPipe for the handlers after it (unless it is marked NoThrow)

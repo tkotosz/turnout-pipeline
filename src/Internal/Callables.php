@@ -158,7 +158,7 @@ final class Callables
             }
         }
         $parts = [];
-        foreach (\Turnout\Picture\Types::split($doc) as $part) {
+        foreach (TypeString::split($doc) as $part) {
             $bare = ltrim($part, '\\?');
             $name = strtolower((string) preg_replace('/<.*$/s', '', $bare));
             $short = ClassName::short($name);

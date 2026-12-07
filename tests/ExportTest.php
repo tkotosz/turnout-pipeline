@@ -6,11 +6,10 @@ namespace Turnout\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Turnout\BrokenPipe;
-use Turnout\Construct;
 use Turnout\Description\PipelineDescription;
 use Turnout\Examples\Users\App;
 use Turnout\Examples\Users\Users;
-use Turnout\Picture\Export;
+use Turnout\Viewer\Export;
 use Turnout\Pipeline;
 use Turnout\Types\Type;
 
@@ -144,6 +143,29 @@ final class ExportTest extends TestCase
         // the same, nested as a step: within a handler pipeline, where the value is the error
         $step = self::json(Pipeline::for(Long::class, 'Answer')->pipe($logAndKeep)->describe());
         self::assertSame(['pipeline', [], ['Long']], [self::at($step, 'stages', 0, 'kind'), self::at($step, 'stages', 0, 'value'), self::at($step, 'stages', 0, 'errors')]);
+
+        // and as a choice of a construct used as a step, drawn as the construct itself
+        $chosen = self::json(Pipeline::for(Long::class, 'Answer')->pipe(Pipeline::choose($logAndKeep))->describe());
+        self::assertSame(['choose', [], ['NoneAccepted', 'Long']], [self::at($chosen, 'stages', 0, 'kind'), self::at($chosen, 'stages', 0, 'value'), self::at($chosen, 'stages', 0, 'errors')]);
+    }
+
+    public function testAPipelineAsATeeIsHeldByTheTee(): void
+    {
+        $notify = Pipeline::for(Word::class, 'Notify')->pipe(static fn (Word $w): string|Long => strlen($w->value) > 10 ? new Long() : "mail: $w->value");
+        $exported = self::json(Pipeline::for(Word::class, 'Greet')
+            ->tee($notify)
+            ->pipe(static fn (Word $w): string => "hi $w->value")
+            ->describe());
+
+        // the tee passes its own value on; the errors its pipeline can end with go on the error track
+        self::assertSame(['tee', 'Notify', ['Word'], ['Long']], [
+            self::at($exported, 'stages', 0, 'kind'),
+            self::at($exported, 'stages', 0, 'title'),
+            self::at($exported, 'stages', 0, 'value'),
+            self::at($exported, 'stages', 0, 'errors'),
+        ]);
+        self::assertSame(['Notify', ['string']], [self::at($exported, 'stages', 0, 'pipeline', 'name'), self::at($exported, 'stages', 0, 'pipeline', 'value')]);
+        self::assertTrue(self::at($exported, 'stages', 0, 'breaks'), 'a BrokenPipe can leave the pipeline it holds');
     }
 
     public function testErrorsNoHandlerTakesLeaveThePipeline(): void
@@ -162,7 +184,7 @@ final class ExportTest extends TestCase
     public function testAConstructUsedAsAStepIsTheConstructItself(): void
     {
         $exported = self::json(Pipeline::for(Word::class, 'Both')
-            ->pipe(Construct::all([
+            ->pipe(Pipeline::all([
                 'first' => Pipeline::for(Word::class)->pipe(static fn (Word $w): string => $w->value),
                 'second' => Pipeline::for(Word::class)->pipe(static fn (Word $w): string|Long => strlen($w->value) > 10 ? new Long() : $w->value),
             ]))

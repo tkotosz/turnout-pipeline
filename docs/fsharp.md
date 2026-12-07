@@ -15,10 +15,10 @@ library follows it where it helps, and differs where PHP makes things simpler.
 | `pipeError()` | `mapError`, `orElse`, recovering |
 | `BrokenPipe` | `tryCatch`, here for every step |
 | `Pipeline<Request, Response, never>` | an exhaustive match on the error type |
-| `Construct::choose()` | `choose` in Suave and Giraffe (a handler giving `None` declines); `Alternative`, `<\|>` |
-| `Construct::each()` | `traverse`, stopping at the first error |
-| `Construct::all()` | applicative combination of a record: `sequenceS` in fp-ts, `Effect.all({…})`; with positional parts `mapN`, `liftA2` |
-| `Construct::validateAll()`, `validateEach()` | applicative validation: `Validation`, `Validated` |
+| `Pipeline::choose()` | `choose` in Suave and Giraffe (a handler giving `None` declines); `Alternative`, `<\|>` |
+| `Pipeline::each()` | `traverse`, stopping at the first error |
+| `Pipeline::all()` | applicative combination of a record: `sequenceS` in fp-ts, `Effect.all({…})`; with positional parts `mapN`, `liftA2` |
+| `Pipeline::validateAll()`, `validateEach()` | applicative validation: `Validation`, `Validated` |
 
 ## What is different
 

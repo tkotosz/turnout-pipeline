@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Turnout\Tests\Fixtures\NoThrowTypes;
 
-use Turnout\Construct;
 use Turnout\DomainError;
 use Turnout\NoThrow;
 use Turnout\Pipeline;
@@ -36,12 +35,12 @@ assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\NoThrowTypes\Request, Turnou
 assertType('Turnout\Pipeline<Turnout\Tests\Fixtures\NoThrowTypes\Request, Turnout\Tests\Fixtures\NoThrowTypes\Response, Turnout\BrokenPipe|Turnout\Tests\Fixtures\NoThrowTypes\NotFound>', Pipeline::for(Request::class)->pipe(Pipeline::for(Request::class)->pipe(new Find())->pipe(new Answer())));
 // all and validateAll add nothing of their own: the parts' errors only (none for validateAll's
 // Invalid when no part gives a domain error); the step after them is a step like any other
-$both = Construct::all(['a' => $quiet, 'b' => $quiet]);
+$both = Pipeline::all(['a' => $quiet, 'b' => $quiet]);
 assertType('Turnout\\Pipeline<Turnout\\Tests\\Fixtures\\NoThrowTypes\\Request, array{a: Turnout\\Tests\\Fixtures\\NoThrowTypes\\Response, b: Turnout\\Tests\\Fixtures\\NoThrowTypes\\Response}, *NEVER*>', $both);
 assertType('Turnout\\Pipeline<Turnout\\Tests\\Fixtures\\NoThrowTypes\\Request, int, Turnout\\BrokenPipe>', $both->pipe(static fn (array $r): int => $r['a']->status + $r['b']->status));
 assertType('Turnout\\Pipeline<Turnout\\Tests\\Fixtures\\NoThrowTypes\\Request, int, *NEVER*>', $both->pipe(#[NoThrow] static fn (array $r): int => $r['a']->status + $r['b']->status));
-assertType('Turnout\\Pipeline<Turnout\\Tests\\Fixtures\\NoThrowTypes\\Request, array{found: Turnout\\Tests\\Fixtures\\NoThrowTypes\\Response, quiet: Turnout\\Tests\\Fixtures\\NoThrowTypes\\Response}, Turnout\\Invalid<Turnout\\Tests\\Fixtures\\NoThrowTypes\\NotFound>>', Construct::validateAll(['found' => Pipeline::for(Request::class)->pipe(new AnswerToo()), 'quiet' => $quiet]));
-assertType('Turnout\\Pipeline<Turnout\\Tests\\Fixtures\\NoThrowTypes\\Request, array{quiet: Turnout\\Tests\\Fixtures\\NoThrowTypes\\Response}, *NEVER*>', Construct::validateAll(['quiet' => $quiet]));
+assertType('Turnout\\Pipeline<Turnout\\Tests\\Fixtures\\NoThrowTypes\\Request, array{found: Turnout\\Tests\\Fixtures\\NoThrowTypes\\Response, quiet: Turnout\\Tests\\Fixtures\\NoThrowTypes\\Response}, Turnout\\Invalid<Turnout\\Tests\\Fixtures\\NoThrowTypes\\NotFound>>', Pipeline::validateAll(['found' => Pipeline::for(Request::class)->pipe(new AnswerToo()), 'quiet' => $quiet]));
+assertType('Turnout\\Pipeline<Turnout\\Tests\\Fixtures\\NoThrowTypes\\Request, array{quiet: Turnout\\Tests\\Fixtures\\NoThrowTypes\\Response}, *NEVER*>', Pipeline::validateAll(['quiet' => $quiet]));
 
 /** @return Pipeline<Request, Response, never> a pipeline of steps that do not throw needs no BrokenPipe handler */
 function edge(): Pipeline

@@ -24,8 +24,8 @@ final class StaticAnalysisTest extends TestCase
         $class = 'Turnout\Tests\Fixtures\Rules';
         $errors = $this->analyse('tests/Fixtures/Rules/all.php');
 
-        self::assertSame([21, 21, 22, 22, 30], array_column($errors, 0));
-        self::assertStringStartsWith('Parameter #1 $parts of static method Turnout\Construct::all() expects non-empty-array<string, ', $errors[0][1] ?? '');
+        self::assertSame([20, 20, 21, 21, 29], array_column($errors, 0));
+        self::assertStringStartsWith('Parameter #1 $parts of static method Turnout\Pipeline<mixed,mixed,Turnout\DomainError>::all() expects non-empty-array<string, ', $errors[0][1] ?? '');
         self::assertSame("Missing parameter \$orders ($class\\Orders) in call to $class\\UserWithOrders constructor.", $errors[2][1] ?? '');
         self::assertSame("Unknown parameter \$order in call to $class\\UserWithOrders constructor.", $errors[3][1] ?? '');
         // every part gets the same input: the all takes what every part takes
@@ -55,7 +55,7 @@ final class StaticAnalysisTest extends TestCase
         $class = 'Turnout\Tests\Fixtures\Rules\EachIterable';
         $errors = $this->analyse('tests/Fixtures/Rules/each-iterable.php');
 
-        self::assertSame([23, 26], array_column($errors, 0));
+        self::assertSame([22, 25], array_column($errors, 0));
         self::assertStringEndsWith("expects iterable<$class\\User>, $class\\Orders given.", $errors[0][1] ?? '');
         self::assertStringContainsString("pipe() expects callable($class\\Orders)", $errors[1][1] ?? '');
     }

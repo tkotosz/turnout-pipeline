@@ -8,17 +8,16 @@ use Turnout\BrokenPipe;
 use Turnout\Description\StepDescription;
 use Turnout\DomainError;
 use Turnout\Observer;
-use Turnout\Pipeline;
 
 /** @internal A step on the value track: an error passes by; an exception becomes a BrokenPipe. */
 final readonly class StepStage implements Stage
 {
     private StepDescription $description;
 
-    /** @param callable(mixed): mixed $step */
+    /** @param (callable(mixed): mixed)|Stages $step a callable, or a nested pipeline's stages */
     public function __construct(private mixed $step, ?string $name = null)
     {
-        $this->description = $step instanceof Pipeline
+        $this->description = $step instanceof Stages
             ? new StepDescription('pipeline', $step->describe()->name, $step->describe()->inputType, 'mixed', [$step->describe()], false, $name)
             : new StepDescription('step', Callables::label($step), Callables::input($step), Callables::output($step), [], Callables::noThrow($step), $name);
     }
@@ -30,8 +29,8 @@ final readonly class StepStage implements Stage
         }
         $step = $this->step;
         // what it gives is sorted by type, a nested pipeline's too: a domain error goes on the error track
-        $call = $step instanceof Pipeline
-            ? static fn (): mixed => Failed::ifError($step->track($value, $observer))
+        $call = $step instanceof Stages
+            ? static fn (): mixed => Failed::ifError($step->run($value, $observer))
             : static fn (): mixed => Failed::ifError($step($value));
 
         return Call::through($this->description, $value, $observer, $call);

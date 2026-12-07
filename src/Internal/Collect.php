@@ -8,7 +8,6 @@ use Turnout\BrokenPipe;
 use Turnout\DomainError;
 use Turnout\Invalid;
 use Turnout\Observer;
-use Turnout\Pipeline;
 
 /** @internal Running pipelines and collecting every error instead of stopping at the first. */
 final class Collect
@@ -19,7 +18,7 @@ final class Collect
      * error by key, or the first
      * BrokenPipe.
      *
-     * @param array<array-key, array{Pipeline<mixed, mixed, DomainError>, mixed}> $runs each pipeline with its input, by key
+     * @param array<array-key, array{Stages, mixed}> $runs each pipeline's stages with its input, by key
      * @return array<array-key, mixed>|Failed
      */
     public static function run(array $runs, ?Observer $observer): array|Failed
@@ -27,7 +26,7 @@ final class Collect
         $values = [];
         $errors = [];
         foreach ($runs as $key => [$pipeline, $input]) {
-            $result = $pipeline->track($input, $observer);
+            $result = $pipeline->run($input, $observer);
             if ($result instanceof Failed && $result->error instanceof BrokenPipe) {
                 return $result;
             }

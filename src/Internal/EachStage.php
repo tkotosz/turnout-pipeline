@@ -7,15 +7,13 @@ namespace Turnout\Internal;
 use Turnout\Description\StepDescription;
 use Turnout\DomainError;
 use Turnout\Observer;
-use Turnout\Pipeline;
 
 /** @internal A pipeline over every item of an iterable, a list of their values out; the first item that ends with an error gives that error. */
 final readonly class EachStage implements Stage
 {
     private StepDescription $description;
 
-    /** @param Pipeline<mixed, mixed, DomainError> $each */
-    public function __construct(private Pipeline $each)
+    public function __construct(private Stages $each)
     {
         $item = $each->describe();
         $this->description = new StepDescription('each', 'each', 'iterable<' . $item->inputType . '>', 'list', [$item]);
@@ -34,7 +32,7 @@ final readonly class EachStage implements Stage
             }
             $values = [];
             foreach ($value as $item) {
-                $result = $each->track($item, $observer);
+                $result = $each->run($item, $observer);
                 if ($result instanceof Failed) {
                     return $result;
                 }

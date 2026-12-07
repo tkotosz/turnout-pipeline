@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Turnout;
 
 /**
- * What `Construct::validateAll()` and `Construct::validateEach()` give when anything failed: one
+ * What `Pipeline::validateAll()` and `Pipeline::validateEach()` give when anything failed: one
  * domain error holding every problem, by where it came from: the part's name, or the item's
  * position.
  * PHPStan knows what it can hold (`Invalid<NameTooShort|EmailInvalid>`). A BrokenPipe is never

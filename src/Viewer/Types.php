@@ -2,13 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Picture;
+namespace Turnout\Viewer;
 
 use Turnout\DomainError;
 use Turnout\Internal\ClassName;
+use Turnout\Internal\TypeString;
 
 /**
- * Reading the types written on steps and handlers, for pictures of pipelines: which parts of a
+ * @internal Reading the types written on steps and handlers, for the viewer: which parts of a
  * type are domain errors, which errors a handler takes, short names for people.
  */
 final class Types
@@ -52,34 +53,7 @@ final class Types
     /** @return list<string> */
     public static function parts(string $type): array
     {
-        return array_values(array_filter(array_map(static fn (string $part): string => ltrim(trim($part, ' ()'), '?\\'), self::split($type)), static fn (string $part): bool => $part !== '' && $part !== 'null'));
-    }
-
-    /**
-     * A union's parts, split at the `|` outside brackets: `list<int|string>|Error` is two parts.
-     *
-     * @return list<string>
-     */
-    public static function split(string $type): array
-    {
-        $parts = [];
-        $depth = 0;
-        $part = '';
-        foreach (str_split($type) as $char) {
-            $depth += match ($char) {
-                '<', '{', '(' => 1,
-                '>', '}', ')' => -1,
-                default => 0,
-            };
-            if ($char === '|' && $depth === 0) {
-                $parts[] = trim($part);
-                $part = '';
-                continue;
-            }
-            $part .= $char;
-        }
-
-        return [...$parts, trim($part)];
+        return array_values(array_filter(array_map(static fn (string $part): string => ltrim(trim($part, ' ()'), '?\\'), TypeString::split($type)), static fn (string $part): bool => $part !== '' && $part !== 'null'));
     }
 
     /** A type as written, with short class names. */

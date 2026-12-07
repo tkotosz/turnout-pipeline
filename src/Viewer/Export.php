@@ -2,12 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Picture;
+namespace Turnout\Viewer;
 
 use Turnout\BrokenPipe;
 use Turnout\Description\PipelineDescription;
 use Turnout\Description\StepDescription;
 use Turnout\DomainError;
+use Turnout\Internal\TypeString;
 use Turnout\Invalid;
 use Turnout\NoneAccepted;
 use Turnout\NotAccepted;
@@ -21,7 +22,7 @@ use Turnout\NotAccepted;
  *   and its `errors` (the domain errors it gives, short names), and `routes` (an object): each
  *   error → the id of the handler after it that takes it, or `out`.
  * - A handler also lists the errors it `takes`; its value goes on to the next stage of the value
- *   track, as a step's does. A pipeline used as a handler holds it as `pipeline`.
+ *   track, as a step's does. A pipeline used as a handler or a tee is held as `pipeline`.
  * - A nested pipeline (`pipeline`, `each`, `validateEach`) holds it as `pipeline`; `choose` holds
  *   its `choices`; `all` and `validateAll` hold their `parts`, each under its name (`name`), and
  *   give their values by name (`array{user: User, orders: Orders}`).
@@ -176,6 +177,18 @@ final class Export
         /** @var list<Exported> $inside the pipelines it holds, exported */
         $inside = [];
         switch ($step->kind) {
+            case 'tee':
+                $nested = $step->holds[0] ?? null;
+                if ($nested === null) {
+                    break;
+                }
+                // a pipeline as a tee: the tee passes its own value on; the errors the pipeline
+                // can end with go on the error track (a domain error on its value track too)
+                $inside[] = $stage['pipeline'] = $this->pipeline($nested);
+                $stage['title'] = $step->name ?? $nested->name;
+                [, $given] = self::sorted($stage['pipeline']['value'], $nested);
+                $stage['classes'] = array_values(array_unique([...self::left($nested), ...$given]));
+                break;
             case 'handler':
                 $nested = $step->holds[0] ?? null;
                 if ($nested === null) {
@@ -191,8 +204,14 @@ final class Export
                 $nested = $step->holds[0] ?? throw new \LogicException('no pipeline');
                 $only = count($nested->steps) === 1 ? $nested->steps[0] : null;
                 if ($only !== null && in_array($only->kind, ['choose', 'all', 'validateAll', 'each', 'validateEach'], true)) {
-                    // a construct used as a step: the construct itself
-                    return $this->stage($only);
+                    // a construct used as a step: the construct itself, what it gives sorted as a
+                    // nested pipeline's is
+                    $construct = $this->stage($only);
+                    [$construct['value'], $given] = self::sorted($construct['value'], $nested);
+                    $construct['classes'] = array_values(array_unique([...$construct['classes'], ...$given]));
+                    $construct['errors'] = array_map(Types::short(...), $construct['classes']);
+
+                    return $construct;
                 }
                 // a pipeline as a step: it gives what it ends with, sorted by type
                 $inside[] = $stage['pipeline'] = $this->pipeline($nested);
@@ -285,7 +304,7 @@ final class Export
         $values = [];
         $errors = [];
         foreach ($value as $type) {
-            $parts = Types::split($type);
+            $parts = TypeString::split($type);
             $rest = [];
             foreach ($parts as $part) {
                 $class = $inputs[$part] ?? null;
