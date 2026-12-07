@@ -21,7 +21,7 @@ final readonly class AllStage implements Stage
     public function __construct(private array $parts)
     {
         $first = $parts[array_key_first($parts)];
-        $this->description = new StepDescription('all', 'all', $first->describe()->input, 'array', array_map(static fn (Pipeline $part) => $part->describe(), $parts));
+        $this->description = new StepDescription('all', 'all', $first->describe()->inputType, 'array', array_map(static fn (Pipeline $part) => $part->describe(), $parts));
     }
 
     public function run(mixed $value, ?Observer $observer): mixed

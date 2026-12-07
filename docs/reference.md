@@ -9,7 +9,7 @@ them.
 
 | Method | What it does | Explained in |
 | --- | --- | --- |
-| `Pipeline::for(string\|Type $input, ?string $name = null)` | starts a pipeline taking a value of the class `$input`, or of the `Type` (`Type::string()`, `Type::listOf(User::class)`, `Type::anyOf(…)`); `$name` is what people read (the type with short class names by default). `Pipeline<A, A, never>` | [Getting started](getting-started.md), [any value](getting-started.md#a-pipeline-from-any-value) |
+| `Pipeline::for(string\|Type $type, ?string $name = null)` | starts a pipeline taking a value of the class `$type`, or of the `Type` (`Type::string()`, `Type::listOf(User::class)`, `Type::anyOf(…)`); `$name` is what people read (the type with short class names by default). `Pipeline<A, A, never>` | [Getting started](getting-started.md), [any value](getting-started.md#a-pipeline-from-any-value) |
 | `->pipe(callable $step, ?string $name = null)` | adds a step: a callable taking the value, or another pipeline; `$name` is what people read for it | [Concepts](concepts.md), [Constructs](constructs.md#a-pipeline-as-a-step) |
 | `->tee(callable $action, ?string $name = null)` | adds an action whose result is ignored: the value goes on unchanged (a domain error it returns goes on the error track) | [Constructs](constructs.md#tee-a-side-effect) |
 | `->pipeError(callable $handler, ?string $name = null)` | adds an error handler: it takes the errors its first parameter names; or a pipeline, taking the errors of the class it starts from | [Concepts](concepts.md#an-error-handler), [Constructs](constructs.md#a-pipeline-as-an-error-handler) |
@@ -67,8 +67,8 @@ writes it as PHPDoc does. The package's README has the rest.
 
 | Class | Fields |
 | --- | --- |
-| `Description\PipelineDescription` | `$name`, `$input`, `$steps` (a list of `StepDescription`) ([Describing pipelines](describing.md)) |
-| `Description\StepDescription` | `$kind`, `$label`, `$input`, `$output`, `$holds` (the pipelines it holds), `$noThrow`, `$name` (the name given, or null) |
+| `Description\PipelineDescription` | `$name`, `$inputType`, `$steps` (a list of `StepDescription`) ([Describing pipelines](describing.md)) |
+| `Description\StepDescription` | `$kind`, `$label`, `$inputType`, `$outputType`, `$holds` (the pipelines it holds), `$noThrow`, `$name` (the name given, or null) |
 
 ## Runs
 

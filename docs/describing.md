@@ -5,14 +5,14 @@ the [viewer](viewer.md) draws, and what other tools can read.
 
 ## describe()
 
-`$pipeline->describe()` gives a `PipelineDescription`: its `name`, `input` (a class) and `steps`,
-each a `StepDescription`:
+`$pipeline->describe()` gives a `PipelineDescription`: its `name`, `inputType` (the type it takes)
+and `steps`, each a `StepDescription`:
 
 - `kind`: `step`, `tee`, `handler`, `pipeline`, `choose`, `all`, `each`, `validateAll`,
   `validateEach`;
 - `label`: its class, its function, or `closure at File.php:12`;
-- `input` and `output`: its parameter and return types, as written (in PHPDoc when there, such
-  as `list<User>`);
+- `inputType` and `outputType`: its parameter and return types, as written (in PHPDoc when there,
+  such as `list<User>`);
 - `holds`: the pipelines it holds (a nested pipeline, the choices, the parts, the item pipeline);
 - `noThrow`: whether it declares it throws nothing (`#[NoThrow]`, `@throws void`);
 - `name`: the name it was given (`pipe($fn, 'Price the order')`), or null.

@@ -35,8 +35,8 @@ final readonly class HandlerStage implements Stage
     {
         if ($handler instanceof Pipeline) {
             $pipeline = $handler->describe();
-            $this->description = new StepDescription('handler', $pipeline->name, $pipeline->input, 'mixed', [$pipeline], false, $name);
-            $this->takes = $handler->input();
+            $this->description = new StepDescription('handler', $pipeline->name, $pipeline->inputType, 'mixed', [$pipeline], false, $name);
+            $this->takes = $handler->inputType();
         } else {
             $this->description = new StepDescription('handler', Callables::label($handler), Callables::input($handler), Callables::output($handler), [], Callables::noThrow($handler), $name);
             $this->takes = Callables::takes($handler);
