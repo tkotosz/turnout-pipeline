@@ -65,3 +65,12 @@ final class CallsAClosure
         return $shout($value);
     }
 }
+
+// @throws void is a claim like the attribute, checked the same way
+/** @throws void */
+function declaredQuiet(string $value): string
+{
+    return helper($value);
+}
+
+$declaredArrow = /** @throws void */ static fn (string $value): int => strlen($value);

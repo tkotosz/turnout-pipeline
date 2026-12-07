@@ -48,7 +48,10 @@ final class StaticAnalysisTest extends TestCase
             [44, "$class\\Reported::__invoke() is #[NoThrow] but throws DivisionByZeroError."],
             [49, 'The closure is #[NoThrow] but throws RuntimeException.'],
             [55, "The arrow function is #[NoThrow] but calls a function. $arrow"],
-            [65, "$class\\CallsAClosure::__invoke() is #[NoThrow] but calls a closure: what the closure calls cannot be checked from where it is called; use a method marked #[NoThrow]."],
+            [65, "$class\\CallsAClosure::__invoke() is #[NoThrow] but calls a closure: what the closure calls cannot be checked from where it is called; use a method declaring it throws nothing."],
+            // @throws void is a claim like the attribute
+            [73, "$class\\declaredQuiet() is @throws void but calls helper(), $says"],
+            [76, "The arrow function is @throws void but calls a function. $arrow"],
         ], $this->analyse('tests/Fixtures/Rules/nothrow.php'));
     }
 

@@ -14,9 +14,9 @@ includes:
 | Call | Type it gives |
 | --- | --- |
 | `Pipeline::for(A::class)` | `Pipeline<A, A, never>` |
-| `->pipe($step)`, step returning `B\|E` | value `B`; errors grow by `E`, and by `BrokenPipe` unless the step is `#[NoThrow]` or a pipeline |
-| `->tee($action)` | value unchanged; errors grow by what the action returns, and by `BrokenPipe` unless it is marked |
-| `->pipeError($handler)`, taking `E`, returning `R\|F` | errors lose `E`, grow by `F` (and `BrokenPipe` unless marked); the value grows by `R` |
+| `->pipe($step)`, step returning `B\|E` | value `B`; errors grow by `E`, and by `BrokenPipe` unless the step declares it throws nothing (`#[NoThrow]`, `@throws void`) or is a pipeline |
+| `->tee($action)` | value unchanged; errors grow by what the action returns, and by `BrokenPipe` unless it declares it throws nothing |
+| `->pipeError($handler)`, taking `E`, returning `R\|F` | errors lose `E`, grow by `F` (and `BrokenPipe` unless it declares it throws nothing); the value grows by `R` |
 | `Construct::choose(...)` | the pipelines' values; their errors, `NotAccepted` replaced by `NoneAccepted` |
 | `Construct::each($p)` | `Pipeline<list<In>, list<Out>, Err>` |
 | `Construct::all(['a' => $p, 'b' => $q])` | input: what every part takes (each gets the same input); value: the parts' values by name, `array{a: A, b: B}`; errors: the parts' |
@@ -74,9 +74,12 @@ $describe = Construct::all([
 Values spread into a constructor (`new Item(...$values)`) are checked the same way: a name its
 parameters do not have, or one missing, is reported by PHPStan itself.
 
-### Every #[NoThrow] claim
+### Every claim to throw nothing
 
-A marked body must not throw, nor call code that does not say it throws nothing:
+Code declares it throws nothing with `#[NoThrow]` or with PHPStan's own `/** @throws void */`, on a
+class, an `__invoke`, a function, a closure or an arrow function; both mean the same to the types,
+the checks and the runtime. Such a body must not throw, nor call code that does not say it throws
+nothing:
 
 - an explicit `throw`, or a call whose `@throws` (or PHP's own stubs) name an exception, is
   reported: `intdiv()`, `/` and `%` by what may be zero, `json_decode()` with the throw flag,
@@ -112,8 +115,16 @@ final class Share
 ```yaml
 parameters:
     pipeline:
-        noThrowTrustsBuiltins: true   # a #[NoThrow] body may call PHP's built-in functions
+        noThrow:
+            attributes: [Pipeline\NoThrow]   # the attributes that declare code throws nothing, beside @throws void
+            trustBuiltins: true               # such code may call PHP's built-in functions
 ```
+
+The PHPStan support is generic: its type operators (`Exclude`, `TemplateTypes`, `IntersectionOf`,
+`DeclaredThrows`) and its checks know nothing of pipelines; the library's types are in its PHPDoc
+(`pipe()` adds `DeclaredThrows<'step', BrokenPipe>`). Another attribute listed under `attributes`
+counts for the types and the checks; the runtime only reads `#[NoThrow]` and `@throws void`, so
+for steps use those.
 
 ## Limits
 
@@ -122,4 +133,4 @@ parameters:
 - **A marked arrow function may not call anything** (nor `new`, `throw`, divide): PHPStan does
   not say which call in an arrow function may throw. Use a closure or a method for more.
 - **A marked body may not call a closure value**: what the closure calls cannot be checked from
-  where it is called. Use a method marked `#[NoThrow]`.
+  where it is called. Use a method declaring it throws nothing.

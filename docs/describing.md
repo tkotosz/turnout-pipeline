@@ -14,7 +14,7 @@ each a `StepDescription`:
 - `input` and `output`: its parameter and return types, as written (in PHPDoc when there, such
   as `list<User>`);
 - `holds`: the pipelines it holds (a nested pipeline, the choices, the parts, the item pipeline);
-- `noThrow`: whether it is marked `#[NoThrow]`;
+- `noThrow`: whether it declares it throws nothing (`#[NoThrow]`, `@throws void`);
 - `name`: the name it was given (`pipe($fn, 'Price the order')`), or null.
 
 ```php

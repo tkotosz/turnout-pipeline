@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\PHPStan;
+namespace Pipeline\PHPStan\NoThrow;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -12,14 +12,14 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * An arrow function marked NoThrow checked by what it is written with: PHPStan does not tell
+ * @internal An arrow function declaring it throws nothing checked by what it is written with: PHPStan does not tell
  * where in an arrow function an exception can come from, so a marked one may not call anything,
  * throw or divide. Anything more: a closure or a class, whose claim is checked call by call. (A
  * match not covering every value is reported by PHPStan itself.)
  *
  * @implements Rule<Expr\ArrowFunction>
  */
-final class NoThrowArrowFunctionRule implements Rule
+final readonly class NoThrowArrowFunctionRule implements Rule
 {
     private const array MAY_THROW = [
         Expr\FuncCall::class => 'calls a function',
@@ -41,14 +41,19 @@ final class NoThrowArrowFunctionRule implements Rule
         return Expr\ArrowFunction::class;
     }
 
+    public function __construct(private Markers $markers)
+    {
+    }
+
     public function processNode(Node $node, Scope $scope): array
     {
-        if (!Marked::inGroups($node->attrGroups)) {
+        $marker = $this->markers->onClosure($node, $scope);
+        if ($marker === null) {
             return [];
         }
         $errors = [];
         foreach (new NodeFinder()->find($node->expr, static fn (Node $inner): bool => isset(self::MAY_THROW[$inner::class])) as $inner) {
-            $errors[] = RuleErrorBuilder::message(sprintf('The arrow function is #[NoThrow] but %s. PHPStan cannot check an arrow function call by call: use a closure, or a class.', self::MAY_THROW[$inner::class]))
+            $errors[] = RuleErrorBuilder::message(sprintf('The arrow function is %s but %s. PHPStan cannot check an arrow function call by call: use a closure, or a class.', $marker, self::MAY_THROW[$inner::class]))
                 ->line($inner->getStartLine())
                 ->identifier('pipeline.noThrow.arrowFunction')
                 ->build();

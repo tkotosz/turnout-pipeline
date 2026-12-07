@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Pipeline;
 
 /**
- * A step, tee, combining function or error handler that does not throw: on its class, its
- * `__invoke`, a function, a closure or an arrow function.
+ * A step, tee or error handler that does not throw: on its class, its `__invoke`, a function, a
+ * closure or an arrow function. PHPStan's own `@throws void` says the same, everywhere below.
  *
  * - A marked step adds no BrokenPipe to the pipeline's errors (PHPStan), and the viewer draws none.
  * - At runtime its exception, if the claim was wrong, is not turned into a BrokenPipe: it stops

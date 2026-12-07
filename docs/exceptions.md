@@ -3,7 +3,8 @@
 ## The rule
 
 **Every exception becomes a `BrokenPipe`**, from a step, a tee or an
-error handler, **except in code marked `#[NoThrow]`**. A `BrokenPipe` is a domain error like any
+error handler, **except in code declaring it throws nothing**: marked `#[NoThrow]`, or with
+PHPStan's own `/** @throws void */` (the two mean the same). A `BrokenPipe` is a domain error like any
 other: it holds the exception (`$e->exception`) and where it was thrown (`$e->step`), travels on
 the error track, and is handled by a handler that takes it.
 

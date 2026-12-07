@@ -2,29 +2,28 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\PHPStan;
+namespace Pipeline\PHPStan\NoThrow;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PHPStan\Analyser\ThrowPoint;
-use PHPStan\Reflection\AttributeReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\VerbosityLevel;
-use Pipeline\NoThrow;
 
 /**
- * A NoThrow claim checked against PHPStan's throw points: every place in a body an exception can
- * come from. Reported: an explicit throw (a `throw`, or a call whose `@throws`, or PHP's stubs,
- * name an exception: `intdiv`, division by what may be zero, `json_decode` with the throw flag),
- * and a call into code that does not say it throws nothing (not NoThrow, not `@throws void`).
- * PHP's built-in functions are trusted (a setting): their stubs name what they really throw.
+ * @internal A claim that code throws nothing (a configured attribute, or `@throws void`) checked
+ * against PHPStan's throw points: every place in a body an exception can come from. Reported: an
+ * explicit throw (a `throw`, or a call whose `@throws`, or PHP's stubs, name an exception: `intdiv`,
+ * division by what may be zero, `json_decode` with the throw flag), and a call into code that does
+ * not declare it throws nothing. PHP's built-in functions are trusted (a setting): their stubs name
+ * what they really throw.
  */
 final readonly class NoThrowCheck
 {
-    public function __construct(private ReflectionProvider $reflection, private bool $trustBuiltins)
+    public function __construct(private ReflectionProvider $reflection, private Markers $markers, private bool $trustBuiltins)
     {
     }
 
@@ -32,22 +31,22 @@ final readonly class NoThrowCheck
      * @param array<ThrowPoint> $points
      * @return list<IdentifierRuleError>
      */
-    public function check(string $what, array $points): array
+    public function check(string $what, string $marker, array $points): array
     {
         $errors = [];
         foreach ($points as $point) {
             if ($point->isExplicit()) {
-                $errors[] = RuleErrorBuilder::message(sprintf('%s is #[NoThrow] but throws %s.', $what, $point->getType()->describe(VerbosityLevel::typeOnly())))
+                $errors[] = RuleErrorBuilder::message(sprintf('%s is %s but throws %s.', $what, $marker, $point->getType()->describe(VerbosityLevel::typeOnly())))
                     ->line($point->getNode()->getStartLine())
                     ->identifier('pipeline.noThrow.throws')
                     ->build();
             } elseif (self::callsAClosure($point)) {
-                $errors[] = RuleErrorBuilder::message(sprintf('%s is #[NoThrow] but calls a closure: what the closure calls cannot be checked from where it is called; use a method marked #[NoThrow].', $what))
+                $errors[] = RuleErrorBuilder::message(sprintf('%s is %s but calls a closure: what the closure calls cannot be checked from where it is called; use a method declaring it throws nothing.', $what, $marker))
                     ->line($point->getNode()->getStartLine())
                     ->identifier('pipeline.noThrow.closureCall')
                     ->build();
             } elseif (!$this->trusted($point)) {
-                $errors[] = RuleErrorBuilder::message(sprintf('%s is #[NoThrow] but calls %s, which does not say it throws nothing (#[NoThrow] or @throws void).', $what, self::callee($point)))
+                $errors[] = RuleErrorBuilder::message(sprintf('%s is %s but calls %s, which does not say it throws nothing (%s).', $what, $marker, self::callee($point), $this->markers->listed()))
                     ->line($point->getNode()->getStartLine())
                     ->identifier('pipeline.noThrow.mayThrow')
                     ->build();
@@ -61,18 +60,6 @@ final readonly class NoThrowCheck
         }
 
         return array_values($unique);
-    }
-
-    /** @param list<AttributeReflection> $attributes */
-    public static function marked(array $attributes): bool
-    {
-        foreach ($attributes as $attribute) {
-            if ($attribute->getName() === NoThrow::class) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /** A closure (a value) called: its body was checked, if at all, where it was written. */
@@ -99,7 +86,7 @@ final readonly class NoThrowCheck
         if ($call instanceof Expr\FuncCall && $call->name instanceof Node\Name && $this->reflection->hasFunction($call->name, $scope)) {
             $function = $this->reflection->getFunction($call->name, $scope);
 
-            return ($this->trustBuiltins && $function->isBuiltin()) || self::marked($function->getAttributes());
+            return ($this->trustBuiltins && $function->isBuiltin()) || $this->markers->inAttributes($function->getAttributes()) !== null;
         }
         if ($call instanceof Expr\FuncCall && $call->name instanceof Expr) {
             // an invokable object called: PHPStan also gives the call to its __invoke, which is
@@ -119,7 +106,7 @@ final readonly class NoThrowCheck
             }
             $constructor = $reflection->getConstructor();
 
-            return ($this->trustBuiltins && $constructor->isBuiltin() === true) || self::marked($constructor->getAttributes());
+            return ($this->trustBuiltins && $constructor->isBuiltin() === true) || $this->markers->inAttributes($constructor->getAttributes()) !== null;
         }
         if (($call instanceof Expr\MethodCall || $call instanceof Expr\StaticCall) && $call->name instanceof Node\Identifier) {
             $on = match (true) {
@@ -133,7 +120,7 @@ final readonly class NoThrowCheck
                     return false;
                 }
                 $method = $class->getMethod($call->name->toString(), $scope);
-                if (!(($this->trustBuiltins && $method->isBuiltin() === true) || self::marked($method->getAttributes()))) {
+                if (!(($this->trustBuiltins && $method->isBuiltin() === true) || $this->markers->inAttributes($method->getAttributes()) !== null)) {
                     return false;
                 }
             }
