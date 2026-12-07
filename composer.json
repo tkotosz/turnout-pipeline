@@ -6,6 +6,10 @@
     "repositories": [
         {
             "type": "path",
+            "url": "../types"
+        },
+        {
+            "type": "path",
             "url": "../phpstan-extension"
         },
         {
@@ -18,7 +22,8 @@
         }
     ],
     "require": {
-        "php": ">=8.4"
+        "php": ">=8.4",
+        "turnout/types": "dev-main"
     },
     "require-dev": {
         "phpstan/phpstan": "^2.4",

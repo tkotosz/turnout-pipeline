@@ -15,6 +15,7 @@ use Turnout\NoThrow;
 use Turnout\NotAccepted;
 use Turnout\Observer;
 use Turnout\Pipeline;
+use Turnout\Types\Type;
 
 final readonly class Text
 {
@@ -28,6 +29,10 @@ final readonly class TooShort implements DomainError
 }
 
 final readonly class TooLong implements DomainError
+{
+}
+
+final readonly class Unreadable implements DomainError
 {
 }
 
@@ -352,61 +357,65 @@ final class PipelineTest extends TestCase
         self::assertSame('HI:2', $pipeline(new Text('hi')));
     }
 
-    public function testANamedPipelineTakesWhatItsFirstStepTakes(): void
+    public function testAPipelineCanTakeAnyTypeOfValue(): void
     {
-        $check = Pipeline::named('Check a word')
+        $check = Pipeline::for(Type::string(), 'Check a word')
             ->pipe(static fn (string $word): string|TooShort => strlen($word) < 3 ? new TooShort() : $word)
             ->pipe(static fn (string $word): int => strlen($word));
+        $count = Pipeline::for(Type::listOf(Text::class))->pipe(static fn (array $texts): int => count($texts));
 
         self::assertSame(5, $check('hello'));
         self::assertInstanceOf(TooShort::class, $check('hi'));
         self::assertSame([3, 4], Construct::each($check)(['one', 'four']));
+        self::assertSame(2, $count([new Text('a'), new Text('b')]));
     }
 
-    public function testAnExceptionInANamedPipelinesFirstStepBecomesABrokenPipe(): void
+    public function testAHandlerPipelineTakesTheErrorsItsInputMatches(): void
     {
-        $double = Pipeline::named('Double')->pipe(static fn (int $n): int => throw new \RuntimeException('no'));
-
-        $broken = $double(2);
-
-        self::assertInstanceOf(BrokenPipe::class, $broken);
-        self::assertStringStartsWith('closure at PipelineTest.php:', $broken->step);
-    }
-
-    public function testANamedPipelineCanStartFromAPipelineAConstructOrATee(): void
-    {
-        $length = Pipeline::for(Text::class)->pipe(static fn (Text $t): int => strlen($t->value));
-        $seen = [];
-
-        self::assertSame(2, Pipeline::named('Outer')->pipe($length)(new Text('hi')));
-        self::assertSame(['length' => 2], Pipeline::named('Measure')->pipe(Construct::all(['length' => $length]))(new Text('hi')));
-        $answer = Pipeline::named('Answer short')
-            ->tee(static function (TooShort $e) use (&$seen): void {
-                $seen[] = 'logged';
+        $answer = Pipeline::for(Type::anyOf(TooShort::class, TooLong::class), 'Answer a bad length')
+            ->pipe(static fn (TooShort|TooLong $e): string => $e instanceof TooShort ? 'too short' : 'too long');
+        $check = static fn (string $error): Pipeline => Pipeline::for(Text::class)
+            ->pipe(static fn (Text $t): Text|TooShort|TooLong|Unreadable => match ($error) {
+                'short' => new TooShort(),
+                'long' => new TooLong(),
+                'unreadable' => new Unreadable(),
+                default => $t,
             })
-            ->pipe(static fn (TooShort $e): string => 'too short');
-        self::assertSame('too short', $answer(new TooShort()));
-        self::assertSame(['logged'], $seen);
+            ->pipe(static fn (Text $t): string => $t->value)
+            ->pipeError($answer);
+
+        self::assertSame('too short', $check('short')(new Text('x')));
+        self::assertSame('too long', $check('long')(new Text('x')));
+        self::assertInstanceOf(Unreadable::class, $check('unreadable')(new Text('x')), 'an error it does not match passes by');
+        self::assertSame('x', $check('none')(new Text('x')));
     }
 
-    public function testANamedPipelineDescribesTheInputItsFirstStepTakes(): void
+    public function testAPipelineDescribesTheTypeItTakes(): void
     {
         $describe = static fn (Pipeline $pipeline): array => [$pipeline->describe()->name, $pipeline->describe()->input];
 
-        self::assertSame(['Check a word', 'string'], $describe(Pipeline::named('Check a word')->pipe(static fn (string $w): string => $w)));
-        self::assertSame(['Count', 'list<string>'], $describe(Pipeline::named('Count')->pipe(/** @param list<string> $words */ static fn (array $words): int => count($words))));
-        self::assertSame(['Answer short', TooShort::class], $describe(Pipeline::named('Answer short')->tee(static fn (TooShort $e): null => null)));
-        self::assertSame(['Outer', Text::class], $describe(Pipeline::named('Outer')->pipe(Pipeline::for(Text::class))));
-        self::assertSame(['Untyped', 'mixed'], $describe(Pipeline::named('Untyped')->pipe(static fn ($x): int => 1)));
+        self::assertSame(['string', 'string'], $describe(Pipeline::for(Type::string())));
+        self::assertSame(['list<Text>', 'list<' . Text::class . '>'], $describe(Pipeline::for(Type::listOf(Text::class))), 'named by the type with short class names');
+        self::assertSame(['Answer', TooShort::class . '|' . TooLong::class], $describe(Pipeline::for(Type::anyOf(TooShort::class, TooLong::class), 'Answer')));
+        self::assertSame(['Text', Text::class], $describe(Pipeline::for(Text::class)));
+        self::assertSame(['each Text', 'list<' . Text::class . '>'], $describe(Construct::each(Pipeline::for(Text::class))));
     }
 
-    public function testARenamedPipelineIsTheSamePipelineUnderAnotherName(): void
+    public function testAClassThatDoesNotExistIsRefused(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        // @phpstan-ignore argument.type (the mistake checked here)
+        Pipeline::for('App\\Nope');
+    }
+
+    public function testANamedPipelineIsTheSamePipelineUnderAnotherName(): void
     {
         $pipeline = Pipeline::for(Text::class, 'Before')->pipe(static fn (Text $t): int => strlen($t->value));
-        $renamed = $pipeline->renamed('After');
+        $named = $pipeline->named('After');
 
-        self::assertSame(['Before', 'After'], [$pipeline->describe()->name, $renamed->describe()->name]);
-        self::assertSame(2, $renamed(new Text('hi')));
+        self::assertSame(['Before', 'After'], [$pipeline->describe()->name, $named->describe()->name]);
+        self::assertSame(2, $named(new Text('hi')));
     }
 
     public function testAPipelineDescribesItself(): void

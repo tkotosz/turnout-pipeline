@@ -171,7 +171,7 @@ final class Callables
      * The classes a handler's parameter names (one, or a union of them); none when it takes any
      * error (no type, or DomainError itself).
      *
-     * @return list<string>
+     * @return list<class-string>
      */
     public static function accepts(callable $handler): array
     {
@@ -180,7 +180,9 @@ final class Callables
         $names = [];
         foreach ($types as $named) {
             if ($named instanceof \ReflectionNamedType && !$named->isBuiltin()) {
-                $names[] = $named->getName();
+                /** @var class-string $class a class PHP accepted as the parameter's type */
+                $class = $named->getName();
+                $names[] = $class;
             }
         }
 

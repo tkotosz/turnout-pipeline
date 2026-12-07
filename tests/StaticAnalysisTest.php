@@ -32,18 +32,22 @@ final class StaticAnalysisTest extends TestCase
         self::assertStringEndsWith("expects $class\\Ask, $class\\Job given.", $errors[4][1] ?? '');
     }
 
-    public function testANamedPipelineTakesWhatItsFirstStepTakes(): void
+    public function testWhatAPipelineTakesIsChecked(): void
     {
-        $class = 'Turnout\Tests\Fixtures\Rules\Named';
-        $errors = $this->analyse('tests/Fixtures/Rules/named.php');
+        $class = 'Turnout\Tests\Fixtures\Rules\Input';
+        $errors = $this->analyse('tests/Fixtures/Rules/input.php');
 
-        self::assertSame([13, 18, 21], array_column($errors, 0));
-        // the next step must take what the first gives
-        self::assertStringEndsWith("expects callable(int<0, max>): 'x', Closure($class\\Email): 'x' given.", $errors[0][1] ?? '');
-        // a pipeline from a string is not one from an int
-        self::assertStringEndsWith('expects Turnout\Pipeline<int, string, never>, Turnout\Pipeline<string, string, *NEVER*> given.', $errors[1][1] ?? '');
-        // nothing to handle before the first step
-        self::assertSame('Call to an undefined method Turnout\NamedPipeline::pipeError().', $errors[2][1] ?? '');
+        self::assertSame([16, 22, 25], array_column($errors, 0));
+        // a step must take what the pipeline takes
+        self::assertStringEndsWith('expects callable(string): int, Closure(int): int given.', $errors[0][1] ?? '');
+        // a class that does not exist, by PHPStan itself
+        self::assertSame("Class $class\\Usr not found.", $errors[1][1] ?? '');
+        // a type is not written as a string
+        self::assertStringEndsWith("::for() expects class-string<list<Response>>|Turnout\\Types\\Type<list<Response>>, string given.", $errors[2][1] ?? '');
+        // all of it: a step taking part of a union, from level 7 (PHPStan's partially wrong union types)
+        $atSeven = $this->analyse('tests/Fixtures/Rules/input.php', 7);
+        self::assertSame([16, 19, 22, 25], array_column($atSeven, 0));
+        self::assertStringContainsString("expects callable($class\\Down|$class\\Taken): $class\\Response, Closure($class\\Taken)", $atSeven[1][1] ?? '');
     }
 
     public function testANoThrowClaimIsChecked(): void
@@ -82,15 +86,16 @@ final class StaticAnalysisTest extends TestCase
         self::assertStringContainsString('Turnout\Pipeline<Turnout\Tests\Fixtures\Edge\Request, Turnout\Tests\Fixtures\Edge\Response, Turnout\BrokenPipe> given', $errors[1][1] ?? '');
     }
 
-    /** @return list<array{int, string}> the errors PHPStan reports, line and message */
-    private function analyse(string $path): array
+    /** @return list<array{int, string}> the errors PHPStan reports, line and message (at the level tests/types.neon sets, or the one given) */
+    private function analyse(string $path, ?int $level = null): array
     {
         $root = dirname(__DIR__);
         // the result cache does not see changes to the extension: analysed afresh every time
         $command = sprintf(
-            'cd %1$s && vendor/bin/phpstan clear-result-cache -c tests/types.neon >/dev/null 2>&1; vendor/bin/phpstan analyse --no-progress --error-format=json -c tests/types.neon %2$s 2>/dev/null',
+            'cd %1$s && vendor/bin/phpstan clear-result-cache -c tests/types.neon >/dev/null 2>&1; vendor/bin/phpstan analyse --no-progress --error-format=json -c tests/types.neon %3$s %2$s 2>/dev/null',
             escapeshellarg($root),
             escapeshellarg($path),
+            $level === null ? '' : '--level=' . $level,
         );
         $output = json_decode((string) shell_exec($command), true);
         self::assertIsArray($output, 'PHPStan ran');

@@ -126,8 +126,7 @@ crash the run: a handler taking `BrokenPipe` answers it (an HTTP 500, a log line
 
 `Pipeline<TIn, TOut, TErr>`:
 
-- `TIn`: what it takes (the class given to `Pipeline::for()`, or, for `Pipeline::named()`, what
-  its first step takes);
+- `TIn`: what it takes (the class or the `Type` given to `Pipeline::for()`);
 - `TOut`: the value it gives;
 - `TErr`: every domain error it can end with (a union).
 
