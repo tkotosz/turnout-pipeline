@@ -24,7 +24,7 @@ them.
 
 | Helper | The type |
 | --- | --- |
-| `Type::string()`, `Type::int()`, `Type::float()`, `Type::bool()`, `Type::null()`, `Type::mixed()` | `Type<string>`, … |
+| `Type::string()`, `Type::int()`, `Type::float()`, `Type::bool()`, `Type::null()`, `Type::mixed()` (or `Type::any()`) | `Type<string>`, … |
 | `Type::value('active')` | `Type<'active'>` |
 | `Type::of(User::class)` | `Type<User>` |
 | `Type::listOf(User::class)`, `Type::nonEmptyListOf(User::class)` | `Type<list<User>>`, `Type<non-empty-list<User>>` |
