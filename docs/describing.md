@@ -15,7 +15,8 @@ and `steps`, each a `StepDescription`:
   such as `list<User>`);
 - `holds`: the pipelines it holds (a nested pipeline, the choices, the parts, the item pipeline);
 - `noThrow`: whether it declares it throws nothing (`#[NoThrow]`, `@throws void`);
-- `name`: the name it was given (`pipe($fn, 'Price the order')`), or null.
+- `name`: the name it was given (`pipe($fn, 'Price the order')`); for an object step given none,
+  the name it gives itself with `__toString()` (a route's `GET /users/{name}`); or null.
 
 ```php
 <?php

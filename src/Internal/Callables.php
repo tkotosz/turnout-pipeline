@@ -32,6 +32,26 @@ final class Callables
         return sprintf('closure at %s:%d', basename((string) $function->getFileName()), (int) $function->getStartLine());
     }
 
+    /**
+     * The name an object gives itself (`__toString()`: a route's `GET /users/{name}`), for when it
+     * is given none; null for a closure, a function, or an object without one (a closure is
+     * not Stringable). A name is for people
+     * to read: one that cannot be had (its `__toString()` threw) is none.
+     */
+    public static function name(callable $callable): ?string
+    {
+        if (!$callable instanceof \Stringable) {
+            return null;
+        }
+        try {
+            $name = (string) $callable;
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return $name === '' ? null : $name;
+    }
+
     /** Whether it is marked NoThrow: on its class or its __invoke (an invokable object), or itself. */
     public static function noThrow(callable $callable): bool
     {

@@ -19,7 +19,7 @@ final readonly class StepStage implements Stage
     {
         $this->description = $step instanceof Stages
             ? new StepDescription('pipeline', $step->describe()->name, $step->describe()->inputType, 'mixed', [$step->describe()], false, $name)
-            : new StepDescription('step', Callables::label($step), Callables::input($step), Callables::output($step), [], Callables::noThrow($step), $name);
+            : new StepDescription('step', Callables::label($step), Callables::input($step), Callables::output($step), [], Callables::noThrow($step), $name ?? Callables::name($step));
     }
 
     public function run(mixed $value, ?Observer $observer): mixed
