@@ -6,7 +6,7 @@ namespace Turnout\Pipeline\Tests\Fixtures\Rules\Input;
 
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Pipeline;
-use Turnout\Types\Type;
+use Tkotosz\Types\Type;
 
 final class Response {}
 final class Taken implements DomainError {}

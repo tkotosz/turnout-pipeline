@@ -1,6 +1,6 @@
 includes:
-    - vendor/turnout/phpstan-utility-types/extension.neon
-    - vendor/turnout/phpstan-no-throw/extension.neon
+    - vendor/tkotosz/phpstan-utility-types/extension.neon
+    - vendor/tkotosz/phpstan-no-throw/extension.neon
     - vendor/turnout/phpstan-extension/extension.neon
 
 parameters:

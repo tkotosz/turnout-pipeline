@@ -8,7 +8,7 @@ use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Observer;
-use Turnout\Types\Type;
+use Tkotosz\Types\Type;
 
 /**
  * @internal A handler on the error track: it takes the errors its parameter names; a value and

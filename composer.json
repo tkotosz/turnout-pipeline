@@ -27,7 +27,7 @@
     ],
     "require": {
         "php": ">=8.4",
-        "turnout/types": "dev-main"
+        "tkotosz/types": "dev-main"
     },
     "require-dev": {
         "opis/json-schema": "^2.6",

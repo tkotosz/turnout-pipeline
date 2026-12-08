@@ -1,7 +1,7 @@
 # PHPStan on the fixtures, as an application would run it: with the library's extension.
 includes:
-    - ../vendor/turnout/phpstan-utility-types/extension.neon
-    - ../vendor/turnout/phpstan-no-throw/extension.neon
+    - ../vendor/tkotosz/phpstan-utility-types/extension.neon
+    - ../vendor/tkotosz/phpstan-no-throw/extension.neon
     - ../vendor/turnout/phpstan-extension/extension.neon
 
 parameters:

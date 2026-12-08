@@ -14,7 +14,7 @@ use Turnout\Pipeline\NoThrow;
 use Turnout\Pipeline\NotAccepted;
 use Turnout\Pipeline\Observer;
 use Turnout\Pipeline\Pipeline;
-use Turnout\Types\Type;
+use Tkotosz\Types\Type;
 
 final readonly class Text
 {
