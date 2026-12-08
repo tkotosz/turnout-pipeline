@@ -7,9 +7,10 @@ namespace Turnout\Pipeline\Internal;
 use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Observer;
+use Tkotosz\Types\Type;
 
 /** @internal A pipeline over every item of an iterable, every item run: a list of their values, or an Invalid holding every item's error by its position. */
-final readonly class ValidateEachStage implements Stage
+final readonly class ValidateEachStage implements Construct
 {
     private StepDescription $description;
 
@@ -43,5 +44,25 @@ final readonly class ValidateEachStage implements Stage
     public function describe(): StepDescription
     {
         return $this->description;
+    }
+
+    public function name(): string
+    {
+        return 'validate each ' . $this->each->name;
+    }
+
+    public function inputType(): Type
+    {
+        return Type::iterableOf($this->each->inputType);
+    }
+
+    public function resolve(Resolving $resolving): Stage
+    {
+        return $this->each->unresolved() === [] ? $this : new self($this->each->resolve($resolving));
+    }
+
+    public function unresolved(): array
+    {
+        return $this->each->unresolved();
     }
 }

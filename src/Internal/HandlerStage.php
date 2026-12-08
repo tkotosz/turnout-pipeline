@@ -31,7 +31,7 @@ final readonly class HandlerStage implements Stage
      *
      * @param (callable(DomainError): mixed)|Stages $handler a callable, or a handler pipeline's stages
      */
-    public function __construct(private mixed $handler, ?string $name = null)
+    public function __construct(private mixed $handler, private ?string $name = null)
     {
         if ($handler instanceof Stages) {
             $pipeline = $handler->describe();
@@ -67,5 +67,15 @@ final readonly class HandlerStage implements Stage
     public function describe(): StepDescription
     {
         return $this->description;
+    }
+
+    public function resolve(Resolving $resolving): Stage
+    {
+        return $this->handler instanceof Stages && $this->handler->unresolved() !== [] ? new self($this->handler->resolve($resolving), $this->name) : $this;
+    }
+
+    public function unresolved(): array
+    {
+        return $this->handler instanceof Stages ? $this->handler->unresolved() : [];
     }
 }

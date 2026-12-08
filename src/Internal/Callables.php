@@ -6,6 +6,7 @@ namespace Turnout\Pipeline\Internal;
 
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\NoThrow;
+use Turnout\Pipeline\Pipeline;
 use Tkotosz\Types\Type;
 
 /** @internal What a step or handler is, read by reflection: its name and its types as written. */
@@ -16,9 +17,17 @@ final class Callables
         return new \ReflectionFunction(\Closure::fromCallable($callable));
     }
 
-    /** Its class (an invokable object), its function, or a closure with where it is written. */
-    public static function label(callable $callable): string
+    /**
+     * Its class (an invokable object, or a class named for one), its function, or a closure with
+     * where it is written.
+     *
+     * @param callable|class-string $callable
+     */
+    public static function label(callable|string $callable): string
     {
+        if (self::isClass($callable)) {
+            return $callable;
+        }
         if (is_object($callable) && !$callable instanceof \Closure) {
             return $callable::class;
         }
@@ -38,7 +47,7 @@ final class Callables
      * not Stringable). A name is for people
      * to read: one that cannot be had (its `__toString()` threw) is none.
      */
-    public static function name(callable $callable): ?string
+    public static function name(callable|string $callable): ?string
     {
         if (!$callable instanceof \Stringable) {
             return null;
@@ -52,10 +61,15 @@ final class Callables
         return $name === '' ? null : $name;
     }
 
-    /** Whether it is marked NoThrow: on its class or its __invoke (an invokable object), or itself. */
-    public static function noThrow(callable $callable): bool
+    /**
+     * Whether it is marked NoThrow: on its class or its __invoke (an invokable object, or a class
+     * named for one), or itself.
+     *
+     * @param callable|class-string $callable
+     */
+    public static function noThrow(callable|string $callable): bool
     {
-        if (is_object($callable) && !$callable instanceof \Closure) {
+        if (self::isClass($callable) || (is_object($callable) && !$callable instanceof \Closure)) {
             $class = new \ReflectionClass($callable);
             $invoke = $class->hasMethod('__invoke') ? $class->getMethod('__invoke') : null;
 
@@ -74,8 +88,12 @@ final class Callables
         return preg_match('~(?:^|\n)\s*(?:/\*\*|\*)\s*@throws\s+void\b~', (string) $function->getDocComment()) === 1;
     }
 
-    /** Its parameter's type: as written in PHPDoc (`@param list<User> $users`) when there, refining the native one. */
-    public static function input(callable $callable): string
+    /**
+     * Its parameter's type: as written in PHPDoc (`@param list<User> $users`) when there, refining the native one.
+     *
+     * @param callable|class-string $callable
+     */
+    public static function input(callable|string $callable): string
     {
         $function = self::declared($callable);
         $parameter = $function->getParameters()[0] ?? null;
@@ -85,8 +103,12 @@ final class Callables
         return $doc === null ? $native : self::refined($native, $doc);
     }
 
-    /** Its return type: as written in PHPDoc (`@return list<User>`) when there, refining the native one. */
-    public static function output(callable $callable): string
+    /**
+     * Its return type: as written in PHPDoc (`@return list<User>`) when there, refining the native one.
+     *
+     * @param callable|class-string $callable
+     */
+    public static function output(callable|string $callable): string
     {
         $function = self::declared($callable);
         $native = (string) $function->getReturnType() ?: 'mixed';
@@ -95,10 +117,15 @@ final class Callables
         return $doc === null ? $native : self::refined($native, $doc);
     }
 
-    /** Where it is declared: an invokable object's __invoke, a method, a function, a closure. */
-    private static function declared(callable $callable): \ReflectionFunctionAbstract
+    /**
+     * Where it is declared: an invokable object's (or class's) __invoke, a method, a function, a
+     * closure.
+     *
+     * @param callable|class-string $callable
+     */
+    private static function declared(callable|string $callable): \ReflectionFunctionAbstract
     {
-        if (is_object($callable) && !$callable instanceof \Closure) {
+        if (self::isClass($callable) || (is_object($callable) && !$callable instanceof \Closure)) {
             return new \ReflectionMethod($callable, '__invoke');
         }
         if (is_array($callable)) {
@@ -194,11 +221,12 @@ final class Callables
      * intersection of them (`Taken|Down`, `DomainError&Retryable`, `(Timeout&Retryable)|Down`).
      * Every error when it names no class (no type, `object`, `mixed`), or names `DomainError`.
      *
+     * @param callable|class-string $handler
      * @return Type<mixed>
      */
-    public static function takes(callable $handler): Type
+    public static function takes(callable|string $handler): Type
     {
-        $type = (self::reflect($handler)->getParameters()[0] ?? null)?->getType();
+        $type = (self::declared($handler)->getParameters()[0] ?? null)?->getType();
 
         return ($type === null ? null : self::errors($type)) ?? Type::of(DomainError::class);
     }
@@ -244,5 +272,32 @@ final class Callables
         }
 
         return null;
+    }
+
+    /**
+     * Whether a string names a class: then it is a step (or what makes a pipeline) named by class,
+     * not a callable string (a function's name, `Class::method`).
+     *
+     * @phpstan-assert-if-true class-string $given
+     */
+    public static function isClass(mixed $given): bool
+    {
+        return is_string($given) && class_exists($given);
+    }
+
+    /**
+     * Whether a class makes a pipeline: its `__invoke()` takes nothing and returns a Pipeline.
+     *
+     * @param class-string $class
+     */
+    public static function makesAPipeline(string $class): bool
+    {
+        if (!method_exists($class, '__invoke')) {
+            return false;
+        }
+        $invoke = new \ReflectionMethod($class, '__invoke');
+        $returns = $invoke->getReturnType();
+
+        return $invoke->getNumberOfParameters() === 0 && $returns instanceof \ReflectionNamedType && $returns->getName() === Pipeline::class;
     }
 }

@@ -39,7 +39,7 @@ final class StaticAnalysisTest extends TestCase
 
         self::assertSame([16, 22, 25], array_column($errors, 0));
         // a step must take what the pipeline takes
-        self::assertStringEndsWith('expects callable(string): int, Closure(int): int given.', $errors[0][1] ?? '');
+        self::assertStringEndsWith('expects (callable(string): int)|class-string, Closure(int): int given.', $errors[0][1] ?? '');
         // a class that does not exist, by PHPStan itself
         self::assertSame("Class $class\\Usr not found.", $errors[1][1] ?? '');
         // a type is not written as a string
@@ -47,7 +47,7 @@ final class StaticAnalysisTest extends TestCase
         // all of it: a step taking part of a union, from level 7 (PHPStan's partially wrong union types)
         $atSeven = $this->analyse('tests/Fixtures/Rules/input.php', 7);
         self::assertSame([16, 19, 22, 25], array_column($atSeven, 0));
-        self::assertStringContainsString("expects callable($class\\Down|$class\\Taken): $class\\Response, Closure($class\\Taken)", $atSeven[1][1] ?? '');
+        self::assertStringContainsString("expects (callable($class\\Down|$class\\Taken): $class\\Response)|class-string, Closure($class\\Taken)", $atSeven[1][1] ?? '');
     }
 
     public function testEachTakesAnIterableOfWhatItsPipelineTakes(): void
@@ -57,7 +57,7 @@ final class StaticAnalysisTest extends TestCase
 
         self::assertSame([22, 25], array_column($errors, 0));
         self::assertStringEndsWith("expects iterable<$class\\User>, $class\\Orders given.", $errors[0][1] ?? '');
-        self::assertStringContainsString("pipe() expects callable($class\\Orders)", $errors[1][1] ?? '');
+        self::assertStringContainsString("pipe() expects (callable($class\\Orders)", $errors[1][1] ?? '');
     }
 
     public function testANoThrowClaimIsChecked(): void

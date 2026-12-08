@@ -7,9 +7,10 @@ namespace Turnout\Pipeline\Internal;
 use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Observer;
+use Tkotosz\Types\Type;
 
 /** @internal A pipeline over every item of an iterable, a list of their values out; the first item that ends with an error gives that error. */
-final readonly class EachStage implements Stage
+final readonly class EachStage implements Construct
 {
     private StepDescription $description;
 
@@ -46,5 +47,25 @@ final readonly class EachStage implements Stage
     public function describe(): StepDescription
     {
         return $this->description;
+    }
+
+    public function name(): string
+    {
+        return 'each ' . $this->each->name;
+    }
+
+    public function inputType(): Type
+    {
+        return Type::iterableOf($this->each->inputType);
+    }
+
+    public function resolve(Resolving $resolving): Stage
+    {
+        return $this->each->unresolved() === [] ? $this : new self($this->each->resolve($resolving));
+    }
+
+    public function unresolved(): array
+    {
+        return $this->each->unresolved();
     }
 }

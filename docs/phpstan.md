@@ -12,7 +12,7 @@ knowing anything of pipelines:
   `BrokenPipe` unless the step declares it throws nothing.
 
 The library's own extension, `turnout/phpstan-extension`, brings both and adds the library's
-attribute, `Turnout\Pipeline\NoThrow`. Install it for development, as PHPStan is
+attribute, `Turnout\Pipeline\NoThrow`, and reads a class named for a step as its object. Install it for development, as PHPStan is
 (`composer require --dev turnout/phpstan-extension`); the library itself needs none of them to
 run. With `phpstan/extension-installer` all three are picked up by themselves; otherwise include
 them:
@@ -38,6 +38,7 @@ includes:
 | `Pipeline::all(['a' => $p, 'b' => $q])` | input: what every part takes (each gets the same input); value: the parts' values by name, `array{a: A, b: B}`; errors: the parts' |
 | `Pipeline::validateAll(['a' => $p, 'b' => $q])` | value: the same; errors: `Invalid<the parts' errors>` (none when no part gives a domain error), a part's `BrokenPipe` as it is |
 | `Pipeline::validateEach($p)` | `Pipeline<iterable<In>, list<Out>, Invalid<Err>\|BrokenPipe>` |
+| a class named (`->pipe(SaveUser::class)`, `Pipeline::choose(Greet::class)`) | as its object; a class making a pipeline as that pipeline (see [Steps named by class](by-class.md#phpstan)) |
 
 A step's return type is the source of everything: write it (`User|UserNotFound`). A step without
 one is `mixed`, and the pipeline knows nothing after it.

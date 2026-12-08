@@ -9,9 +9,10 @@ use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\NoneAccepted;
 use Turnout\Pipeline\NotAccepted;
 use Turnout\Pipeline\Observer;
+use Tkotosz\Types\Type;
 
 /** @internal The first pipeline that takes the input: one whose guard does not give NotAccepted. */
-final readonly class ChooseStage implements Stage
+final readonly class ChooseStage implements Construct
 {
     private StepDescription $description;
 
@@ -43,5 +44,25 @@ final readonly class ChooseStage implements Stage
     public function describe(): StepDescription
     {
         return $this->description;
+    }
+
+    public function name(): string
+    {
+        return 'choose';
+    }
+
+    public function inputType(): Type
+    {
+        return $this->choices[0]->inputType;
+    }
+
+    public function resolve(Resolving $resolving): Stage
+    {
+        return $this->unresolved() === [] ? $this : new self(array_map(static fn (Stages $stages): Stages => $stages->resolve($resolving), $this->choices));
+    }
+
+    public function unresolved(): array
+    {
+        return Stages::together(array_map(static fn (Stages $stages): array => $stages->unresolved(), $this->choices));
     }
 }
