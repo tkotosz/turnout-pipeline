@@ -8,6 +8,7 @@ use Turnout\Pipeline\Description\PipelineDescription;
 use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Export\PipelineExport;
+use Turnout\Pipeline\Internal\ClassName;
 use Turnout\Pipeline\Internal\StageIds;
 use Turnout\Pipeline\Observer;
 use Turnout\Pipeline\Pipeline;
@@ -28,6 +29,11 @@ use Turnout\Pipeline\Pipeline;
  *     }
  *
  * Values may be personal data: only their types are kept, unless asked for (`values: true`).
+ * Then each value is kept as data: an object by its public fields, or by what a `Describer`
+ * makes of it (an HTTP request, keeping its data private). Whatever is named like a secret
+ * (`SECRETS`, or the words given) is kept as `***`: a field, an array key, a header; and the
+ * values a step gives and takes when the step, or the part of `all` it is in, is named so
+ * (`HashPassword`, the part `password`).
  *
  * @phpstan-type Summarised array{type: string, error?: true, broken?: true, text?: string, full?: mixed}
  * @phpstan-type Event array{stage: string, event: 'in'|'out'|'failed', value: Summarised, ms: float}
@@ -36,6 +42,9 @@ use Turnout\Pipeline\Pipeline;
 final class Recorder implements Observer
 {
     public const string FORMAT = 'turnout.trace/1';
+
+    /** the words of names whose values are kept as `***`, unless others are given */
+    public const array SECRETS = ['password', 'passwd', 'secret', 'token', 'authorization', 'cookie', 'apikey', 'session', 'credential'];
 
     private readonly PipelineDescription $pipeline;
 
@@ -49,9 +58,18 @@ final class Recorder implements Observer
 
     private readonly float $started;
 
-    /** @param Pipeline<mixed, mixed, DomainError> $pipeline */
-    public function __construct(Pipeline $pipeline, private readonly bool $values = false)
+    private readonly Summary $summary;
+
+    /**
+     * @param Pipeline<mixed, mixed, DomainError> $pipeline
+     * @param bool $values keep the values, not only their types
+     * @param list<Describer> $describers asked about each object, before its public fields
+     * @param list<string> $secrets words of names whose values are kept as `***`, any case, `-`
+     *                              and `_` ignored (`apikey` masks `X-Api-Key`)
+     */
+    public function __construct(Pipeline $pipeline, bool $values = false, array $describers = [], array $secrets = self::SECRETS)
     {
+        $this->summary = new Summary($values, $describers, $secrets);
         $this->pipeline = $pipeline->describe();
         $this->version = PipelineExport::of($this->pipeline)['version'];
         $this->started = hrtime(true) / 1e6;
@@ -64,7 +82,7 @@ final class Recorder implements Observer
         $shown = StageIds::constructUsedAsStep($step) === null;
         $this->running[] = ['step' => $step, 'id' => $id, 'shown' => $shown];
         if ($shown) {
-            $this->record($id, 'in', $input);
+            $this->record($step, $id, 'in', $input);
         }
     }
 
@@ -121,8 +139,8 @@ final class Recorder implements Observer
             'ms' => $this->elapsed(),
             'outcome' => $outcome,
             'failed' => $failed,
-            'input' => Summary::of($input, $this->values),
-            'result' => Summary::of($result, $this->values),
+            'input' => $this->summary->of($input),
+            'result' => $this->summary->of($result),
             'events' => $this->events,
         ];
     }
@@ -157,18 +175,29 @@ final class Recorder implements Observer
     {
         $ended = array_pop($this->running);
         if ($ended !== null && $ended['shown']) {
-            $this->record($ended['id'], $event, $value);
+            $this->record($ended['step'], $ended['id'], $event, $value);
         }
     }
 
     /** @param 'in'|'out'|'failed' $event */
-    private function record(?string $id, string $event, mixed $value): void
+    private function record(StepDescription $step, ?string $id, string $event, mixed $value): void
     {
         if ($id === null) {
             // a stage not in the pipeline described (not expected: every stage running is in it)
             return;
         }
-        $this->events[] = ['stage' => $id, 'event' => $event, 'value' => Summary::of($value, $this->values), 'ms' => $this->elapsed()];
+        $this->events[] = ['stage' => $id, 'event' => $event, 'value' => $this->summary->of($value, $event !== 'failed' && $this->secret($step, $id)), 'ms' => $this->elapsed()];
+    }
+
+    /**
+     * Whether what a stage takes and gives is a secret as a whole: the step is named like one (its
+     * name, its class), or a part of `all` it is in is (its id holds the part's name).
+     */
+    private function secret(StepDescription $step, string $id): bool
+    {
+        $names = [...explode('.', $id), $step->name ?? '', $step->file === null ? '' : ClassName::short($step->label)];
+
+        return array_any($names, $this->summary->isSecret(...));
     }
 
     /** The time since the run started, in milliseconds. */

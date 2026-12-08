@@ -45,17 +45,26 @@ turnout.pipeline/1 Shout, version of 12 characters
 
 - **The document**: its `format` (`turnout.pipeline/1`), the pipeline's `name`, and its
   `version`: a hash of the rest, the same for the same pipeline and another when anything in it
-  changes (a step added, a closure moved). Then what it takes (`inputType`), the `value` it gives,
+  changes (a step added, a type changed). Where its stages are written is left out of it: moving
+  code, or editing above it, makes no new version. Then what it takes (`inputType`), the `value` it gives,
   the `errors` that leave it, `throws` (the handler taking `BrokenPipe`, if any), `broken`
   (whether a `BrokenPipe` can leave it), and its `stages`.
 - **Every stage**: an `id`, its `kind`, a `title` people read (the name it was given, the name
-  an object gives itself with `__toString()`, its class, or a closure's types), a `detail` (its class, or a closure with its file and line), its
+  an object gives itself with `__toString()`, its class, or a closure's types), a `detail` (its class by its full name, its function
+  or method, or a closure with its file's name and line), where it is written when known (`file`
+  and `line`: below), its
   `inputType`, its `value` (the types it gives on the value track), its `errors` (the domain
   errors it gives), `routes` (each error → the id of the handler after it that takes it, or
   `out`), and `breaks` (whether an exception in it becomes a `BrokenPipe`). A handler also lists
   the errors it `takes`.
 - **What a stage holds**: a nested pipeline, a handler or a tee given a pipeline, and an `each`
   hold it as `pipeline`; a `choose` its `choices`; an `all` its `parts`, each with its `name`.
+- **Where a stage is written**: `file` and `line` of its `__invoke()`, method, function or
+  closure; for a pipeline a class makes, that class's `__invoke()`. The file is relative to the
+  root given (`PipelineExport::of($description, $projectRoot)`: `src/Users/GetUser.php`); with
+  no root, or for a file outside it, its name only. A document never holds a path from a
+  machine's root, so it can be shared; a viewer that knows the root turns it into a link.
+  A pipeline given as an object, and a construct, have none.
 - **A stage's id is its position**: `3` is the pipeline's fourth stage; inside what a stage
   holds, the holder's id, the pipeline's key there (`0` for its one pipeline, a choice's index, a
   part's name, URL-encoded, its dots too: `a%2Eb`) and the index: `2.1.0`, `4.user.1`. A construct used as a step (`->pipe(Pipeline::choose(…))`)
@@ -123,7 +132,18 @@ turnout.trace/1 shout '': value, failed (0 in, 0 failed, 1 in, 1 out)
   keeps types (`Request`, `list(3)`), domain errors' and exceptions' classes, and times. Values
   may be personal data. Kept, a value is short: a string quoted, a number, an object as its class
   and first fields (`Response(status: 409, body: "ada@example.com is taken")`), an exception as
-  its message; and in full, up to 4 levels, 50 items and 1000 characters a string.
+  its message; and in full, up to 5 levels, 50 items and 1000 characters a string.
+- **An object is read from its public fields**, or from what a describer makes of it: an object
+  keeping its data private (an HTTP request) is otherwise only its class. A describer implements
+  `Trace\Describer` (`describe(object $value): ?array`: its fields, or null for an object it does
+  not know); the recorder takes a list of them (`new Recorder($pipeline, values: true,
+  describers: [new HttpMessages()])`) and asks each in turn.
+- **Secrets are kept as `***`**: a field, an array key or a header whose name holds one of the
+  words of `Recorder::SECRETS` (`password`, `passwd`, `secret`, `token`, `authorization`,
+  `cookie`, `apikey`, `session`, `credential`; any case, `-` and `_` ignored: `X-Api-Key`,
+  `csrf_token`), or of the words given instead (`secrets: [...]`). What a step takes and gives
+  is masked as a whole when the step is named so (its class `HashPassword`, its name `Check the
+  password`) or sits in a part of `all` named so (`'password' => …`): its type stays.
 
 ## Their schemas
 

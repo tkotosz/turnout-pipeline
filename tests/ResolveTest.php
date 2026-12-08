@@ -80,8 +80,20 @@ final class ResolveTest extends TestCase
 
         self::assertSame(['step', Shout::class, Text::class, Text::class, true], [$steps[0]->kind, $steps[0]->label, $steps[0]->inputType, $steps[0]->outputType, $steps[0]->noThrow]);
         // what a class makes is not known before it is made
-        self::assertSame(['pipeline', 'LengthOf'], [$steps[1]->kind, $steps[1]->label]);
+        self::assertSame(['pipeline', LengthOf::class], [$steps[1]->kind, $steps[1]->label]);
         self::assertSame('mixed', Pipeline::choose(LengthOf::class)->describe()->inputType);
+    }
+
+    public function testAClassNamedIsDescribedWhereItIsWrittenBeforeAndAfterResolving(): void
+    {
+        $pipeline = Pipeline::for(Text::class, 'words')->pipe(Shout::class)->pipe(LengthOf::class);
+        $where = static fn (Pipeline $p): array => array_map(static fn ($step): array => [$step->label, $step->file, $step->line], $p->describe()->steps);
+        $shout = new \ReflectionMethod(Shout::class, '__invoke');
+        $length = new \ReflectionMethod(LengthOf::class, '__invoke');
+        $expected = [[Shout::class, __FILE__, $shout->getStartLine()], [LengthOf::class, __FILE__, $length->getStartLine()]];
+
+        self::assertSame($expected, $where($pipeline));
+        self::assertSame($expected, $where($pipeline->resolve(self::resolver())));
     }
 
     public function testRunningAnUnresolvedPipelineIsAMistake(): void

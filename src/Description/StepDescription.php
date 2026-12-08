@@ -10,7 +10,9 @@ namespace Turnout\Pipeline\Description;
  * pipelines it holds (a nested pipeline, the choices of a choose, the parts of an all by name,
  * the pipeline of an each), whether it is marked NoThrow (a step, a tee, a handler), and the
  * name it was given, if any (`pipe($fn, 'Check the stock')`): what people read instead of its
- * class or its types.
+ * class or its types. Where it is written: the file (absolute, as PHP knows it) and the line of
+ * its `__invoke()`, method, function or closure; a pipeline a class makes, that class's
+ * `__invoke()`; none for a pipeline given as an object, or a construct.
  */
 final readonly class StepDescription
 {
@@ -26,6 +28,8 @@ final readonly class StepDescription
         public array $holds = [],
         public bool $noThrow = false,
         public ?string $name = null,
+        public ?string $file = null,
+        public ?int $line = null,
     ) {
     }
 }

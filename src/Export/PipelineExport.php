@@ -30,6 +30,10 @@ use Turnout\Pipeline\NotAccepted;
  * - A nested pipeline (`pipeline`, `each`, `validateEach`) holds it as `pipeline`; `choose` holds
  *   its `choices`; `all` and `validateAll` hold their `parts`, each under its name (`name`), and
  *   give their values by name (`array{user: User, orders: Orders}`).
+ * - Where a stage is written, when known: its `file` (relative to the root the export is given,
+ *   `src/Users/GetUser.php`; with none, the file's name only) and `line`. A document never holds
+ *   a path from the machine's root. Where things are written is left out of the `version`: moving
+ *   code does not make a new version.
  * - Exceptions: a stage `breaks` when an exception in it becomes a BrokenPipe: a step, tee or
  *   error handler not marked NoThrow, or a nested pipeline or construct a BrokenPipe can leave.
  * - The pipeline itself: its `name`, `inputType`, the `value` it gives (what its last stage gives,
@@ -49,13 +53,56 @@ final class PipelineExport
     {
     }
 
-    /** @return Document */
-    public static function of(PipelineDescription $pipeline): array
+    /**
+     * @param string|null $root the folder the stages' files are given relative to (a project's);
+     *                          null: their names only
+     * @return Document
+     */
+    public static function of(PipelineDescription $pipeline, ?string $root = null): array
     {
         $exported = self::pipeline($pipeline, null);
-        $version = substr(hash('sha256', json_encode($exported, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)), 0, 12);
+        $version = substr(hash('sha256', json_encode(self::located($exported, null), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)), 0, 12);
+        $exported = self::located($exported, rtrim($root ?? '', '/'));
 
         return ['format' => self::FORMAT, 'name' => $exported['name'], 'version' => $version] + $exported;
+    }
+
+    /**
+     * The pipeline with its stages' files relative to the root (outside it, or with no root: the
+     * file's name only); with null, without where its stages are written.
+     *
+     * @param Exported $exported
+     * @return Exported
+     */
+    private static function located(array $exported, ?string $root): array
+    {
+        $exported['stages'] = array_map(static function (array $stage) use ($root): array {
+            if (isset($stage['file']) && is_string($stage['file'])) {
+                if ($root === null) {
+                    unset($stage['file'], $stage['line']);
+                } else {
+                    $stage['file'] = $root !== '' && str_starts_with($stage['file'], "$root/") ? substr($stage['file'], strlen($root) + 1) : basename($stage['file']);
+                }
+            }
+            foreach (['pipeline'] as $key) {
+                if (isset($stage[$key]) && is_array($stage[$key])) {
+                    /** @var Exported $held */
+                    $held = $stage[$key];
+                    $stage[$key] = self::located($held, $root);
+                }
+            }
+            foreach (['choices', 'parts'] as $key) {
+                if (isset($stage[$key]) && is_array($stage[$key])) {
+                    /** @var list<Exported&array{name?: string}> $held */
+                    $held = $stage[$key];
+                    $stage[$key] = array_map(static fn (array $one): array => self::located($one, $root), $held);
+                }
+            }
+
+            return $stage;
+        }, $exported['stages']);
+
+        return $exported;
     }
 
     /**
@@ -148,6 +195,11 @@ final class PipelineExport
             // a step, tee or handler: its exception becomes a BrokenPipe, unless it is marked NoThrow
             'breaks' => !$step->noThrow,
         ];
+        if ($step->file !== null) {
+            // absolute here: of() makes it relative, and leaves it out of the version
+            $stage['file'] = $step->file;
+            $stage['line'] = $step->line;
+        }
         /** @var list<Exported> $inside the pipelines it holds, exported */
         $inside = [];
         switch ($step->kind) {
