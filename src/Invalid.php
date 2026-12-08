@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline;
 
+use Tkotosz\NoThrow\NoThrow;
+
 /**
  * What `Pipeline::validateAll()` and `Pipeline::validateEach()` give when anything failed: one
  * domain error holding every problem, by where it came from: the part's name, or the item's

@@ -17,7 +17,7 @@ declare(strict_types=1);
 
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Description\StepDescription;
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Observer;
 use Turnout\Pipeline\Pipeline;
 

@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\NoneAccepted;
 use Turnout\Pipeline\NotAccepted;
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Pipeline\Trace\Recorder;
 use Turnout\Pipeline\Trace\Summary;

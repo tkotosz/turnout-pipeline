@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline;
 
+use Tkotosz\NoThrow\NoThrow;
+
 /**
  * What an exception thrown by a step, tee or error handler becomes: a domain error on the error
  * track, holding the exception and where it came from (`$step`: its class, its function, or the

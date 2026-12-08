@@ -7,12 +7,12 @@ knowing anything of pipelines:
   `Exclude<T, U>` and `Extract<T, U>` (what a step gives split into values and domain errors; what
   a handler leaves of the errors), `TemplateTypes<T, Class, 'Name'>` and `IntersectionOf<T>` (the
   values and the input of `all()`).
-- **`tkotosz/phpstan-no-throw`**: code declaring it throws nothing (`@throws void`, or an attribute
-  listed), checked call by call; `DeclaredThrows<'param', T>`, which `pipe()` uses to add a
+- **`tkotosz/phpstan-no-throw`**: code declaring it throws nothing (`@throws void`, `#[NoThrow]`
+  from `tkotosz/no-throw`, or another attribute listed), checked call by call; `DeclaredThrows<'param', T>`, which `pipe()` uses to add a
   `BrokenPipe` unless the step declares it throws nothing.
 
-The library's own extension, `turnout/phpstan-extension`, brings both and adds the library's
-attribute, `Turnout\Pipeline\NoThrow`, and reads a class named for a step as its object. Install it for development, as PHPStan is
+The library's own extension, `turnout/phpstan-extension`, brings both and reads a class named
+for a step as its object. Install it for development, as PHPStan is
 (`composer require --dev turnout/phpstan-extension`); the library itself needs none of them to
 run. With `phpstan/extension-installer` all three are picked up by themselves; otherwise include
 them:
@@ -112,7 +112,7 @@ declare(strict_types=1);
 
 // PHPStan: is #[NoThrow] but throws DivisionByZeroError.
 
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 
 require 'vendor/autoload.php';
 
@@ -133,8 +133,8 @@ The settings are `tkotosz/phpstan-no-throw`'s:
 ```yaml
 parameters:
     noThrow:
-        attributes: [Turnout\Pipeline\NoThrow]   # the attributes that declare code throws nothing, beside @throws void (the library lists its own)
-        trustBuiltins: true               # such code may call PHP's built-in functions
+        attributes: []        # more attributes that declare code throws nothing, beside @throws void and #[NoThrow]
+        trustBuiltins: true   # such code may call PHP's built-in functions
 ```
 
 Another attribute listed counts for the types and the checks; the runtime only reads `#[NoThrow]`

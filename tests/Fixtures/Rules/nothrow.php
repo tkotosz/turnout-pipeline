@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Tests\Fixtures\Rules\NoThrow;
 
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 
 final class Plain { public function __construct(public string $value) {} }
 final class Marked { #[NoThrow] public function __construct(public string $value) {} }

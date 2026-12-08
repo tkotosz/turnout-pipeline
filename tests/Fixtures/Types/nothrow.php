@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Turnout\Pipeline\Tests\Fixtures\NoThrowTypes;
 
 use Turnout\Pipeline\DomainError;
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 
 use function PHPStan\Testing\assertType;

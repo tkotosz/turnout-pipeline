@@ -12,7 +12,7 @@ pipeline's.
 declare(strict_types=1);
 
 use Turnout\Pipeline\BrokenPipe;
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\NoneAccepted;
 use Turnout\Pipeline\NotAccepted;
 use Turnout\Pipeline\Pipeline;

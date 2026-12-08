@@ -11,7 +11,7 @@ use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Invalid;
 use Turnout\Pipeline\NoneAccepted;
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\NotAccepted;
 use Turnout\Pipeline\Observer;
 use Turnout\Pipeline\Pipeline;
