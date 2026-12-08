@@ -66,6 +66,8 @@ echo checkout()(new Order(3))->cents, ' ', checkout()(new Order(0))->cents, "\n"
   `BrokenPipe`, a pipeline's three types.
 - [Constructs](docs/constructs.md): `tee`, nesting, a pipeline as a handler, `choose`, `each`,
   `all`, `validateAll`, `validateEach`, and which one for which job.
+- [Steps named by class](docs/by-class.md): `->pipe(SaveUser::class)`, the objects made later by
+  `resolve()` (a container), and what that changes.
 - [Exceptions](docs/exceptions.md): every exception becomes a `BrokenPipe`, except in code
   marked `#[NoThrow]`.
 - [PHPStan](docs/phpstan.md): what the extension types and checks, its setting, its limits.

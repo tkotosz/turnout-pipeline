@@ -20,7 +20,7 @@ final readonly class TeeStage implements Stage
     private StepDescription $description;
 
     /** @param (callable(mixed): mixed)|Stages $action a callable, or a pipeline's stages */
-    public function __construct(private mixed $action, ?string $name = null)
+    public function __construct(private mixed $action, private ?string $name = null)
     {
         if ($action instanceof Stages) {
             $pipeline = $action->describe();
@@ -49,5 +49,15 @@ final readonly class TeeStage implements Stage
     public function describe(): StepDescription
     {
         return $this->description;
+    }
+
+    public function resolve(Resolving $resolving): Stage
+    {
+        return $this->action instanceof Stages && $this->action->unresolved() !== [] ? new self($this->action->resolve($resolving), $this->name) : $this;
+    }
+
+    public function unresolved(): array
+    {
+        return $this->action instanceof Stages ? $this->action->unresolved() : [];
     }
 }

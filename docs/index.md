@@ -66,6 +66,7 @@ echo checkout()(new Order(3))->cents, ' ', checkout()(new Order(0))->cents, "\n"
 getting-started
 concepts
 constructs
+by-class
 exceptions
 phpstan
 json

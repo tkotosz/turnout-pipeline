@@ -581,7 +581,7 @@ final class PipelineTest extends TestCase
         sort($methods);
 
         // what the internals need is in Internal\Stages, not on Pipeline
-        self::assertSame(['__invoke', 'all', 'choose', 'describe', 'each', 'for', 'named', 'pipe', 'pipeError', 'run', 'tee', 'validateAll', 'validateEach'], $methods);
+        self::assertSame(['__invoke', 'all', 'choose', 'describe', 'each', 'for', 'named', 'pipe', 'pipeError', 'resolve', 'run', 'tee', 'unresolved', 'validateAll', 'validateEach'], $methods);
     }
 
     public function testAPipelineDescribesTheTypeItTakes(): void

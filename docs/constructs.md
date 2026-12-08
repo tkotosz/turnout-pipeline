@@ -279,7 +279,8 @@ Hello! Bye! Unknown command.
 A maker goes only where a pipeline goes. Where a step goes (`pipe`, `tee`, `pipeError`), any
 callable is a step, one taking nothing included, so a maker there is called:
 `->pipeError(($answerConflict)())`. The parts of `all` and `validateAll` are pipelines too: their
-types are read from each part's own type.
+types are read from each part's own type. Named by its class instead (`AnswerConflict::class`), a
+maker goes anywhere, those included: see [Steps named by class](by-class.md).
 
 ## each: a pipeline for every item
 

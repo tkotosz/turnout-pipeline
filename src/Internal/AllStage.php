@@ -7,12 +7,13 @@ namespace Turnout\Pipeline\Internal;
 use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Observer;
+use Tkotosz\Types\Type;
 
 /**
  * @internal Several pipelines on the same input, run in order: their values by name, or the first
  * error.
  */
-final readonly class AllStage implements Stage
+final readonly class AllStage implements Construct
 {
     private StepDescription $description;
 
@@ -47,5 +48,25 @@ final readonly class AllStage implements Stage
     public function describe(): StepDescription
     {
         return $this->description;
+    }
+
+    public function name(): string
+    {
+        return 'all';
+    }
+
+    public function inputType(): Type
+    {
+        return $this->parts[array_key_first($this->parts)]->inputType;
+    }
+
+    public function resolve(Resolving $resolving): Stage
+    {
+        return $this->unresolved() === [] ? $this : new self(array_map(static fn (Stages $stages): Stages => $stages->resolve($resolving), $this->parts));
+    }
+
+    public function unresolved(): array
+    {
+        return Stages::together(array_values(array_map(static fn (Stages $stages): array => $stages->unresolved(), $this->parts)));
     }
 }

@@ -10,13 +10,15 @@ them.
 | Method | What it does | Explained in |
 | --- | --- | --- |
 | `Pipeline::for(string\|Type $type, ?string $name = null)` | starts a pipeline taking a value of the class `$type`, or of the `Type` (`Type::string()`, `Type::listOf(User::class)`, `Type::anyOf(…)`); `$name` is what people read (the type with short class names by default). `Pipeline<A, A, never>` | [Getting started](getting-started.md), [any value](getting-started.md#a-pipeline-from-any-value) |
-| `->pipe(callable $step, ?string $name = null)` | adds a step: a callable taking the value, or another pipeline; `$name` is what people read for it | [Concepts](concepts.md), [Constructs](constructs.md#a-pipeline-as-a-step) |
-| `->tee(callable $action, ?string $name = null)` | adds an action whose result is ignored: the value goes on unchanged (a domain error it returns goes on the error track) | [Constructs](constructs.md#tee-a-side-effect) |
-| `->pipeError(callable $handler, ?string $name = null)` | adds an error handler: it takes the errors its first parameter names; or a pipeline, taking the errors of the class it starts from | [Concepts](concepts.md#an-error-handler), [Constructs](constructs.md#a-pipeline-as-an-error-handler) |
+| `->pipe(callable\|string $step, ?string $name = null)` | adds a step: a callable taking the value, another pipeline, or a class named (a step, or one making a pipeline); `$name` is what people read for it | [Concepts](concepts.md), [Constructs](constructs.md#a-pipeline-as-a-step), [Steps named by class](by-class.md) |
+| `->tee(callable\|string $action, ?string $name = null)` | adds an action whose result is ignored: the value goes on unchanged (a domain error it returns goes on the error track) | [Constructs](constructs.md#tee-a-side-effect) |
+| `->pipeError(callable\|string $handler, ?string $name = null)` | adds an error handler: it takes the errors its first parameter names; or a pipeline, taking the errors of the class it starts from | [Concepts](concepts.md#an-error-handler), [Constructs](constructs.md#a-pipeline-as-an-error-handler) |
 | `->named(string $name)` | the same pipeline under another name | |
 | `$pipeline($input)` | runs it: the value it ends with, or the domain error (`TOut\|TErr`) | [Concepts](concepts.md#running-it) |
 | `->run(mixed $input, ?Observer $observer = null)` | runs it, telling the observer about every step | [Observing runs](observing.md) |
 | `->describe()` | what it is: a `PipelineDescription` | [Describing pipelines](describing.md) |
+| `->resolve(callable $resolver)` | the same pipeline with every class it names replaced by the object `$resolver` gives for it (and every class making a pipeline by that pipeline); itself when it names none. `Pipeline<TIn, TOut, TErr>` | [Steps named by class](by-class.md#resolving) |
+| `->unresolved()` | the classes it names still to be resolved: `list<class-string>`; running a pipeline that has some is a `LogicException` | [Steps named by class](by-class.md#resolving) |
 
 ## Type
 
@@ -40,11 +42,11 @@ writes it as PHPDoc does. The package's README has the rest.
 
 | Method | What it gives | Explained in |
 | --- | --- | --- |
-| `Pipeline::choose(Pipeline ...$choices)` | the first pipeline that accepts the input (does not give `NotAccepted`); `NoneAccepted` when none does | [Constructs](constructs.md#choose-the-first-pipeline-that-accepts-the-input) |
-| `Pipeline::each(Pipeline $each)` | the pipeline run for every item of an iterable, a list of their values out; the first error stops it | [Constructs](constructs.md#each-a-pipeline-for-every-item) |
-| `Pipeline::all(array $parts)`, the parts by name | the parts run on one input, their values by name; the first error stops it | [Constructs](constructs.md#all-several-pipelines-on-one-input-their-values-by-name) |
-| `Pipeline::validateAll(array $parts)`, the parts by name | every part runs; their values by name, or one `Invalid` with every error by the part's name | [Constructs](constructs.md#validateall-every-check-every-problem-at-once) |
-| `Pipeline::validateEach(Pipeline $each)` | every item of an iterable runs; a list of their values, or one `Invalid` with every item's error by position | [Constructs](constructs.md#validateeach-every-item-every-problem-at-once) |
+| `Pipeline::choose(Pipeline ...$choices)`, or what makes each (a class named, too) | the first pipeline that accepts the input (does not give `NotAccepted`); `NoneAccepted` when none does | [Constructs](constructs.md#choose-the-first-pipeline-that-accepts-the-input) |
+| `Pipeline::each(Pipeline $each)`, or what makes it | the pipeline run for every item of an iterable, a list of their values out; the first error stops it | [Constructs](constructs.md#each-a-pipeline-for-every-item) |
+| `Pipeline::all(array $parts)`, the parts by name (pipelines, or classes making them) | the parts run on one input, their values by name; the first error stops it | [Constructs](constructs.md#all-several-pipelines-on-one-input-their-values-by-name) |
+| `Pipeline::validateAll(array $parts)`, the parts by name (as for `all`) | every part runs; their values by name, or one `Invalid` with every error by the part's name | [Constructs](constructs.md#validateall-every-check-every-problem-at-once) |
+| `Pipeline::validateEach(Pipeline $each)`, or what makes it | every item of an iterable runs; a list of their values, or one `Invalid` with every item's error by position | [Constructs](constructs.md#validateeach-every-item-every-problem-at-once) |
 
 ## Errors
 

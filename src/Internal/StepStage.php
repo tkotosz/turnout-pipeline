@@ -15,7 +15,7 @@ final readonly class StepStage implements Stage
     private StepDescription $description;
 
     /** @param (callable(mixed): mixed)|Stages $step a callable, or a nested pipeline's stages */
-    public function __construct(private mixed $step, ?string $name = null)
+    public function __construct(private mixed $step, private ?string $name = null)
     {
         $this->description = $step instanceof Stages
             ? new StepDescription('pipeline', $step->describe()->name, $step->describe()->inputType, 'mixed', [$step->describe()], false, $name)
@@ -39,5 +39,15 @@ final readonly class StepStage implements Stage
     public function describe(): StepDescription
     {
         return $this->description;
+    }
+
+    public function resolve(Resolving $resolving): Stage
+    {
+        return $this->step instanceof Stages && $this->step->unresolved() !== [] ? new self($this->step->resolve($resolving), $this->name) : $this;
+    }
+
+    public function unresolved(): array
+    {
+        return $this->step instanceof Stages ? $this->step->unresolved() : [];
     }
 }
