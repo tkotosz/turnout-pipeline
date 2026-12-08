@@ -23,10 +23,13 @@ final class StageIds
         return (string) $index;
     }
 
-    /** Where the stages of a held pipeline are: the holder's id and the pipeline's key there (`2.1`). */
+    /**
+     * Where the stages of a held pipeline are: the holder's id and the pipeline's key there (`2.1`),
+     * URL-encoded, its dots too (`a.b` → `a%2Eb`): a dot only ever separates.
+     */
     public static function held(string $holder, int|string $key): string
     {
-        return $holder . '.' . rawurlencode((string) $key);
+        return $holder . '.' . str_replace('.', '%2E', rawurlencode((string) $key));
     }
 
     /** A stage inside a held pipeline: where its stages are, and its index (`2.1.0`). */

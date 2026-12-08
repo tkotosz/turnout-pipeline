@@ -27,6 +27,17 @@ final class DocsTest extends TestCase
         }
     }
 
+    public function testThePipelinesTheDocsDrawAreDocumentsTheirSchemaAccepts(): void
+    {
+        Snippets::write();
+        $written = glob(dirname(__DIR__) . '/' . Snippets::FOLDER . '/pipelines/*.json') ?: [];
+
+        self::assertNotSame([], $written);
+        foreach ($written as $file) {
+            Documents::assertValidJson((string) file_get_contents($file));
+        }
+    }
+
     public function testEveryPictureIsOfTheCodeItSitsUnder(): void
     {
         $root = dirname(__DIR__);

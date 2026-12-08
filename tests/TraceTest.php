@@ -120,6 +120,28 @@ final class TraceTest extends TestCase
         self::assertSame(['value', true, 'failed'], [$broken['outcome'], $broken['failed'], $broken['events'][1]['event'] ?? null]);
     }
 
+    public function testEveryKindOfRunIsADocumentItsSchemaAccepts(): void
+    {
+        $words = self::words();
+        $fragile = Pipeline::for(Word::class, 'Fragile')
+            ->pipe(static fn (Word $w): string => $w->value === '' ? throw new \RuntimeException('empty') : $w->value)
+            ->pipeError(#[NoThrow] static fn (BrokenPipe $e): string => 'broken');
+        $unanswered = Pipeline::for(Word::class, 'Unanswered')->pipe(new CheckLength());
+        $runs = [];
+        foreach ([[$words, 'extraordinarily', false], [$words, 'ada', true], [$fragile, '', true], [$unanswered, 'extraordinarily', true]] as [$pipeline, $value, $values]) {
+            $recorder = new Recorder($pipeline, values: $values);
+            $word = new Word($value);
+            $runs[] = $recorder->trace($word, $pipeline->run($word, $recorder), "$value");
+        }
+        $recorder = new Recorder($fragile);
+        $runs[] = $recorder->thrown(new Word('x'), new \LogicException('thrown'));
+
+        self::assertSame(['value', 'value', 'value', 'error', 'thrown'], array_column($runs, 'outcome'));
+        foreach ($runs as $run) {
+            Documents::assertValid($run);
+        }
+    }
+
     public function testValuesAreLeftOutUnlessAskedFor(): void
     {
         $words = self::words();
