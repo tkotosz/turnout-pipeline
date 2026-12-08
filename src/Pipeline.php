@@ -173,20 +173,21 @@ final readonly class Pipeline
 
     /**
      * The first pipeline that takes the input: one whose guard step does not give NotAccepted.
-     * When none does, NoneAccepted.
+     * When none does, NoneAccepted. Each choice is a pipeline, or what makes one: a callable taking
+     * nothing (a class whose `__invoke()` returns its pipeline), called once, here.
      *
      * @template TChoiceIn
      * @template TChoiceOut
      * @template TChoiceErr of DomainError
-     * @param Pipeline<TChoiceIn, TChoiceOut, TChoiceErr> ...$choices
+     * @param Pipeline<TChoiceIn, TChoiceOut, TChoiceErr>|(callable(): Pipeline<TChoiceIn, TChoiceOut, TChoiceErr>) ...$choices
      * @return Pipeline<TChoiceIn, TChoiceOut, (TChoiceErr is NotAccepted ? never : TChoiceErr)|NoneAccepted>
      */
-    public static function choose(self ...$choices): self
+    public static function choose(self|callable ...$choices): self
     {
         if ($choices === []) {
             throw new \InvalidArgumentException('choose: give at least one pipeline');
         }
-        $choices = array_map(static fn (self $choice): Stages => $choice->stages, array_values($choices));
+        $choices = array_map(static fn (self|callable $choice): Stages => self::made('choose', $choice)->stages, array_values($choices));
 
         /** @var Pipeline<TChoiceIn, TChoiceOut, (TChoiceErr is NotAccepted ? never : TChoiceErr)|NoneAccepted> */
         return new self(new Stages('choose', $choices[0]->inputType, [new ChooseStage($choices)]));
@@ -200,12 +201,12 @@ final readonly class Pipeline
      * @template TItemIn
      * @template TItemOut
      * @template TItemErr of DomainError
-     * @param Pipeline<TItemIn, TItemOut, TItemErr> $each
+     * @param Pipeline<TItemIn, TItemOut, TItemErr>|(callable(): Pipeline<TItemIn, TItemOut, TItemErr>) $each the pipeline, or what makes it (as `choose()` takes)
      * @return Pipeline<iterable<TItemIn>, list<TItemOut>, TItemErr>
      */
-    public static function each(self $each): self
+    public static function each(self|callable $each): self
     {
-        $item = $each->stages;
+        $item = self::made('each', $each)->stages;
 
         /** @var Pipeline<iterable<TItemIn>, list<TItemOut>, TItemErr> */
         return new self(new Stages('each ' . $item->name, Type::iterableOf($item->inputType), [new EachStage($item)]));
@@ -254,15 +255,35 @@ final readonly class Pipeline
      * @template TItemIn
      * @template TItemOut
      * @template TItemErr of DomainError
-     * @param Pipeline<TItemIn, TItemOut, TItemErr> $each
+     * @param Pipeline<TItemIn, TItemOut, TItemErr>|(callable(): Pipeline<TItemIn, TItemOut, TItemErr>) $each the pipeline, or what makes it (as `choose()` takes)
      * @return Pipeline<iterable<TItemIn>, list<TItemOut>, Invalid<(TItemErr is BrokenPipe ? never : TItemErr)>|BrokenPipe>
      */
-    public static function validateEach(self $each): self
+    public static function validateEach(self|callable $each): self
     {
-        $item = $each->stages;
+        $item = self::made('validateEach', $each)->stages;
 
         /** @var Pipeline<iterable<TItemIn>, list<TItemOut>, Invalid<(TItemErr is BrokenPipe ? never : TItemErr)>|BrokenPipe> */
         return new self(new Stages('validate each ' . $item->name, Type::iterableOf($item->inputType), [new ValidateEachStage($item)]));
+    }
+
+    /**
+     * A pipeline given, or the one a maker gives (a callable taking nothing); anything else is an
+     * error naming it (PHPStan checks it; this, for code it does not see).
+     *
+     * @param Pipeline<mixed, mixed, DomainError>|callable $pipeline
+     * @return Pipeline<mixed, mixed, DomainError>
+     */
+    private static function made(string $construct, self|callable $pipeline): self
+    {
+        if ($pipeline instanceof self) {
+            return $pipeline;
+        }
+        $made = $pipeline();
+        if (!$made instanceof self) {
+            throw new \InvalidArgumentException(sprintf('%s: %s makes %s, not a pipeline', $construct, ClassName::short(get_debug_type($pipeline)), get_debug_type($made)));
+        }
+
+        return $made;
     }
 
     /**

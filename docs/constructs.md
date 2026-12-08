@@ -217,6 +217,70 @@ choice; what a choice does not accept goes on a middle track to the next:
 
 ![Inside the choose above](images/constructs-choose.png)
 
+### What makes a pipeline
+
+A choice may also be what **makes** a pipeline: a callable taking nothing and returning it,
+typically a class whose constructor takes what the pipeline needs and whose `__invoke()` returns
+the pipeline. `choose` calls it once, when it is built, and PHPStan types it as the pipeline it
+makes. `each` and `validateEach` take one the same way.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use Turnout\Pipeline\BrokenPipe;
+use Turnout\Pipeline\NoThrow;
+use Turnout\Pipeline\NoneAccepted;
+use Turnout\Pipeline\NotAccepted;
+use Turnout\Pipeline\Pipeline;
+
+require 'vendor/autoload.php';
+
+final readonly class Command
+{
+    public function __construct(public string $name)
+    {
+    }
+}
+
+/** The greet command: what it needs in its constructor, its pipeline made by __invoke(). */
+final readonly class Greet
+{
+    public function __construct(private string $greeting)
+    {
+    }
+
+    /** @return Pipeline<Command, string, NotAccepted|BrokenPipe> */
+    public function __invoke(): Pipeline
+    {
+        return Pipeline::for(Command::class, 'Greet')
+            ->pipe(static fn (Command $c): Command|NotAccepted => $c->name === 'greet' ? $c : new NotAccepted('not greet'))
+            ->pipe(fn (Command $c): string => $this->greeting);
+    }
+}
+
+$leave = Pipeline::for(Command::class, 'Leave')
+    ->pipe(static fn (Command $c): Command|NotAccepted => $c->name === 'leave' ? $c : new NotAccepted('not leave'))
+    ->pipe(static fn (Command $c): string => 'Bye!');
+
+$cli = Pipeline::for(Command::class)
+    ->pipe(Pipeline::choose(new Greet('Hello!'), $leave))
+    ->pipeError(static fn (NoneAccepted $e): string => 'Unknown command.')
+    ->pipeError(#[NoThrow] static fn (BrokenPipe $e): string => 'Something broke.');
+
+echo $cli(new Command('greet')), ' ', $cli(new Command('leave')), ' ', $cli(new Command('dance')), "\n";
+```
+
+```text
+Hello! Bye! Unknown command.
+```
+
+A maker goes only where a pipeline goes. Where a step goes (`pipe`, `tee`, `pipeError`), any
+callable is a step, one taking nothing included, so a maker there is called:
+`->pipeError(($answerConflict)())`. The parts of `all` and `validateAll` are pipelines too: their
+types are read from each part's own type.
+
 ## each: a pipeline for every item
 
 `Pipeline::each($pipeline)` runs a pipeline for every item of an iterable (an array, a collection

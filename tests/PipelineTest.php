@@ -6,6 +6,7 @@ namespace Turnout\Pipeline\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Turnout\Pipeline\BrokenPipe;
+use Turnout\Pipeline\Description\PipelineDescription;
 use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Invalid;
@@ -324,6 +325,28 @@ final class PipelineTest extends TestCase
 
         self::assertSame(['short', 'long'], [$choose(new Text('abc')), $choose(new Text('abcd'))]);
         self::assertInstanceOf(NoneAccepted::class, Pipeline::choose($empty)(new Text('x')));
+    }
+
+    public function testChooseEachAndValidateEachTakeWhatMakesAPipeline(): void
+    {
+        $long = Pipeline::for(Text::class, 'long')
+            ->pipe(static fn (Text $t): Text|NotAccepted => strlen($t->value) > 3 ? $t : new NotAccepted())
+            ->pipe(static fn (Text $t): string => 'long');
+        $choose = Pipeline::choose(new ShortText(), $long, static fn () => Pipeline::for(Text::class, 'any')->pipe(static fn (Text $t): string => 'any'));
+
+        self::assertSame(['short', 'long'], [$choose(new Text('abc')), $choose(new Text('abcd'))]);
+        self::assertSame(['short', 'long', 'any'], array_map(static fn (PipelineDescription $choice): string => $choice->name, array_values($choose->describe()->steps[0]->holds)), 'each choice as the pipeline it made');
+        self::assertSame([3, 1], Pipeline::each(new LengthOf())([new Text('abc'), new Text('a')]));
+        self::assertEquals(new Invalid([1 => new TooShort()]), Pipeline::validateEach(new LengthOf())([new Text('a'), new Text('')]));
+    }
+
+    public function testWhatMakesSomethingElseThanAPipelineIsAnError(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('choose: Closure makes string, not a pipeline');
+
+        // @phpstan-ignore argument.type, argument.templateType, argument.templateType, argument.templateType (the mistake checked here: no pipeline in it)
+        Pipeline::choose(static fn (): string => 'not a pipeline');
     }
 
     public function testEachGivesTheValuesOrTheFirstError(): void
@@ -856,5 +879,27 @@ final class CountInvalid
     public function __invoke(Invalid $invalid): int
     {
         return count($invalid->errors);
+    }
+}
+
+/** Makes a pipeline: the short texts' choice. */
+final class ShortText
+{
+    /** @return Pipeline<Text, string, NotAccepted|BrokenPipe> */
+    public function __invoke(): Pipeline
+    {
+        return Pipeline::for(Text::class, 'short')
+            ->pipe(static fn (Text $t): Text|NotAccepted => strlen($t->value) <= 3 ? $t : new NotAccepted())
+            ->pipe(static fn (Text $t): string => 'short');
+    }
+}
+
+/** Makes a pipeline: a text's length, or TooShort for an empty one. */
+final class LengthOf
+{
+    /** @return Pipeline<Text, int, TooShort|BrokenPipe> */
+    public function __invoke(): Pipeline
+    {
+        return Pipeline::for(Text::class)->pipe(static fn (Text $t): int|TooShort => $t->value === '' ? new TooShort() : strlen($t->value));
     }
 }
