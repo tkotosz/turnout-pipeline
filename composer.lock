@@ -2254,7 +2254,8 @@
             },
             "require-dev": {
                 "phpunit/phpunit": "^13.5",
-                "turnout/pipeline": "dev-main"
+                "turnout/pipeline": "dev-main",
+                "turnout/turnout": "dev-main"
             },
             "type": "phpstan-extension",
             "extra": {
@@ -2262,6 +2263,11 @@
                     "includes": [
                         "extension.neon"
                     ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Turnout\\PHPStan\\Extension\\": "src/"
                 }
             },
             "autoload-dev": {
@@ -2275,7 +2281,7 @@
             "license": [
                 "MIT"
             ],
-            "description": "PHPStan support for turnout/pipeline: which errors a pipeline can end with, whether every one is handled, whether a step that says it throws nothing really does not",
+            "description": "PHPStan support for Turnout: which errors a pipeline can end with, whether every one is handled, whether a step that says it throws nothing really does not, and a route's parameters typed from its pattern",
             "keywords": [
                 "phpstan",
                 "pipeline",
