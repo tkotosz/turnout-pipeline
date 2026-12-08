@@ -322,6 +322,18 @@ final class ExportTest extends TestCase
         self::assertSame(['3.0.0', '0.1.0'], [self::at($exported, 'stages', 3, 'pipeline', 'stages', 0, 'id'), self::at($chosen, 'stages', 0, 'choices', 1, 'stages', 0, 'id')]);
     }
 
+    public function testAPartsNameIsEncodedInIdsDotsToo(): void
+    {
+        $exported = self::json(Pipeline::for(Word::class, 'Parts')
+            ->pipe(Pipeline::all([
+                'a.b' => Pipeline::for(Word::class)->pipe(static fn (Word $w): int => strlen($w->value)),
+                'c d' => Pipeline::for(Word::class)->pipe(static fn (Word $w): string => $w->value),
+            ]))
+            ->describe());
+
+        self::assertSame(['0.a%2Eb.0', '0.c%20d.0'], [self::at($exported, 'stages', 0, 'parts', 0, 'stages', 0, 'id'), self::at($exported, 'stages', 0, 'parts', 1, 'stages', 0, 'id')]);
+    }
+
     public function testRoutesAreAnObjectInJson(): void
     {
         $json = json_encode(PipelineExport::of(Pipeline::for(Word::class, 'Plain')->pipe(static fn (Word $w): string => $w->value)->describe()), JSON_THROW_ON_ERROR);
@@ -329,10 +341,13 @@ final class ExportTest extends TestCase
         self::assertStringContainsString('"routes":{}', $json);
     }
 
-    /** The pipeline as the viewer gets it: its JSON, read back. */
+    /** The pipeline as the viewer gets it: its JSON, read back; valid by its schema. */
     private static function json(PipelineDescription $pipeline): mixed
     {
-        return json_decode(json_encode(PipelineExport::of($pipeline), JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
+        $document = PipelineExport::of($pipeline);
+        Documents::assertValid($document);
+
+        return json_decode(json_encode($document, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
     }
 
     /** What is found in exported data at a path of keys. */

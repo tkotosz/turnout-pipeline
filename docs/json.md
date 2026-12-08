@@ -58,7 +58,7 @@ turnout.pipeline/1 Shout, version of 12 characters
   hold it as `pipeline`; a `choose` its `choices`; an `all` its `parts`, each with its `name`.
 - **A stage's id is its position**: `3` is the pipeline's fourth stage; inside what a stage
   holds, the holder's id, the pipeline's key there (`0` for its one pipeline, a choice's index, a
-  part's name) and the index: `2.1.0`, `4.user.1`. A construct used as a step (`->pipe(Pipeline::choose(…))`)
+  part's name, URL-encoded, its dots too: `a%2Eb`) and the index: `2.1.0`, `4.user.1`. A construct used as a step (`->pipe(Pipeline::choose(…))`)
   is the construct itself, under the step's id.
 
 ## A run
@@ -124,6 +124,13 @@ turnout.trace/1 shout '': value, failed (0 in, 0 failed, 1 in, 1 out)
   may be personal data. Kept, a value is short: a string quoted, a number, an object as its class
   and first fields (`Response(status: 409, body: "ada@example.com is taken")`), an exception as
   its message; and in full, up to 4 levels, 50 items and 1000 characters a string.
+
+## Their schemas
+
+Both formats have a JSON Schema (draft 2020-12), in the `turnout/schemas` package (Composer) and
+`@turnout/schemas` (npm, with TypeScript types): `pipeline.schema.json` and `trace.schema.json`.
+They are strict: a field the format does not describe is an error, so a new field comes with a new
+format version. The library's tests check every document they make against them.
 
 ## Keeping them
 
