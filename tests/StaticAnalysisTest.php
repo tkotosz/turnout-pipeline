@@ -43,7 +43,7 @@ final class StaticAnalysisTest extends TestCase
         // a class that does not exist, by PHPStan itself
         self::assertSame("Class $class\\Usr not found.", $errors[1][1] ?? '');
         // a type is not written as a string
-        self::assertStringEndsWith("::for() expects class-string<list<Response>>|Turnout\\Types\\Type<list<Response>>, string given.", $errors[2][1] ?? '');
+        self::assertStringEndsWith("::for() expects class-string<list<Response>>|Tkotosz\\Types\\Type<list<Response>>, string given.", $errors[2][1] ?? '');
         // all of it: a step taking part of a union, from level 7 (PHPStan's partially wrong union types)
         $atSeven = $this->analyse('tests/Fixtures/Rules/input.php', 7);
         self::assertSame([16, 19, 22, 25], array_column($atSeven, 0));

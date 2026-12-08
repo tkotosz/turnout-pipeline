@@ -6,7 +6,7 @@ namespace Turnout\Pipeline\Tests\Fixtures\Types\EachIterable;
 
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Pipeline;
-use Turnout\Types\Type;
+use Tkotosz\Types\Type;
 
 use function PHPStan\Testing\assertType;
 

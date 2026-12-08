@@ -6,7 +6,7 @@ namespace Turnout\Pipeline\Internal;
 
 use Turnout\Pipeline\Description\PipelineDescription;
 use Turnout\Pipeline\Observer;
-use Turnout\Types\Type;
+use Tkotosz\Types\Type;
 
 /**
  * @internal A pipeline as it runs: its name, the type it takes, its stages in order. It has no

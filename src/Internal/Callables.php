@@ -6,7 +6,7 @@ namespace Turnout\Pipeline\Internal;
 
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\NoThrow;
-use Turnout\Types\Type;
+use Tkotosz\Types\Type;
 
 /** @internal What a step or handler is, read by reflection: its name and its types as written. */
 final class Callables

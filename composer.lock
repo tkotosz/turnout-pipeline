@@ -4,15 +4,15 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ba7e13ff541d86cf2b8a74af4fcf153a",
+    "content-hash": "8217cd9545c62e30ffe3557df5b81fde",
     "packages": [
         {
-            "name": "turnout/types",
+            "name": "tkotosz/types",
             "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "../types",
-                "reference": "5e7e57a5e547fe8f51f01de93c3bd45dfbbc4c2e"
+                "reference": "856e232d7d57b6d9b0576ce2347544cf721368b1"
             },
             "require": {
                 "php": ">=8.4"
@@ -24,12 +24,12 @@
             "type": "library",
             "autoload": {
                 "psr-4": {
-                    "Turnout\\Types\\": "src/"
+                    "Tkotosz\\Types\\": "src/"
                 }
             },
             "autoload-dev": {
                 "psr-4": {
-                    "Turnout\\Types\\Tests\\": "tests/"
+                    "Tkotosz\\Types\\Tests\\": "tests/"
                 },
                 "classmap": [
                     "tests/data/"
@@ -542,16 +542,16 @@
         },
         {
             "name": "phpunit/php-code-coverage",
-            "version": "14.6.0",
+            "version": "14.6.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/php-code-coverage.git",
-                "reference": "49ea4372ef9e87b61f2ce19b22e068ec4ce7cd69"
+                "reference": "7fe35bb8f2c9ed84bd16f19860116f3be99d2054"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/49ea4372ef9e87b61f2ce19b22e068ec4ce7cd69",
-                "reference": "49ea4372ef9e87b61f2ce19b22e068ec4ce7cd69",
+                "url": "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/7fe35bb8f2c9ed84bd16f19860116f3be99d2054",
+                "reference": "7fe35bb8f2c9ed84bd16f19860116f3be99d2054",
                 "shasum": ""
             },
             "require": {
@@ -569,7 +569,7 @@
                 "sebastian/version": "^7.1.0"
             },
             "require-dev": {
-                "phpunit/phpunit": "^13.4.8"
+                "phpunit/phpunit": "^13.5.1"
             },
             "suggest": {
                 "ext-pcov": "PHP extension that provides line coverage",
@@ -607,7 +607,7 @@
             "support": {
                 "issues": "https://github.com/sebastianbergmann/php-code-coverage/issues",
                 "security": "https://github.com/sebastianbergmann/php-code-coverage/security/policy",
-                "source": "https://github.com/sebastianbergmann/php-code-coverage/tree/14.6.0"
+                "source": "https://github.com/sebastianbergmann/php-code-coverage/tree/14.6.1"
             },
             "funding": [
                 {
@@ -623,7 +623,7 @@
                     "type": "thanks_dev"
                 }
             ],
-            "time": "2026-12-04T04:04:35+00:00"
+            "time": "2026-12-08T13:03:24+00:00"
         },
         {
             "name": "phpunit/php-file-iterator",
@@ -920,16 +920,16 @@
         },
         {
             "name": "phpunit/phpunit",
-            "version": "13.5.1",
+            "version": "13.5.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/phpunit.git",
-                "reference": "ede8276846c273958e0ba99365099573ddaa8a39"
+                "reference": "5fc75256d15540c8f5d5400e0959ddda7054c582"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/ede8276846c273958e0ba99365099573ddaa8a39",
-                "reference": "ede8276846c273958e0ba99365099573ddaa8a39",
+                "url": "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/5fc75256d15540c8f5d5400e0959ddda7054c582",
+                "reference": "5fc75256d15540c8f5d5400e0959ddda7054c582",
                 "shasum": ""
             },
             "require": {
@@ -943,7 +943,7 @@
                 "phar-io/manifest": "^2.0.4",
                 "phar-io/version": "^3.2.1",
                 "php": ">=8.4.1",
-                "phpunit/php-code-coverage": "^14.6.0",
+                "phpunit/php-code-coverage": "^14.6.1",
                 "phpunit/php-file-iterator": "^7.0.2",
                 "phpunit/php-invoker": "^7.0.0",
                 "phpunit/php-text-template": "^6.0.1",
@@ -1001,7 +1001,7 @@
             "support": {
                 "issues": "https://github.com/sebastianbergmann/phpunit/issues",
                 "security": "https://github.com/sebastianbergmann/phpunit/security/policy",
-                "source": "https://github.com/sebastianbergmann/phpunit/tree/13.5.1"
+                "source": "https://github.com/sebastianbergmann/phpunit/tree/13.5.2"
             },
             "funding": [
                 {
@@ -1009,7 +1009,7 @@
                     "type": "other"
                 }
             ],
-            "time": "2026-12-04T09:37:08+00:00"
+            "time": "2026-12-08T13:06:29+00:00"
         },
         {
             "name": "sebastian/cli-parser",
@@ -2239,18 +2239,120 @@
             "time": "2024-10-20T05:08:20+00:00"
         },
         {
+            "name": "tkotosz/phpstan-no-throw",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "../phpstan-no-throw",
+                "reference": "560a3617263018b1567259a90892252a85fd58ad"
+            },
+            "require": {
+                "php": ">=8.4",
+                "phpstan/phpstan": "^2.4"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^13.5"
+            },
+            "type": "phpstan-extension",
+            "extra": {
+                "phpstan": {
+                    "includes": [
+                        "extension.neon"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Tkotosz\\PHPStan\\NoThrow\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Tkotosz\\PHPStan\\NoThrow\\Tests\\": "tests/"
+                },
+                "classmap": [
+                    "tests/data/"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Code that declares it throws nothing, for PHPStan: @throws void or an attribute, checked call by call, and DeclaredThrows<'param', T> for types that depend on it",
+            "keywords": [
+                "exceptions",
+                "nothrow",
+                "phpstan",
+                "static analysis",
+                "throws"
+            ],
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "tkotosz/phpstan-utility-types",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "../phpstan-utility-types",
+                "reference": "9884fb467ff7c7181edb19b37816595bf5471ca4"
+            },
+            "require": {
+                "php": ">=8.4",
+                "phpstan/phpstan": "^2.4"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^13.5"
+            },
+            "type": "phpstan-extension",
+            "extra": {
+                "phpstan": {
+                    "includes": [
+                        "extension.neon"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Tkotosz\\PHPStan\\UtilityTypes\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Tkotosz\\PHPStan\\UtilityTypes\\Tests\\": "tests/"
+                },
+                "classmap": [
+                    "tests/data/"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "PHPDoc types computed from other types, for PHPStan: Exclude<T, U>, Extract<T, U>, TemplateTypes<T, Class, 'Name'>, IntersectionOf<T>",
+            "keywords": [
+                "generics",
+                "phpstan",
+                "static analysis",
+                "types",
+                "utility types"
+            ],
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
             "name": "turnout/phpstan-extension",
             "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "../phpstan-extension",
-                "reference": "8bc2ac145924e95337f5719122805ec86837fef6"
+                "reference": "20068ba711fc70ced8308e18e8652cb80b0bda00"
             },
             "require": {
                 "php": ">=8.4",
                 "phpstan/phpstan": "^2.4",
-                "turnout/phpstan-no-throw": "dev-main",
-                "turnout/phpstan-utility-types": "dev-main"
+                "tkotosz/phpstan-no-throw": "dev-main",
+                "tkotosz/phpstan-utility-types": "dev-main"
             },
             "require-dev": {
                 "phpunit/phpunit": "^13.5",
@@ -2293,114 +2395,12 @@
             }
         },
         {
-            "name": "turnout/phpstan-no-throw",
-            "version": "dev-main",
-            "dist": {
-                "type": "path",
-                "url": "../phpstan-no-throw",
-                "reference": "36ad6d1cc5cb76387bc60f9dbf9adfad3fbe6066"
-            },
-            "require": {
-                "php": ">=8.4",
-                "phpstan/phpstan": "^2.4"
-            },
-            "require-dev": {
-                "phpunit/phpunit": "^13.5"
-            },
-            "type": "phpstan-extension",
-            "extra": {
-                "phpstan": {
-                    "includes": [
-                        "extension.neon"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Turnout\\PHPStan\\NoThrow\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Turnout\\PHPStan\\NoThrow\\Tests\\": "tests/"
-                },
-                "classmap": [
-                    "tests/data/"
-                ]
-            },
-            "license": [
-                "MIT"
-            ],
-            "description": "Code that declares it throws nothing, for PHPStan: @throws void or an attribute, checked call by call, and DeclaredThrows<'param', T> for types that depend on it",
-            "keywords": [
-                "exceptions",
-                "nothrow",
-                "phpstan",
-                "static analysis",
-                "throws"
-            ],
-            "transport-options": {
-                "relative": true
-            }
-        },
-        {
-            "name": "turnout/phpstan-utility-types",
-            "version": "dev-main",
-            "dist": {
-                "type": "path",
-                "url": "../phpstan-utility-types",
-                "reference": "cae401ea244c508df385af0eca81aeea3c17fb83"
-            },
-            "require": {
-                "php": ">=8.4",
-                "phpstan/phpstan": "^2.4"
-            },
-            "require-dev": {
-                "phpunit/phpunit": "^13.5"
-            },
-            "type": "phpstan-extension",
-            "extra": {
-                "phpstan": {
-                    "includes": [
-                        "extension.neon"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Turnout\\PHPStan\\UtilityTypes\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Turnout\\PHPStan\\UtilityTypes\\Tests\\": "tests/"
-                },
-                "classmap": [
-                    "tests/data/"
-                ]
-            },
-            "license": [
-                "MIT"
-            ],
-            "description": "PHPDoc types computed from other types, for PHPStan: Exclude<T, U>, TemplateTypes<T, Class, 'Name'>, IntersectionOf<T>",
-            "keywords": [
-                "generics",
-                "phpstan",
-                "static analysis",
-                "types",
-                "utility types"
-            ],
-            "transport-options": {
-                "relative": true
-            }
-        },
-        {
             "name": "turnout/schemas",
             "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "../schemas",
-                "reference": "ef7eb29c83055917f764e8618cf8bef00f04ef7a"
+                "reference": "98582568e2ea7950defbd7155866fd5f86b7a234"
             },
             "require": {
                 "php": ">=8.4"
@@ -2439,7 +2439,7 @@
     "aliases": [],
     "minimum-stability": "dev",
     "stability-flags": {
-        "turnout/types": 20,
+        "tkotosz/types": 20,
         "turnout/phpstan-extension": 20,
         "turnout/schemas": 20
     },

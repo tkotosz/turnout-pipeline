@@ -20,7 +20,7 @@ them.
 
 ## Type
 
-`Turnout\Types\Type<T>`, from the `turnout/types` package: a type of value that PHPStan reads.
+`Tkotosz\Types\Type<T>`, from the `tkotosz/types` package: a type of value that PHPStan reads.
 
 | Helper | The type |
 | --- | --- |

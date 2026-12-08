@@ -18,7 +18,7 @@ use Turnout\Pipeline\Internal\StepStage;
 use Turnout\Pipeline\Internal\TeeStage;
 use Turnout\Pipeline\Internal\ValidateAllStage;
 use Turnout\Pipeline\Internal\ValidateEachStage;
-use Turnout\Types\Type;
+use Tkotosz\Types\Type;
 
 /**
  * A pipeline: steps on the value track, handlers on the error track, run in order. PHPStan knows

@@ -21,14 +21,14 @@ takes the library's PHPStan extension, installed for development as PHPStan is:
 composer require --dev turnout/phpstan-extension
 ```
 
-It brings the two general PHPStan extensions it builds on, `turnout/phpstan-utility-types` and
-`turnout/phpstan-no-throw`. With `phpstan/extension-installer` all three are picked up by
+It brings the two general PHPStan extensions it builds on, `tkotosz/phpstan-utility-types` and
+`tkotosz/phpstan-no-throw`. With `phpstan/extension-installer` all three are picked up by
 themselves; otherwise include them in your `phpstan.neon`:
 
 ```yaml
 includes:
-    - vendor/turnout/phpstan-utility-types/extension.neon
-    - vendor/turnout/phpstan-no-throw/extension.neon
+    - vendor/tkotosz/phpstan-utility-types/extension.neon
+    - vendor/tkotosz/phpstan-no-throw/extension.neon
     - vendor/turnout/phpstan-extension/extension.neon
 ```
 
@@ -93,7 +93,7 @@ exception thrown by a step becomes; see [Exceptions](exceptions.md)).
 
 ## A pipeline from any value
 
-`Pipeline::for()` takes a class, or any type written with `Type` (from the `turnout/types`
+`Pipeline::for()` takes a class, or any type written with `Type` (from the `tkotosz/types`
 package, which the library requires): `Type::string()`, `Type::int()`, `Type::listOf(User::class)`,
 `Type::anyOf(Taken::class, Down::class)`. PHPStan reads the type from it.
 
@@ -104,7 +104,7 @@ declare(strict_types=1);
 
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Pipeline;
-use Turnout\Types\Type;
+use Tkotosz\Types\Type;
 
 require 'vendor/autoload.php';
 

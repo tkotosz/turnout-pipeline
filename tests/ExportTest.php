@@ -11,7 +11,7 @@ use Turnout\Pipeline\NoneAccepted;
 use Turnout\Pipeline\NotAccepted;
 use Turnout\Pipeline\NoThrow;
 use Turnout\Pipeline\Pipeline;
-use Turnout\Types\Type;
+use Tkotosz\Types\Type;
 use Turnout\Pipeline\Export\PipelineExport;
 
 /** A pipeline as the viewer reads it (its JSON): both tracks worked out, each error routed. */

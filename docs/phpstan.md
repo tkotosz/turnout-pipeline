@@ -3,11 +3,11 @@
 The library is typed with PHPDoc generics, written with two general PHPStan extensions, neither
 knowing anything of pipelines:
 
-- **`turnout/phpstan-utility-types`**: types computed from other types, as TypeScript has them:
+- **`tkotosz/phpstan-utility-types`**: types computed from other types, as TypeScript has them:
   `Exclude<T, U>` and `Extract<T, U>` (what a step gives split into values and domain errors; what
   a handler leaves of the errors), `TemplateTypes<T, Class, 'Name'>` and `IntersectionOf<T>` (the
   values and the input of `all()`).
-- **`turnout/phpstan-no-throw`**: code declaring it throws nothing (`@throws void`, or an attribute
+- **`tkotosz/phpstan-no-throw`**: code declaring it throws nothing (`@throws void`, or an attribute
   listed), checked call by call; `DeclaredThrows<'param', T>`, which `pipe()` uses to add a
   `BrokenPipe` unless the step declares it throws nothing.
 
@@ -19,8 +19,8 @@ them:
 
 ```yaml
 includes:
-    - vendor/turnout/phpstan-utility-types/extension.neon
-    - vendor/turnout/phpstan-no-throw/extension.neon
+    - vendor/tkotosz/phpstan-utility-types/extension.neon
+    - vendor/tkotosz/phpstan-no-throw/extension.neon
     - vendor/turnout/phpstan-extension/extension.neon
 ```
 
@@ -127,7 +127,7 @@ final class Share
 
 ## The setting
 
-The settings are `turnout/phpstan-no-throw`'s:
+The settings are `tkotosz/phpstan-no-throw`'s:
 
 ```yaml
 parameters:
