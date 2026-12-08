@@ -54,6 +54,19 @@ assertType('Turnout\Pipeline\Pipeline<Turnout\Pipeline\Tests\Fixtures\Types\Requ
 
 assertType('Turnout\Pipeline\Pipeline<iterable<Turnout\Pipeline\Tests\Fixtures\Types\Request>, list<Turnout\Pipeline\Tests\Fixtures\Types\User>, Turnout\Pipeline\BrokenPipe|Turnout\Pipeline\Tests\Fixtures\Types\InvalidRequest>', Pipeline::each($parsed));
 
+// what makes a pipeline (a class whose __invoke() returns it) is typed as the pipeline it makes
+final class MakeParsed
+{
+    /** @return Pipeline<Request, User, InvalidRequest|\Turnout\Pipeline\BrokenPipe> */
+    public function __invoke(): Pipeline
+    {
+        return Pipeline::for(Request::class)->pipe(new Parse());
+    }
+}
+assertType('Turnout\Pipeline\Pipeline<Turnout\Pipeline\Tests\Fixtures\Types\Request, Turnout\Pipeline\Tests\Fixtures\Types\User, Turnout\Pipeline\BrokenPipe|Turnout\Pipeline\NoneAccepted|Turnout\Pipeline\Tests\Fixtures\Types\InvalidRequest>', Pipeline::choose($guarded, new MakeParsed()));
+assertType('Turnout\Pipeline\Pipeline<iterable<Turnout\Pipeline\Tests\Fixtures\Types\Request>, list<Turnout\Pipeline\Tests\Fixtures\Types\User>, Turnout\Pipeline\BrokenPipe|Turnout\Pipeline\Tests\Fixtures\Types\InvalidRequest>', Pipeline::each(new MakeParsed()));
+assertType('Turnout\Pipeline\Pipeline<iterable<Turnout\Pipeline\Tests\Fixtures\Types\Request>, list<Turnout\Pipeline\Tests\Fixtures\Types\User>, Turnout\Pipeline\BrokenPipe|Turnout\Pipeline\Invalid<Turnout\Pipeline\Tests\Fixtures\Types\InvalidRequest>>', Pipeline::validateEach(new MakeParsed()));
+
 $orders = Pipeline::for(Request::class)->pipe(static fn (Request $r): Orders|Down => $r->path === '' ? new Down() : new Orders());
 final class CountOrTaken
 {
