@@ -249,18 +249,34 @@ final class PipelineExport
     private static function left(PipelineDescription $pipeline): array
     {
         $exported = self::pipeline($pipeline, null);
-        $classes = [];
-        foreach ($pipeline->steps as $step) {
-            foreach (Types::errorsOf($step->outputType) as $class) {
-                $classes[Types::short($class)] = $class;
-            }
-        }
+        $classes = self::errorClasses($pipeline);
         $known = [NoneAccepted::class, NotAccepted::class, Invalid::class, BrokenPipe::class];
         foreach ($known as $class) {
             $classes[Types::short($class)] ??= $class;
         }
 
         return array_map(static fn (string $short): string => $classes[$short] ?? $short, $exported['errors']);
+    }
+
+    /**
+     * The domain error classes a pipeline's steps give, and the steps of the pipelines it holds,
+     * by short name: an error given inside a construct leaves it under its own class.
+     *
+     * @param array<string, string> $classes
+     * @return array<string, string>
+     */
+    private static function errorClasses(PipelineDescription $pipeline, array $classes = []): array
+    {
+        foreach ($pipeline->steps as $step) {
+            foreach (Types::errorsOf($step->outputType) as $class) {
+                $classes[Types::short($class)] = $class;
+            }
+            foreach ($step->holds as $held) {
+                $classes = self::errorClasses($held, $classes);
+            }
+        }
+
+        return $classes;
     }
 
     /**

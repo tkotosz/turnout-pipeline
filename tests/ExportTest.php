@@ -73,6 +73,27 @@ final class ExportTest extends TestCase
         self::assertSame(['string'], self::at($choose, 'value'));
     }
 
+    public function testAnErrorTwoChoicesGiveIsOneErrorOfChooseAndReachesItsHandler(): void
+    {
+        // one choice gives Taken from a step, the other from a construct it holds
+        $plain = Pipeline::for(Word::class, 'Plain')
+            ->pipe(static fn (Word $w): Word|NotAccepted => $w->value === 'a' ? $w : new NotAccepted())
+            ->pipe(static fn (Word $w): string|Taken => $w->value === 'taken' ? new Taken() : $w->value);
+        $nested = Pipeline::for(Word::class, 'Nested')
+            ->pipe(static fn (Word $w): Word|NotAccepted => $w->value === '' ? new NotAccepted() : $w)
+            ->pipe(Pipeline::all(['word' => Pipeline::for(Word::class)->pipe(static fn (Word $w): string|Taken => $w->value === 'taken' ? new Taken() : $w->value)]))
+            ->pipe(static fn (array $all): string => $all['word']);
+        $exported = self::json(Pipeline::for(Word::class, 'Words')
+            ->pipe(Pipeline::choose($plain, $nested))
+            ->pipeError(static fn (Taken $e): string => 'taken', 'Taken')
+            ->pipeError(static fn (NoneAccepted $e): string => 'none', 'No such word')
+            ->describe());
+        $choose = self::at($exported, 'stages', 0);
+
+        self::assertSame(['Taken', 'NoneAccepted'], self::at($choose, 'errors'));
+        self::assertSame(['Taken' => self::at($exported, 'stages', 1, 'id'), 'NoneAccepted' => self::at($exported, 'stages', 2, 'id')], self::at($choose, 'routes'));
+    }
+
     public function testValidateAllGivesItsPartsByNameAndOneInvalid(): void
     {
         $exported = self::json(Pipeline::for(Word::class, 'Check a word')
