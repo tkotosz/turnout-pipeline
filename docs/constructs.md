@@ -23,7 +23,7 @@ declare(strict_types=1);
 // Viewer: constructs-tee $place
 
 use Turnout\Pipeline\BrokenPipe;
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
@@ -70,7 +70,7 @@ declare(strict_types=1);
 
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\DomainError;
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
@@ -123,7 +123,7 @@ declare(strict_types=1);
 
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\DomainError;
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
@@ -180,7 +180,7 @@ declare(strict_types=1);
 // Viewer: constructs-choose $cli › choose
 
 use Turnout\Pipeline\BrokenPipe;
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\NoneAccepted;
 use Turnout\Pipeline\NotAccepted;
 use Turnout\Pipeline\Pipeline;
@@ -230,7 +230,7 @@ makes. `each` and `validateEach` take one the same way.
 declare(strict_types=1);
 
 use Turnout\Pipeline\BrokenPipe;
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\NoneAccepted;
 use Turnout\Pipeline\NotAccepted;
 use Turnout\Pipeline\Pipeline;
@@ -462,7 +462,7 @@ declare(strict_types=1);
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Invalid;
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
@@ -536,7 +536,7 @@ declare(strict_types=1);
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Invalid;
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';

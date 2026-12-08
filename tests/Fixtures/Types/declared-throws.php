@@ -49,7 +49,7 @@ final class Attempt
  */
 function attempt(callable $work): mixed { throw new \LogicException(); }
 
-assertType('1', Attempt::run(#[\Turnout\Pipeline\NoThrow] static fn (): int => 1));
+assertType('1', Attempt::run(#[\Tkotosz\NoThrow\NoThrow] static fn (): int => 1));
 assertType('1|Turnout\Pipeline\BrokenPipe', Attempt::run(static fn (): int => 1));
 assertType('1', attempt(work: /** @throws void */ static fn (): int => 1));
 assertType('1|Turnout\Pipeline\BrokenPipe', attempt(static fn (): int => 1));

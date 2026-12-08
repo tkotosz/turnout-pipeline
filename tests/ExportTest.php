@@ -9,7 +9,7 @@ use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Description\PipelineDescription;
 use Turnout\Pipeline\NoneAccepted;
 use Turnout\Pipeline\NotAccepted;
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 use Tkotosz\Types\Type;
 use Turnout\Pipeline\Export\PipelineExport;

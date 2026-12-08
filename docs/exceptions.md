@@ -18,7 +18,7 @@ edge (an HTTP 500, a failed job).
 declare(strict_types=1);
 
 use Turnout\Pipeline\BrokenPipe;
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
@@ -59,7 +59,8 @@ takes `BrokenPipe` at the edge is marked `#[NoThrow]`: otherwise its own excepti
 
 ## #[NoThrow]
 
-`Turnout\Pipeline\NoThrow` marks a callable that does not throw: on a class, its `__invoke`, a method,
+`Tkotosz\NoThrow\NoThrow` (the package `tkotosz/no-throw`, which the library requires) marks a
+callable that does not throw: on a class, its `__invoke`, a method,
 a function, a closure or an arrow function.
 
 - **Types**: a marked step or tee adds no `BrokenPipe`; a marked handler
@@ -85,7 +86,7 @@ declare(strict_types=1);
 
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\DomainError;
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';

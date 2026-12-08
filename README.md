@@ -12,7 +12,7 @@ error goes.
 declare(strict_types=1);
 
 use Turnout\Pipeline\DomainError;
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';

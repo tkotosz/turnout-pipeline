@@ -4,8 +4,48 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8217cd9545c62e30ffe3557df5b81fde",
+    "content-hash": "bfde0511835f2ec5a5afd3b247d9fbd3",
     "packages": [
+        {
+            "name": "tkotosz/no-throw",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "../no-throw",
+                "reference": "27824a6be2ca39c5067f17e04bd8d940e7939007"
+            },
+            "require": {
+                "php": ">=8.4"
+            },
+            "require-dev": {
+                "phpstan/phpstan": "^2.4",
+                "phpunit/phpunit": "^13.5"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Tkotosz\\NoThrow\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Tkotosz\\NoThrow\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "#[NoThrow]: an attribute declaring that code throws nothing, checked by PHPStan with tkotosz/phpstan-no-throw",
+            "keywords": [
+                "attribute",
+                "exceptions",
+                "phpstan",
+                "static analysis"
+            ],
+            "transport-options": {
+                "relative": true
+            }
+        },
         {
             "name": "tkotosz/types",
             "version": "dev-main",
@@ -538,7 +578,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-04T09:27:29+00:00"
+            "time": "2026-12-04T09:27:29+00:00",
+            "published-time": "2026-12-04T09:28:08+00:00"
         },
         {
             "name": "phpunit/php-code-coverage",
@@ -2244,14 +2285,15 @@
             "dist": {
                 "type": "path",
                 "url": "../phpstan-no-throw",
-                "reference": "560a3617263018b1567259a90892252a85fd58ad"
+                "reference": "af414c9337fe79521368f585c440a3760ad7bd6b"
             },
             "require": {
                 "php": ">=8.4",
                 "phpstan/phpstan": "^2.4"
             },
             "require-dev": {
-                "phpunit/phpunit": "^13.5"
+                "phpunit/phpunit": "^13.5",
+                "tkotosz/no-throw": "dev-main"
             },
             "type": "phpstan-extension",
             "extra": {
@@ -2346,7 +2388,7 @@
             "dist": {
                 "type": "path",
                 "url": "../phpstan-extension",
-                "reference": "20068ba711fc70ced8308e18e8652cb80b0bda00"
+                "reference": "2836d35363fef89fdb03ee2856c4d1e3d9b56846"
             },
             "require": {
                 "php": ">=8.4",
@@ -2439,6 +2481,7 @@
     "aliases": [],
     "minimum-stability": "dev",
     "stability-flags": {
+        "tkotosz/no-throw": 20,
         "tkotosz/types": 20,
         "turnout/phpstan-extension": 20,
         "turnout/schemas": 20
@@ -2448,6 +2491,6 @@
     "platform": {
         "php": ">=8.4"
     },
-    "platform-dev": [],
-    "plugin-api-version": "2.3.0"
+    "platform-dev": {},
+    "plugin-api-version": "2.11.0"
 }

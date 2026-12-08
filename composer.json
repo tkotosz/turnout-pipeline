@@ -23,10 +23,15 @@
         {
             "type": "path",
             "url": "../schemas"
+        },
+        {
+            "type": "path",
+            "url": "../no-throw"
         }
     ],
     "require": {
         "php": ">=8.4",
+        "tkotosz/no-throw": "dev-main",
         "tkotosz/types": "dev-main"
     },
     "require-dev": {

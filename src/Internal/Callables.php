@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Turnout\Pipeline\Internal;
 
 use Turnout\Pipeline\DomainError;
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 use Tkotosz\Types\Type;
 

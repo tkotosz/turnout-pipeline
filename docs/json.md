@@ -16,7 +16,7 @@ declare(strict_types=1);
 
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Export\PipelineExport;
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
@@ -72,7 +72,7 @@ it for the run, once it has ended:
 declare(strict_types=1);
 
 use Turnout\Pipeline\BrokenPipe;
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Pipeline\Trace\Recorder;
 
