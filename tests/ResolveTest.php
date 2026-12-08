@@ -71,7 +71,11 @@ final class ResolveTest extends TestCase
         foreach (['each' => Pipeline::each(...), 'validateEach' => Pipeline::validateEach(...)] as $construct => $make) {
             self::assertEquals($make(new LengthOf())->describe(), $make(LengthOf::class)->resolve(self::resolver())->describe(), $construct);
         }
-        self::assertEquals(Pipeline::all(['n' => (new LengthOf())()])->describe(), Pipeline::all(['n' => LengthOf::class])->resolve(self::resolver())->describe());
+        // all takes pipelines, not what makes them: one made beforehand does not know its class
+        $byClass = Pipeline::all(['n' => LengthOf::class])->resolve(self::resolver())->describe()->steps[0]->holds['n'] ?? null;
+        $made = Pipeline::all(['n' => (new LengthOf())()])->describe()->steps[0]->holds['n'] ?? null;
+        self::assertEquals([$made?->name, $made?->inputType, $made?->steps], [$byClass?->name, $byClass?->inputType, $byClass?->steps]);
+        self::assertSame([LengthOf::class, null], [$byClass?->madeBy, $made?->madeBy]);
     }
 
     public function testAnUnresolvedPipelineIsDescribedFromItsClasses(): void

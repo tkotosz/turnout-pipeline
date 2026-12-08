@@ -6,7 +6,9 @@ a viewer draws ([as JSON](json.md)), and what other tools can read.
 ## describe()
 
 `$pipeline->describe()` gives a `PipelineDescription`: its `name`, `inputType` (the type it takes)
-and `steps`, each a `StepDescription`:
+and `steps`; for a pipeline a class made (a class named, or an object, whose `__invoke()` returns
+it), `madeBy` (that class), `file` and `line` (where its `__invoke()` is written), null otherwise.
+Each step is a `StepDescription`:
 
 - `kind`: `step`, `tee`, `handler`, `pipeline`, `choose`, `all`, `each`, `validateAll`,
   `validateEach`;

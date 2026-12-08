@@ -57,6 +57,10 @@ turnout.pipeline/1 Shout, version of 12 characters
   errors it gives), `routes` (each error → the id of the handler after it that takes it, or
   `out`), and `breaks` (whether an exception in it becomes a `BrokenPipe`). A handler also lists
   the errors it `takes`.
+- **A pipeline a class made** (a class named, or an object, whose `__invoke()` returns it: a
+  route's pipeline chosen by `choose`): that class (`madeBy`, its full name), and `file` and
+  `line` of its `__invoke()`, as a stage's. The document itself, and every pipeline in it, may
+  have them.
 - **What a stage holds**: a nested pipeline, a handler or a tee given a pipeline, and an `each`
   hold it as `pipeline`; a `choose` its `choices`; an `all` its `parts`, each with its `name`.
 - **Where a stage is written**: `file` and `line` of its `__invoke()`, method, function or

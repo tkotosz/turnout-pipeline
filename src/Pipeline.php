@@ -203,7 +203,7 @@ final readonly class Pipeline
         }
         $resolving = new Resolving(
             \Closure::fromCallable($resolver),
-            static fn (callable $maker): Stages => self::made('resolve', $maker)->stages,
+            static fn (callable $maker): Stages => self::made('resolve', $maker)->stages->by($maker),
         );
 
         /** @var Pipeline<TIn, TOut, TErr> */
@@ -369,7 +369,9 @@ final readonly class Pipeline
             throw new \InvalidArgumentException(sprintf("%s: '%s' names no class, and is no callable", $construct, $pipeline));
         }
 
-        return self::made($construct, $pipeline)->stages;
+        $stages = self::made($construct, $pipeline)->stages;
+
+        return $pipeline instanceof self ? $stages : $stages->by($pipeline);
     }
 
     /**

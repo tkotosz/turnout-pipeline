@@ -409,6 +409,22 @@ final class ExportTest extends TestCase
         self::assertStringNotContainsString($root, (string) json_encode([$inRoot, PipelineExport::of($pipeline)], JSON_UNESCAPED_SLASHES));
     }
 
+    public function testAPipelineAClassMadeSaysWhichAndWhere(): void
+    {
+        $document = PipelineExport::of(Pipeline::for(Word::class, 'Words')->pipe(Pipeline::choose(new ShortWord(), ShortWord::class))->resolve(static fn (string $class): object => new $class())->describe(), dirname(__DIR__));
+        Documents::assertValid($document);
+        $line = (new \ReflectionMethod(ShortWord::class, '__invoke'))->getStartLine();
+
+        foreach ([0, 1] as $choice) {
+            self::assertSame([ShortWord::class, 'tests/ShortWord.php', $line], [
+                self::at($document, 'stages', 0, 'choices', $choice, 'madeBy'),
+                self::at($document, 'stages', 0, 'choices', $choice, 'file'),
+                self::at($document, 'stages', 0, 'choices', $choice, 'line'),
+            ], 'an object, a class named');
+        }
+        self::assertArrayNotHasKey('madeBy', $document, 'a pipeline built here: no class made it');
+    }
+
     public function testWhereStagesAreWrittenIsNotPartOfTheVersion(): void
     {
         $pipeline = Pipeline::for(Word::class, 'Check a word')->pipe(new CheckLength())->describe();
