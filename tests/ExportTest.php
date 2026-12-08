@@ -334,6 +334,32 @@ final class ExportTest extends TestCase
         self::assertSame(['0.a%2Eb.0', '0.c%20d.0'], [self::at($exported, 'stages', 0, 'parts', 0, 'stages', 0, 'id'), self::at($exported, 'stages', 0, 'parts', 1, 'stages', 0, 'id')]);
     }
 
+    public function testAnObjectStepIsTitledByTheNameItGivesItselfUnlessNamed(): void
+    {
+        $route = new class {
+            public function __invoke(Word $w): Word
+            {
+                return $w;
+            }
+
+            public function __toString(): string
+            {
+                return 'GET /words/{word}';
+            }
+        };
+        $exported = self::json(Pipeline::for(Word::class, 'Named')
+            ->pipe($route)
+            ->pipe($route, 'Read the word')
+            ->tee($route)
+            ->pipe(new CheckLength())
+            ->describe());
+
+        self::assertSame(
+            ['GET /words/{word}', 'Read the word', 'GET /words/{word}', 'CheckLength'],
+            array_map(static fn (mixed $stage): mixed => self::at($stage, 'title'), self::list($exported, 'stages')),
+        );
+    }
+
     public function testRoutesAreAnObjectInJson(): void
     {
         $json = json_encode(PipelineExport::of(Pipeline::for(Word::class, 'Plain')->pipe(static fn (Word $w): string => $w->value)->describe()), JSON_THROW_ON_ERROR);

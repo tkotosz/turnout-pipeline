@@ -48,8 +48,8 @@ turnout.pipeline/1 Shout, version of 12 characters
   changes (a step added, a closure moved). Then what it takes (`inputType`), the `value` it gives,
   the `errors` that leave it, `throws` (the handler taking `BrokenPipe`, if any), `broken`
   (whether a `BrokenPipe` can leave it), and its `stages`.
-- **Every stage**: an `id`, its `kind`, a `title` people read (the name it was given, its class,
-  or a closure's types), a `detail` (its class, or a closure with its file and line), its
+- **Every stage**: an `id`, its `kind`, a `title` people read (the name it was given, the name
+  an object gives itself with `__toString()`, its class, or a closure's types), a `detail` (its class, or a closure with its file and line), its
   `inputType`, its `value` (the types it gives on the value track), its `errors` (the domain
   errors it gives), `routes` (each error → the id of the handler after it that takes it, or
   `out`), and `breaks` (whether an exception in it becomes a `BrokenPipe`). A handler also lists
