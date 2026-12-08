@@ -388,6 +388,73 @@ final class ExportTest extends TestCase
         self::assertStringContainsString('"routes":{}', $json);
     }
 
+    public function testAStageSaysWhereItIsWrittenRelativeToTheRootGiven(): void
+    {
+        $pipeline = Pipeline::for(Word::class, 'Check a word')
+            ->pipe(new CheckLength())
+            ->pipe(Pipeline::for(Word::class, 'Nested')->pipe(static fn (Word $w): string => $w->value, 'Read it'))
+            ->describe();
+        $line = (new \ReflectionMethod(CheckLength::class, '__invoke'))->getStartLine();
+        $file = (string) (new \ReflectionClass(CheckLength::class))->getFileName();
+        $root = dirname(__DIR__);
+        $inRoot = PipelineExport::of($pipeline, $root);
+        Documents::assertValid($inRoot);
+
+        self::assertSame([substr($file, strlen($root) + 1), $line], [self::at($inRoot, 'stages', 0, 'file'), self::at($inRoot, 'stages', 0, 'line')]);
+        self::assertSame('tests/ExportTest.php', self::at($inRoot, 'stages', 1, 'pipeline', 'stages', 0, 'file'), 'a closure, nested');
+        self::assertArrayNotHasKey('file', (array) self::at($inRoot, 'stages', 1), 'a pipeline given as an object: no class wrote it');
+        // with no root, or outside it: the file's name only; never a path from the machine's root
+        self::assertSame(basename($file), self::at(PipelineExport::of($pipeline), 'stages', 0, 'file'));
+        self::assertSame(basename($file), self::at(PipelineExport::of($pipeline, '/somewhere/else'), 'stages', 0, 'file'));
+        self::assertStringNotContainsString($root, (string) json_encode([$inRoot, PipelineExport::of($pipeline)], JSON_UNESCAPED_SLASHES));
+    }
+
+    public function testAPipelineAClassMadeSaysWhichAndWhere(): void
+    {
+        $document = PipelineExport::of(Pipeline::for(Word::class, 'Words')->pipe(Pipeline::choose(new ShortWord(), ShortWord::class))->resolve(static fn (string $class): object => new $class())->describe(), dirname(__DIR__));
+        Documents::assertValid($document);
+        $line = (new \ReflectionMethod(ShortWord::class, '__invoke'))->getStartLine();
+
+        foreach ([0, 1] as $choice) {
+            self::assertSame([ShortWord::class, 'tests/ShortWord.php', $line], [
+                self::at($document, 'stages', 0, 'choices', $choice, 'madeBy'),
+                self::at($document, 'stages', 0, 'choices', $choice, 'file'),
+                self::at($document, 'stages', 0, 'choices', $choice, 'line'),
+            ], 'an object, a class named');
+        }
+        self::assertArrayNotHasKey('madeBy', $document, 'a pipeline built here: no class made it');
+    }
+
+    public function testWhereStagesAreWrittenIsNotPartOfTheVersion(): void
+    {
+        $pipeline = Pipeline::for(Word::class, 'Check a word')->pipe(new CheckLength())->describe();
+        $moved = new PipelineDescription($pipeline->name, $pipeline->inputType, array_map(
+            static fn ($step) => new \Turnout\Pipeline\Description\StepDescription($step->kind, $step->label, $step->inputType, $step->outputType, $step->holds, $step->noThrow, $step->name, '/elsewhere/CheckLength.php', 99),
+            $pipeline->steps,
+        ));
+
+        self::assertSame(PipelineExport::of($pipeline)['version'], PipelineExport::of($moved, '/elsewhere')['version']);
+        self::assertSame(PipelineExport::of($pipeline)['version'], PipelineExport::of($pipeline, dirname(__DIR__))['version']);
+    }
+
+    public function testAStepSayingWhatItGivesIsTypedSo(): void
+    {
+        $step = new class implements \Turnout\Pipeline\Description\TypedOutput {
+            /** @return array<string, string> */
+            public function __invoke(Word $word): array
+            {
+                return ['word' => $word->value];
+            }
+
+            public function outputType(): string
+            {
+                return 'array{word: non-empty-string}';
+            }
+        };
+
+        self::assertSame(['array{word: non-empty-string}'], self::at(self::json(Pipeline::for(Word::class, 'Typed')->pipe($step)->describe()), 'stages', 0, 'value'));
+    }
+
     /** The pipeline as the viewer gets it: its JSON, read back; valid by its schema. */
     private static function json(PipelineDescription $pipeline): mixed
     {

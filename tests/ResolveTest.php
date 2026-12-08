@@ -71,7 +71,11 @@ final class ResolveTest extends TestCase
         foreach (['each' => Pipeline::each(...), 'validateEach' => Pipeline::validateEach(...)] as $construct => $make) {
             self::assertEquals($make(new LengthOf())->describe(), $make(LengthOf::class)->resolve(self::resolver())->describe(), $construct);
         }
-        self::assertEquals(Pipeline::all(['n' => (new LengthOf())()])->describe(), Pipeline::all(['n' => LengthOf::class])->resolve(self::resolver())->describe());
+        // all takes pipelines, not what makes them: one made beforehand does not know its class
+        $byClass = Pipeline::all(['n' => LengthOf::class])->resolve(self::resolver())->describe()->steps[0]->holds['n'] ?? null;
+        $made = Pipeline::all(['n' => (new LengthOf())()])->describe()->steps[0]->holds['n'] ?? null;
+        self::assertEquals([$made?->name, $made?->inputType, $made?->steps], [$byClass?->name, $byClass?->inputType, $byClass?->steps]);
+        self::assertSame([LengthOf::class, null], [$byClass?->madeBy, $made?->madeBy]);
     }
 
     public function testAnUnresolvedPipelineIsDescribedFromItsClasses(): void
@@ -80,8 +84,20 @@ final class ResolveTest extends TestCase
 
         self::assertSame(['step', Shout::class, Text::class, Text::class, true], [$steps[0]->kind, $steps[0]->label, $steps[0]->inputType, $steps[0]->outputType, $steps[0]->noThrow]);
         // what a class makes is not known before it is made
-        self::assertSame(['pipeline', 'LengthOf'], [$steps[1]->kind, $steps[1]->label]);
+        self::assertSame(['pipeline', LengthOf::class], [$steps[1]->kind, $steps[1]->label]);
         self::assertSame('mixed', Pipeline::choose(LengthOf::class)->describe()->inputType);
+    }
+
+    public function testAClassNamedIsDescribedWhereItIsWrittenBeforeAndAfterResolving(): void
+    {
+        $pipeline = Pipeline::for(Text::class, 'words')->pipe(Shout::class)->pipe(LengthOf::class);
+        $where = static fn (Pipeline $p): array => array_map(static fn ($step): array => [$step->label, $step->file, $step->line], $p->describe()->steps);
+        $shout = new \ReflectionMethod(Shout::class, '__invoke');
+        $length = new \ReflectionMethod(LengthOf::class, '__invoke');
+        $expected = [[Shout::class, __FILE__, $shout->getStartLine()], [LengthOf::class, __FILE__, $length->getStartLine()]];
+
+        self::assertSame($expected, $where($pipeline));
+        self::assertSame($expected, $where($pipeline->resolve(self::resolver())));
     }
 
     public function testRunningAnUnresolvedPipelineIsAMistake(): void

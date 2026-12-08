@@ -30,15 +30,16 @@ final readonly class HandlerStage implements Stage
      * took keeps it an error).
      *
      * @param (callable(DomainError): mixed)|Stages $handler a callable, or a handler pipeline's stages
+     * @param class-string|null $madeBy the class that made the handler pipeline, if one did
      */
-    public function __construct(private mixed $handler, private ?string $name = null)
+    public function __construct(private mixed $handler, private ?string $name = null, ?string $madeBy = null)
     {
         if ($handler instanceof Stages) {
             $pipeline = $handler->describe();
-            $this->description = new StepDescription('handler', $pipeline->name, $pipeline->inputType, 'mixed', [$pipeline], false, $name);
+            $this->description = new StepDescription('handler', $madeBy ?? $pipeline->name, $pipeline->inputType, 'mixed', [$pipeline], false, $name, ...Callables::madeAt($madeBy));
             $this->takes = $handler->inputType;
         } else {
-            $this->description = new StepDescription('handler', Callables::label($handler), Callables::input($handler), Callables::output($handler), [], Callables::noThrow($handler), $name ?? Callables::name($handler));
+            $this->description = new StepDescription('handler', Callables::label($handler), Callables::input($handler), Callables::output($handler), [], Callables::noThrow($handler), $name ?? Callables::name($handler), ...Callables::location($handler));
             $this->takes = Callables::takes($handler);
         }
     }

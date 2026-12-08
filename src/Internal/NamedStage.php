@@ -26,8 +26,8 @@ final readonly class NamedStage implements Stage
     {
         $this->maker = Callables::makesAPipeline($class);
         $this->description = $this->maker
-            ? new StepDescription($kind === 'step' ? 'pipeline' : $kind, ClassName::short($class), 'mixed', 'mixed', [Stages::madeBy($class)->describe()], false, $name)
-            : new StepDescription($kind, Callables::label($class), Callables::input($class), Callables::output($class), [], Callables::noThrow($class), $name);
+            ? new StepDescription($kind === 'step' ? 'pipeline' : $kind, $class, 'mixed', 'mixed', [Stages::madeBy($class)->describe()], false, $name, ...Callables::location($class))
+            : new StepDescription($kind, Callables::label($class), Callables::input($class), Callables::output($class), [], Callables::noThrow($class), $name, ...Callables::location($class));
     }
 
     public function run(mixed $value, ?Observer $observer): never
@@ -43,11 +43,12 @@ final readonly class NamedStage implements Stage
     public function resolve(Resolving $resolving): Stage
     {
         $given = $this->maker ? $resolving->made($this->class) : $resolving->callable($this->class);
+        $madeBy = $this->maker ? $this->class : null;
 
         return match ($this->kind) {
-            'step' => new StepStage($given, $this->name),
-            'tee' => new TeeStage($given, $this->name),
-            'handler' => new HandlerStage($given, $this->name),
+            'step' => new StepStage($given, $this->name, $madeBy),
+            'tee' => new TeeStage($given, $this->name, $madeBy),
+            'handler' => new HandlerStage($given, $this->name, $madeBy),
         };
     }
 

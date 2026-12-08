@@ -30,16 +30,22 @@ use Turnout\Pipeline\NotAccepted;
  * - A nested pipeline (`pipeline`, `each`, `validateEach`) holds it as `pipeline`; `choose` holds
  *   its `choices`; `all` and `validateAll` hold their `parts`, each under its name (`name`), and
  *   give their values by name (`array{user: User, orders: Orders}`).
+ * - Where a stage is written, when known: its `file` (relative to the root the export is given,
+ *   `src/Users/GetUser.php`; with none, the file's name only) and `line`. A document never holds
+ *   a path from the machine's root. Where things are written is left out of the `version`: moving
+ *   code does not make a new version.
  * - Exceptions: a stage `breaks` when an exception in it becomes a BrokenPipe: a step, tee or
  *   error handler not marked NoThrow, or a nested pipeline or construct a BrokenPipe can leave.
+ * - A pipeline a class made: that class (`madeBy`, its full name), and where its `__invoke()`
+ *   is written (`file`, `line`, as a stage's).
  * - The pipeline itself: its `name`, `inputType`, the `value` it gives (what its last stage gives,
  *   and what handlers after it recover), the `errors` that leave it (handled by none of its
  *   handlers), `throws`: the handler taking BrokenPipe, if any, and `broken`: whether a
  *   BrokenPipe can leave it.
  *
  * @phpstan-type Stage array<string, mixed>
- * @phpstan-type Exported array{name: string, inputType: string, value: list<string>, errors: list<string>, throws: ?string, broken: bool, stages: list<Stage>}
- * @phpstan-type Document array{format: string, name: string, version: string, inputType: string, value: list<string>, errors: list<string>, throws: ?string, broken: bool, stages: list<Stage>}
+ * @phpstan-type Exported array{name: string, inputType: string, value: list<string>, errors: list<string>, throws: ?string, broken: bool, stages: list<Stage>, madeBy?: string, file?: string, line?: int|null}
+ * @phpstan-type Document array{format: string, name: string, version: string, inputType: string, value: list<string>, errors: list<string>, throws: ?string, broken: bool, stages: list<Stage>, madeBy?: string, file?: string, line?: int|null}
  */
 final class PipelineExport
 {
@@ -49,13 +55,57 @@ final class PipelineExport
     {
     }
 
-    /** @return Document */
-    public static function of(PipelineDescription $pipeline): array
+    /**
+     * @param string|null $root the folder the stages' files are given relative to (a project's);
+     *                          null: their names only
+     * @return Document
+     */
+    public static function of(PipelineDescription $pipeline, ?string $root = null): array
     {
         $exported = self::pipeline($pipeline, null);
-        $version = substr(hash('sha256', json_encode($exported, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)), 0, 12);
+        $version = substr(hash('sha256', json_encode(self::located($exported, null), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)), 0, 12);
+        $exported = self::located($exported, rtrim($root ?? '', '/'));
 
         return ['format' => self::FORMAT, 'name' => $exported['name'], 'version' => $version] + $exported;
+    }
+
+    /**
+     * The pipeline with its stages' files relative to the root (outside it, or with no root: the
+     * file's name only); with null, without where its stages are written.
+     *
+     * @param Exported $exported
+     * @return Exported
+     */
+    private static function located(array $exported, ?string $root): array
+    {
+        if (isset($exported['file'])) {
+            if ($root === null) {
+                unset($exported['file'], $exported['line']);
+            } else {
+                $exported['file'] = self::relative($exported['file'], $root);
+            }
+        }
+        $exported['stages'] = array_map(static function (array $stage) use ($root): array {
+            $stage = self::at($stage, $root);
+            foreach (['pipeline'] as $key) {
+                if (isset($stage[$key]) && is_array($stage[$key])) {
+                    /** @var Exported $held */
+                    $held = $stage[$key];
+                    $stage[$key] = self::located($held, $root);
+                }
+            }
+            foreach (['choices', 'parts'] as $key) {
+                if (isset($stage[$key]) && is_array($stage[$key])) {
+                    /** @var list<Exported&array{name?: string}> $held */
+                    $held = $stage[$key];
+                    $stage[$key] = array_map(static fn (array $one): array => self::located($one, $root), $held);
+                }
+            }
+
+            return $stage;
+        }, $exported['stages']);
+
+        return $exported;
     }
 
     /**
@@ -110,7 +160,9 @@ final class PipelineExport
             $left[] = $error;
         }
 
-        return [
+        $made = $pipeline->madeBy === null ? [] : array_filter(['madeBy' => $pipeline->madeBy, 'file' => $pipeline->file, 'line' => $pipeline->line], static fn (mixed $v): bool => $v !== null);
+
+        return $made + [
             'name' => $pipeline->name,
             'inputType' => Types::short($pipeline->inputType),
             'value' => $value,
@@ -125,6 +177,33 @@ final class PipelineExport
                 return $stage;
             }, $stages),
         ];
+    }
+
+    /**
+     * A stage with its file relative to the root (or its name only); with null, without its file
+     * and line.
+     *
+     * @param array<string, mixed> $stage
+     * @return array<string, mixed>
+     */
+    private static function at(array $stage, ?string $root): array
+    {
+        if (!isset($stage['file']) || !is_string($stage['file'])) {
+            return $stage;
+        }
+        if ($root === null) {
+            unset($stage['file'], $stage['line']);
+        } else {
+            $stage['file'] = self::relative($stage['file'], $root);
+        }
+
+        return $stage;
+    }
+
+    /** A file relative to the root; outside it, or with no root (''), its name only. */
+    private static function relative(string $file, string $root): string
+    {
+        return $root !== '' && str_starts_with($file, "$root/") ? substr($file, strlen($root) + 1) : basename($file);
     }
 
     /**
@@ -148,6 +227,11 @@ final class PipelineExport
             // a step, tee or handler: its exception becomes a BrokenPipe, unless it is marked NoThrow
             'breaks' => !$step->noThrow,
         ];
+        if ($step->file !== null) {
+            // absolute here: of() makes it relative, and leaves it out of the version
+            $stage['file'] = $step->file;
+            $stage['line'] = $step->line;
+        }
         /** @var list<Exported> $inside the pipelines it holds, exported */
         $inside = [];
         switch ($step->kind) {

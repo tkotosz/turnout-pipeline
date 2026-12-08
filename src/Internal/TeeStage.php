@@ -19,14 +19,17 @@ final readonly class TeeStage implements Stage
 {
     private StepDescription $description;
 
-    /** @param (callable(mixed): mixed)|Stages $action a callable, or a pipeline's stages */
-    public function __construct(private mixed $action, private ?string $name = null)
+    /**
+     * @param (callable(mixed): mixed)|Stages $action a callable, or a pipeline's stages
+     * @param class-string|null $madeBy the class that made the pipeline, if one did
+     */
+    public function __construct(private mixed $action, private ?string $name = null, ?string $madeBy = null)
     {
         if ($action instanceof Stages) {
             $pipeline = $action->describe();
-            $this->description = new StepDescription('tee', $pipeline->name, $pipeline->inputType, 'mixed', [$pipeline], false, $name);
+            $this->description = new StepDescription('tee', $madeBy ?? $pipeline->name, $pipeline->inputType, 'mixed', [$pipeline], false, $name, ...Callables::madeAt($madeBy));
         } else {
-            $this->description = new StepDescription('tee', Callables::label($action), Callables::input($action), Callables::output($action), [], Callables::noThrow($action), $name ?? Callables::name($action));
+            $this->description = new StepDescription('tee', Callables::label($action), Callables::input($action), Callables::output($action), [], Callables::noThrow($action), $name ?? Callables::name($action), ...Callables::location($action));
         }
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Internal;
 
+use Turnout\Pipeline\Description\TypedOutput;
 use Turnout\Pipeline\DomainError;
 use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
@@ -110,11 +111,41 @@ final class Callables
      */
     public static function output(callable|string $callable): string
     {
+        if ($callable instanceof TypedOutput) {
+            return $callable->outputType();
+        }
         $function = self::declared($callable);
         $native = (string) $function->getReturnType() ?: 'mixed';
         $doc = self::docType((string) $function->getDocComment(), 'return');
 
         return $doc === null ? $native : self::refined($native, $doc);
+    }
+
+    /**
+     * Where it is written: the file and the line of its `__invoke()`, method, function or closure;
+     * nulls for one PHP has no file of (a built-in function).
+     *
+     * @param callable|class-string $callable
+     * @return array{?string, ?int}
+     */
+    public static function location(callable|string $callable): array
+    {
+        $function = self::declared($callable);
+        $file = $function->getFileName();
+        $line = $function->getStartLine();
+
+        return $file === false ? [null, null] : [$file, $line === false ? null : $line];
+    }
+
+    /**
+     * Where the class that made a pipeline is written (its `__invoke()`); nulls for none.
+     *
+     * @param class-string|null $class
+     * @return array{?string, ?int}
+     */
+    public static function madeAt(?string $class): array
+    {
+        return $class === null ? [null, null] : self::location($class);
     }
 
     /**

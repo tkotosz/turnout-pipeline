@@ -34,6 +34,43 @@ final readonly class Request
     }
 }
 
+/** A value keeping its data private: a trace shows it as a describer does. */
+final class Sealed
+{
+    public function __construct(private string $kept, private string $apiKey)
+    {
+    }
+
+    /** @return array{kept: string, apiKey: string} */
+    public function open(): array
+    {
+        return ['kept' => $this->kept, 'apiKey' => $this->apiKey];
+    }
+}
+
+/** Describes a Sealed value; fails on one keeping nothing. */
+final class OpensSealed implements \Turnout\Pipeline\Trace\Describer
+{
+    public function describe(object $value): ?array
+    {
+        if (!$value instanceof Sealed) {
+            return null;
+        }
+
+        return $value->open()['kept'] === '' ? throw new \RuntimeException('nothing kept') : $value->open();
+    }
+}
+
+/** A step named like a secret: what it takes and gives is kept as *** as a whole. */
+final class HashPassword
+{
+    #[NoThrow]
+    public function __invoke(string $password): string
+    {
+        return strrev($password);
+    }
+}
+
 /** Runs recorded: every event tied to its stage in the export, the whole run as data. */
 final class TraceTest extends TestCase
 {
@@ -157,6 +194,52 @@ final class TraceTest extends TestCase
         self::assertContains('"one word: ada"', $text(true));
     }
 
+    public function testADescriberTellsWhatAnObjectKeepsPrivate(): void
+    {
+        $summary = new Summary(true, [new OpensSealed()], Recorder::SECRETS);
+
+        self::assertSame(['@' => 'Sealed', 'kept' => 'a note', 'apiKey' => '***'], $summary->of(new Sealed('a note', 'k-123'))['full'] ?? null);
+        self::assertSame('Response(status: 200, body: "a note")', $summary->of(new Response(200, 'a note'))['text'] ?? null, 'one it does not know: its public fields');
+        self::assertSame(['@' => 'Sealed'], $summary->of(new Sealed('', 'k-123'))['full'] ?? null, 'a describer failing: its public fields (none)');
+        self::assertSame(['@' => 'Request', 'method' => 'POST', 'path' => '/', 'body' => ['sealed' => ['@' => 'Sealed', 'kept' => 'x', 'apiKey' => '***']], 'rows' => []], (new Summary(true, [new OpensSealed()], ['apikey']))->of(['@' => 'Request', 'method' => 'POST', 'path' => '/', 'body' => ['sealed' => new Sealed('x', 'y')], 'rows' => []])['full'] ?? null, 'nested, described too');
+    }
+
+    public function testWhatIsNamedLikeASecretIsKeptAsStars(): void
+    {
+        $summary = new Summary(true, [], Recorder::SECRETS);
+        $body = ['name' => 'ada', 'password' => 'p4ss', 'confirm_password' => 'p4ss', 'X-Api-Key' => 'k', 'Authorization' => ['Bearer t'], 'csrfToken' => 'c', 'Set-Cookie' => ['s=1']];
+
+        self::assertSame(['name' => 'ada', 'password' => '***', 'confirm_password' => '***', 'X-Api-Key' => '***', 'Authorization' => '***', 'csrfToken' => '***', 'Set-Cookie' => '***'], $summary->of($body)['full'] ?? null);
+        self::assertSame('stdClass(user: "ada", token: ***)', $summary->of((object) ['user' => 'ada', 'token' => 't'])['text'] ?? null, 'in the short text too');
+        self::assertSame(['name' => 'ada', 'pin' => '***'], (new Summary(true, [], ['pin']))->of(['name' => 'ada', 'pin' => '1234'])['full'] ?? null, 'the words given instead');
+        self::assertSame(['type' => 'array(1)'], (new Summary(false, [], Recorder::SECRETS))->of(['password' => 'p']), 'values left out: nothing to mask');
+    }
+
+    public function testWhatAStepNamedLikeASecretTakesAndGivesIsKeptAsStars(): void
+    {
+        $pipeline = Pipeline::for(Word::class, 'Sign up')
+            ->pipe(Pipeline::all([
+                'name' => Pipeline::for(Word::class)->pipe(static fn (Word $w): string => $w->value),
+                'password' => Pipeline::for(Word::class)->pipe(static fn (Word $w): string => $w->value),
+            ]))
+            ->pipe(static fn (array $parts): string => $parts['password'])
+            ->pipe(new HashPassword());
+        $recorder = new Recorder($pipeline, values: true);
+        $trace = $recorder->trace(new Word('p4ss'), $pipeline->run(new Word('p4ss'), $recorder));
+        $shown = [];
+        foreach ($trace['events'] as $event) {
+            $shown[$event['stage'] . ' ' . $event['event']] = $event['value']['text'] ?? null;
+        }
+
+        self::assertSame('"p4ss"', $shown['0.name.0 out'], 'the part named name');
+        self::assertSame(['***', '***'], [$shown['0.password.0 in'], $shown['0.password.0 out']], 'the part named password');
+        self::assertSame(['***', '***'], [$shown['2 in'], $shown['2 out']], 'a step whose class says password');
+        self::assertSame('"p4ss"', $shown['1 out'], 'a closure taking a password out of an array: not named, not masked; the key would be');
+        $last = $trace['events'][count($trace['events']) - 1] ?? null;
+        self::assertSame(['type' => 'string', 'text' => '***', 'full' => '***'], $last['value'] ?? null);
+        Documents::assertValid($trace);
+    }
+
     public function testAnExceptionLeavingTheRunIsTracedAsThrown(): void
     {
         $exception = new \LogicException('the claim was wrong');
@@ -181,13 +264,13 @@ final class TraceTest extends TestCase
     {
         $response = new Response(409, 'ada@example.com is taken');
 
-        self::assertSame(['type' => 'Response', 'text' => 'Response(status: 409, body: "ada@example.com is taken")', 'full' => ['@' => 'Response', 'status' => 409, 'body' => 'ada@example.com is taken']], Summary::of($response, true));
+        self::assertSame(['type' => 'Response', 'text' => 'Response(status: 409, body: "ada@example.com is taken")', 'full' => ['@' => 'Response', 'status' => 409, 'body' => 'ada@example.com is taken']], (new Summary(true))->of($response));
         // the whole value: every field, nested
         $request = new Request('POST', '/users', ['name' => 'ada', 'email' => 'ada@example.com'], [['name' => 'x']]);
-        self::assertSame(['@' => 'Request', 'method' => 'POST', 'path' => '/users', 'body' => ['name' => 'ada', 'email' => 'ada@example.com'], 'rows' => [['name' => 'x']]], Summary::of($request, true)['full'] ?? null);
-        self::assertSame(['type' => 'Response'], Summary::of($response, false), 'values left out: the type only');
-        self::assertSame('Request(method: "GET", path: "/users", body: list(0), …)', Summary::of(new Request('GET', '/users'), true)['text'] ?? null, 'the first three fields, then …');
-        $broken = Summary::of(new BrokenPipe(new \RuntimeException('disk full'), 'Log', 'Write the log'), true);
+        self::assertSame(['@' => 'Request', 'method' => 'POST', 'path' => '/users', 'body' => ['name' => 'ada', 'email' => 'ada@example.com'], 'rows' => [['name' => 'x']]], (new Summary(true))->of($request)['full'] ?? null);
+        self::assertSame(['type' => 'Response'], (new Summary(false))->of($response), 'values left out: the type only');
+        self::assertSame('Request(method: "GET", path: "/users", body: list(0), …)', (new Summary(true))->of(new Request('GET', '/users'))['text'] ?? null, 'the first three fields, then …');
+        $broken = (new Summary(true))->of(new BrokenPipe(new \RuntimeException('disk full'), 'Log', 'Write the log'));
         self::assertSame(['BrokenPipe: RuntimeException', true, true, 'disk full'], [$broken['type'], $broken['error'] ?? null, $broken['broken'] ?? null, $broken['text'] ?? null]);
         self::assertSame(['@' => 'BrokenPipe', 'exception' => ['@' => 'RuntimeException', 'message' => 'disk full'], 'step' => 'Log', 'name' => 'Write the log'], $broken['full'] ?? null);
     }

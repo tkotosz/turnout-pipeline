@@ -69,15 +69,16 @@ writes it as PHPDoc does. The package's README has the rest.
 
 | Class | Fields |
 | --- | --- |
-| `Description\PipelineDescription` | `$name`, `$inputType`, `$steps` (a list of `StepDescription`) ([Describing pipelines](describing.md)) |
-| `Description\StepDescription` | `$kind`, `$label`, `$inputType`, `$outputType`, `$holds` (the pipelines it holds), `$noThrow`, `$name` (the name given, or null) |
+| `Description\PipelineDescription` | `$name`, `$inputType`, `$steps` (a list of `StepDescription`), `$madeBy`, `$file`, `$line` (the class that made it and where, or null) ([Describing pipelines](describing.md)) |
+| `Description\StepDescription` | `$kind`, `$label`, `$inputType`, `$outputType`, `$holds` (the pipelines it holds), `$noThrow`, `$name` (the name given, or null), `$file` and `$line` (where it is written, or null) |
+| `Description\TypedOutput` | an interface for a step that says what it gives (`outputType(): string`), where its `__invoke()` cannot: a generic class whose types only its object knows ([Describing pipelines](describing.md)) |
 
 ## As JSON
 
 | Name | What it gives |
 | --- | --- |
-| `Export\PipelineExport::of(PipelineDescription $pipeline)` | the pipeline's document (`turnout.pipeline/1`): an array, for JSON ([Pipelines and runs as JSON](json.md)) |
-| `Trace\Recorder(Pipeline $pipeline, bool $values = false)` | the observer recording one run: give it to `run()` |
+| `Export\PipelineExport::of(PipelineDescription $pipeline, ?string $root = null)` | the pipeline's document (`turnout.pipeline/1`): an array, for JSON; files relative to the root ([Pipelines and runs as JSON](json.md)) |
+| `Trace\Recorder(Pipeline $pipeline, bool $values = false, array $describers = [], array $secrets = Recorder::SECRETS)` | the observer recording one run: give it to `run()`; values kept or not, the `Trace\Describer`s asked about objects, the words naming secrets |
 | `->trace(mixed $input, mixed $result, ?string $label = null)` | the run's document (`turnout.trace/1`), once it ended with a value or a domain error |
 | `->thrown(mixed $input, \Throwable $exception, ?string $label = null)` | the run's document, once an exception left it |
 

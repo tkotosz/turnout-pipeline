@@ -24,6 +24,7 @@ final readonly class Stages
      * @param list<Stage> $stages
      * @param bool $named whether its name was given (named()), so a construct first in it does not name it
      * @param class-string|null $maker the class that makes this pipeline, until it is resolved
+     * @param class-string|null $by the class that made it (or will): for its description
      */
     public function __construct(
         public string $name,
@@ -31,6 +32,7 @@ final readonly class Stages
         private array $stages = [],
         private bool $named = false,
         private ?string $maker = null,
+        private ?string $by = null,
     ) {
         $this->unresolved = $maker !== null
             ? [$maker]
@@ -44,7 +46,7 @@ final readonly class Stages
      */
     public static function madeBy(string $class): self
     {
-        return new self(ClassName::short($class), Type::mixed(), maker: $class);
+        return new self(ClassName::short($class), Type::mixed(), maker: $class, by: $class);
     }
 
     /**
@@ -61,13 +63,26 @@ final readonly class Stages
     /** The same stages, and one more at the end. */
     public function with(Stage $stage): self
     {
-        return new self($this->name, $this->inputType, [...$this->stages, $stage], $this->named, $this->maker);
+        return new self($this->name, $this->inputType, [...$this->stages, $stage], $this->named, $this->maker, $this->by);
     }
 
     /** The same stages under another name. */
     public function named(string $name): self
     {
-        return new self($name, $this->inputType, $this->stages, true, $this->maker);
+        return new self($name, $this->inputType, $this->stages, true, $this->maker, $this->by);
+    }
+
+    /**
+     * The same stages, made by a class (an object's, whose `__invoke()` returned them); a
+     * closure, or a class already known, changes nothing.
+     */
+    public function by(callable $maker): self
+    {
+        if ($this->by !== null || !is_object($maker) || $maker instanceof \Closure) {
+            return $this;
+        }
+
+        return new self($this->name, $this->inputType, $this->stages, $this->named, $this->maker, $maker::class);
     }
 
     /**
@@ -87,7 +102,7 @@ final readonly class Stages
     /** What it is: its name, what it takes, its steps and handlers in order. */
     public function describe(): PipelineDescription
     {
-        return new PipelineDescription($this->name, $this->inputType->toString(), array_map(static fn (Stage $stage) => $stage->describe(), $this->stages));
+        return new PipelineDescription($this->name, $this->inputType->toString(), array_map(static fn (Stage $stage) => $stage->describe(), $this->stages), $this->by, ...Callables::madeAt($this->by));
     }
 
     /** @return list<class-string> the classes it names, still to be resolved, nested ones included */
@@ -114,9 +129,9 @@ final readonly class Stages
         $stages = array_map(static fn (Stage $stage): Stage => $stage->resolve($resolving), $this->stages);
         $first = $stages[0] ?? null;
         if ($first instanceof Construct) {
-            return new self($this->named ? $this->name : $first->name(), $first->inputType(), $stages, $this->named);
+            return new self($this->named ? $this->name : $first->name(), $first->inputType(), $stages, $this->named, by: $this->by);
         }
 
-        return new self($this->name, $this->inputType, $stages, $this->named);
+        return new self($this->name, $this->inputType, $stages, $this->named, by: $this->by);
     }
 }

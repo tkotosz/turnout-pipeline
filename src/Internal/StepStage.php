@@ -14,12 +14,15 @@ final readonly class StepStage implements Stage
 {
     private StepDescription $description;
 
-    /** @param (callable(mixed): mixed)|Stages $step a callable, or a nested pipeline's stages */
-    public function __construct(private mixed $step, private ?string $name = null)
+    /**
+     * @param (callable(mixed): mixed)|Stages $step a callable, or a nested pipeline's stages
+     * @param class-string|null $madeBy the class that made the nested pipeline, if one did
+     */
+    public function __construct(private mixed $step, private ?string $name = null, ?string $madeBy = null)
     {
         $this->description = $step instanceof Stages
-            ? new StepDescription('pipeline', $step->describe()->name, $step->describe()->inputType, 'mixed', [$step->describe()], false, $name)
-            : new StepDescription('step', Callables::label($step), Callables::input($step), Callables::output($step), [], Callables::noThrow($step), $name ?? Callables::name($step));
+            ? new StepDescription('pipeline', $madeBy ?? $step->describe()->name, $step->describe()->inputType, 'mixed', [$step->describe()], false, $name, ...Callables::madeAt($madeBy))
+            : new StepDescription('step', Callables::label($step), Callables::input($step), Callables::output($step), [], Callables::noThrow($step), $name ?? Callables::name($step), ...Callables::location($step));
     }
 
     public function run(mixed $value, ?Observer $observer): mixed

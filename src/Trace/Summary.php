@@ -9,24 +9,47 @@ use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Internal\ClassName;
 
 /**
- * @internal What a trace keeps of a value: its type (a class's short name, `list(3)`, `string`), whether it
- * is a domain error, and, only when values are kept, a short text of it (a scalar, an exception's
- * message). Values may be personal data: they are left out unless asked for.
+ * @internal What a trace keeps of a value: its type (a class's short name, `list(3)`, `string`),
+ * whether it is a domain error, and, only when values are kept, a short text of it (a scalar, an
+ * exception's message) and the whole of it as data. Values may be personal data: they are left
+ * out unless asked for, and what is named like a secret is kept as `***`.
+ *
+ * An object is read from its public fields, or from what a describer makes of it (an object
+ * keeping its data private, an HTTP request: its method, URI, headers, body).
  */
-final class Summary
+final readonly class Summary
 {
+    /** what a secret is kept as */
+    public const string MASKED = '***';
+
     private const int LONGEST = 90;
 
     /** how many fields of an object are shown */
     private const int FIELDS = 3;
 
     /** the whole value, as data: how deep, how many items of a list or fields of an object, how long a string */
-    private const int DEPTH = 4;
+    private const int DEPTH = 5;
     private const int ITEMS = 50;
     private const int CHARACTERS = 1000;
 
-    /** @return array{type: string, error?: true, broken?: true, text?: string, full?: mixed} */
-    public static function of(mixed $value, bool $values): array
+    /** @var list<string> the secret words, lowercase, letters and digits only */
+    private array $secrets;
+
+    /**
+     * @param list<Describer> $describers asked in turn about an object, before its public fields
+     * @param list<string> $secrets words of names whose values are kept as `***` (`token`:
+     *                              `access_token`, `X-Token`, `csrfToken`), any case, `-` and `_` ignored
+     */
+    public function __construct(private bool $values = false, private array $describers = [], array $secrets = [])
+    {
+        $this->secrets = array_values(array_filter(array_map(self::normal(...), $secrets), static fn (string $s): bool => $s !== ''));
+    }
+
+    /**
+     * @param bool $secret the value as a whole is a secret (a step named so gave it): its type only
+     * @return array{type: string, error?: true, broken?: true, text?: string, full?: mixed}
+     */
+    public function of(mixed $value, bool $secret = false): array
     {
         $summary = ['type' => self::type($value)];
         if ($value instanceof DomainError) {
@@ -36,23 +59,34 @@ final class Summary
             $summary['broken'] = true;
             $summary['type'] = 'BrokenPipe: ' . ClassName::short($value->exception::class);
         }
-        if ($values) {
-            $text = self::text($value, 2);
+        if ($this->values) {
+            if ($secret) {
+                return $summary + ['text' => self::MASKED, 'full' => self::MASKED];
+            }
+            $text = $this->text($value, 2);
             if ($text !== null) {
                 $summary['text'] = mb_strlen($text) > self::LONGEST ? mb_substr($text, 0, self::LONGEST - 1) . '…' : $text;
             }
-            $summary['full'] = self::full($value, self::DEPTH);
+            $summary['full'] = $this->full($value, self::DEPTH);
         }
 
         return $summary;
     }
 
+    /** Whether a name (a field, a key, a header, a step) says its value is a secret. */
+    public function isSecret(string $name): bool
+    {
+        $name = self::normal($name);
+
+        return $name !== '' && array_any($this->secrets, static fn (string $secret): bool => str_contains($name, $secret));
+    }
+
     /**
      * The value as people read it, short: a string quoted, a number, an object as its class and
-     * its first public fields (`Response(status: 409, body: "taken")`), a list by its length; an
+     * its first fields (`Response(status: 409, body: "taken")`), a list by its length; an
      * exception (or a BrokenPipe) as its message. Objects inside are shown down to a depth.
      */
-    private static function text(mixed $value, int $depth): ?string
+    private function text(mixed $value, int $depth): ?string
     {
         return match (true) {
             $value instanceof BrokenPipe => $value->exception->getMessage(),
@@ -62,17 +96,18 @@ final class Summary
             is_bool($value) => $value ? 'true' : 'false',
             $value === null => 'null',
             is_array($value) => self::type($value),
-            is_object($value) => self::object($value, $depth),
+            is_object($value) => $this->object($value, $depth),
             default => null,
         };
     }
 
     /**
      * The whole value as data (for JSON): scalars as they are, a list or an array by its items,
-     * an object as `{"@": its class, field: …}` (its public fields), an exception by its class and
-     * message; down to a depth, a number of items, a length of string (cut: `…`).
+     * an object as `{"@": its class, field: …}` (its fields), an exception by its class and
+     * message; down to a depth, a number of items, a length of string (cut: `…`). A field or a
+     * key named like a secret: `***`.
      */
-    private static function full(mixed $value, int $depth): mixed
+    private function full(mixed $value, int $depth): mixed
     {
         if (is_string($value)) {
             return mb_strlen($value) > self::CHARACTERS ? mb_substr($value, 0, self::CHARACTERS) . '…' : $value;
@@ -81,51 +116,74 @@ final class Summary
             return $value;
         }
         if ($value instanceof \Throwable) {
-            return ['@' => $value::class, 'message' => self::full($value->getMessage(), 0)];
+            return ['@' => $value::class, 'message' => $this->full($value->getMessage(), 0)];
         }
         if ($depth === 0) {
             return is_object($value) ? ['@' => ClassName::short($value::class), '…' => true] : self::type($value);
         }
         if (is_array($value)) {
-            $items = [];
-            foreach (array_slice($value, 0, self::ITEMS, true) as $key => $item) {
-                $items[$key] = self::full($item, $depth - 1);
-            }
-            if (count($value) > self::ITEMS) {
-                $items['…'] = (count($value) - self::ITEMS) . ' more';
-            }
-
-            return $items;
+            return $this->items($value, [], $depth);
         }
         if (is_object($value)) {
-            $fields = ['@' => ClassName::short($value::class)];
-            $all = get_object_vars($value);
-            foreach (array_slice($all, 0, self::ITEMS, true) as $name => $field) {
-                $fields[$name] = self::full($field, $depth - 1);
-            }
-            if (count($all) > self::ITEMS) {
-                $fields['…'] = (count($all) - self::ITEMS) . ' more';
-            }
-
-            return $fields;
+            return $this->items($this->fields($value), ['@' => ClassName::short($value::class)], $depth);
         }
 
         return get_debug_type($value);
     }
 
-    private static function object(object $value, int $depth): string
+    /**
+     * @param array<array-key, mixed> $items
+     * @param array<array-key, mixed> $into
+     * @return array<array-key, mixed>
+     */
+    private function items(array $items, array $into, int $depth): array
+    {
+        foreach (array_slice($items, 0, self::ITEMS, true) as $key => $item) {
+            $into[$key] = is_string($key) && $this->isSecret($key) ? self::MASKED : $this->full($item, $depth - 1);
+        }
+        if (count($items) > self::ITEMS) {
+            $into['…'] = (count($items) - self::ITEMS) . ' more';
+        }
+
+        return $into;
+    }
+
+    private function object(object $value, int $depth): string
     {
         $class = ClassName::short($value::class);
         if ($depth === 0) {
             return $class;
         }
+        $all = $this->fields($value);
         $fields = [];
-        foreach (array_slice(get_object_vars($value), 0, self::FIELDS, true) as $name => $field) {
-            $fields[] = "$name: " . (self::text($field, $depth - 1) ?? get_debug_type($field));
+        foreach (array_slice($all, 0, self::FIELDS, true) as $name => $field) {
+            $fields[] = "$name: " . ($this->isSecret((string) $name) ? self::MASKED : ($this->text($field, $depth - 1) ?? get_debug_type($field)));
         }
-        $more = count(get_object_vars($value)) > self::FIELDS ? ', …' : '';
+        $more = count($all) > self::FIELDS ? ', …' : '';
 
         return $fields === [] ? $class : "$class(" . implode(', ', $fields) . "$more)";
+    }
+
+    /**
+     * An object's fields: what the first describer that knows it makes of it, or its public fields.
+     *
+     * @return array<array-key, mixed>
+     */
+    private function fields(object $value): array
+    {
+        foreach ($this->describers as $describer) {
+            try {
+                $described = $describer->describe($value);
+            } catch (\Throwable) {
+                // a describer failing leaves the value to the next one, or its public fields
+                continue;
+            }
+            if ($described !== null) {
+                return $described;
+            }
+        }
+
+        return get_object_vars($value);
     }
 
     private static function type(mixed $value): string
@@ -135,5 +193,10 @@ final class Summary
             is_array($value) => (array_is_list($value) ? 'list' : 'array') . '(' . count($value) . ')',
             default => get_debug_type($value),
         };
+    }
+
+    private static function normal(string $name): string
+    {
+        return (string) preg_replace('/[^a-z0-9]/', '', strtolower($name));
     }
 }
