@@ -31,14 +31,16 @@ final readonly class ChooseStage implements Construct
         $choices = $this->choices;
 
         return Call::through($this->description, $value, $observer, static function () use ($choices, $value, $observer, $answers): mixed {
+            $declined = [];
             foreach ($choices as $choice) {
                 $result = $choice->run($value, $observer, $answers);
                 if (!$result instanceof Failed || !$result->error instanceof NotAccepted) {
                     return $result;
                 }
+                $declined[] = $result->error;
             }
 
-            return new Failed(new NoneAccepted());
+            return new Failed(new NoneAccepted($declined));
         });
     }
 

@@ -327,6 +327,18 @@ final class PipelineTest extends TestCase
         self::assertInstanceOf(NoneAccepted::class, Pipeline::choose($empty)(new Text('x')));
     }
 
+    public function testNoneAcceptedKeepsWhatEachChoiceGaveAndWhy(): void
+    {
+        $why = new \ArrayObject(['too short']);
+        $first = Pipeline::for(Text::class, 'first')->pipe(static fn (Text $t): NotAccepted => new NotAccepted('not the first'));
+        $second = Pipeline::for(Text::class, 'second')->pipe(static fn (Text $t): NotAccepted => new NotAccepted('not the second', $why));
+
+        self::assertEquals(
+            new NoneAccepted([new NotAccepted('not the first'), new NotAccepted('not the second', $why)]),
+            Pipeline::choose($first, $second)(new Text('x')),
+        );
+    }
+
     public function testChooseEachAndValidateEachTakeWhatMakesAPipeline(): void
     {
         $long = Pipeline::for(Text::class, 'long')
