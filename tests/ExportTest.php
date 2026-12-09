@@ -403,9 +403,11 @@ final class ExportTest extends TestCase
         self::assertSame([substr($file, strlen($root) + 1), $line], [self::at($inRoot, 'stages', 0, 'file'), self::at($inRoot, 'stages', 0, 'line')]);
         self::assertSame('tests/ExportTest.php', self::at($inRoot, 'stages', 1, 'pipeline', 'stages', 0, 'file'), 'a closure, nested');
         self::assertArrayNotHasKey('file', (array) self::at($inRoot, 'stages', 1), 'a pipeline given as an object: no class wrote it');
-        // with no root, or outside it: the file's name only; never a path from the machine's root
+        // with no root: the file's name only; outside the root (and its installed packages): no
+        // file, rather than a name a link would not find; never a path from the machine's root
         self::assertSame(basename($file), self::at(PipelineExport::of($pipeline), 'stages', 0, 'file'));
-        self::assertSame(basename($file), self::at(PipelineExport::of($pipeline, '/somewhere/else'), 'stages', 0, 'file'));
+        self::assertArrayNotHasKey('file', (array) self::at(PipelineExport::of($pipeline, '/somewhere/else'), 'stages', 0));
+        self::assertArrayNotHasKey('line', (array) self::at(PipelineExport::of($pipeline, '/somewhere/else'), 'stages', 0));
         self::assertStringNotContainsString($root, (string) json_encode([$inRoot, PipelineExport::of($pipeline)], JSON_UNESCAPED_SLASHES));
     }
 
@@ -423,6 +425,52 @@ final class ExportTest extends TestCase
             ], 'an object, a class named');
         }
         self::assertArrayNotHasKey('madeBy', $document, 'a pipeline built here: no class made it');
+    }
+
+    public function testAConstructSaysWhereItIsWrittenAndTakesTheNameItIsGiven(): void
+    {
+        $line = __LINE__ + 1;
+        $choose = Pipeline::choose(new ShortWord(), new ShortWord());
+        $root = dirname(__DIR__);
+        $plain = PipelineExport::of(Pipeline::for(Word::class)->pipe($choose)->describe(), $root);
+        Documents::assertValid($plain);
+
+        self::assertSame(['choose', 'choose', 'tests/ExportTest.php', $line], [self::at($plain, 'stages', 0, 'kind'), self::at($plain, 'stages', 0, 'title'), self::at($plain, 'stages', 0, 'file'), self::at($plain, 'stages', 0, 'line')]);
+        self::assertSame('Endpoints', self::at(PipelineExport::of(Pipeline::for(Word::class)->pipe($choose, 'Endpoints')->describe()), 'stages', 0, 'title'), 'named by pipe()');
+        self::assertSame('Short ones', self::at(PipelineExport::of(Pipeline::for(Word::class)->pipe($choose->named('Short ones'))->describe()), 'stages', 0, 'title'), 'named by named()');
+        self::assertSame('choose', self::at(PipelineExport::of(Pipeline::for(Word::class)->pipe($choose, 'Endpoints')->describe()), 'stages', 0, 'kind'), 'still the construct, not a pipeline holding it');
+    }
+
+    public function testAFileOfAPackageInstalledThroughASymlinkIsWhereTheProjectHasIt(): void
+    {
+        // a project whose vendor/turnout/pipeline is a symlink to this repository (a path repository)
+        $project = sys_get_temp_dir() . '/turnout-export-' . bin2hex(random_bytes(4));
+        mkdir("$project/vendor/composer", 0o777, true);
+        mkdir("$project/vendor/turnout");
+        symlink(dirname(__DIR__), "$project/vendor/turnout/pipeline");
+        file_put_contents("$project/vendor/composer/installed.json", (string) json_encode(['packages' => [['name' => 'turnout/pipeline', 'install-path' => '../turnout/pipeline']]]));
+        try {
+            $document = PipelineExport::of(Pipeline::for(Word::class)->pipe(new CheckLength())->describe(), $project);
+            Documents::assertValid($document);
+
+            self::assertSame('vendor/turnout/pipeline/tests/CheckLength.php', self::at($document, 'stages', 0, 'file'));
+            self::assertSame('vendor/turnout/pipeline/tests/Word.php', self::at($document, 'types', 'Word', 'file'));
+        } finally {
+            exec('rm -rf ' . escapeshellarg($project));
+        }
+    }
+
+    public function testTheTypesSayWhatTheTypeNamesStandFor(): void
+    {
+        $document = PipelineExport::of(Pipeline::for(Word::class)->pipe(Pipeline::choose(new ShortWord()))->describe(), dirname(__DIR__));
+        Documents::assertValid($document);
+
+        self::assertSame(['name' => Word::class, 'kind' => 'class', 'file' => 'tests/Word.php', 'line' => 7, 'fields' => [['name' => 'value', 'type' => 'string']]], self::at($document, 'types', 'Word'));
+        self::assertSame(NotAccepted::class, self::at($document, 'types', 'NotAccepted', 'name'));
+        self::assertSame('What a guard step returns when a pipeline does not take its input: `Pipeline::choose()` tries the next one.', self::at($document, 'types', 'NotAccepted', 'summary'), 'the first sentence of its doc comment');
+        self::assertArrayHasKey('NoneAccepted', (array) self::at($document, 'types'));
+        $version = PipelineExport::of(Pipeline::for(Word::class)->pipe(Pipeline::choose(new ShortWord()))->describe())['version'];
+        self::assertSame($version, $document['version'], 'the types are not part of the version');
     }
 
     public function testWhereStagesAreWrittenIsNotPartOfTheVersion(): void

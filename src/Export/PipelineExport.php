@@ -31,7 +31,9 @@ use Turnout\Pipeline\NotAccepted;
  *   its `choices`; `all` and `validateAll` hold their `parts`, each under its name (`name`), and
  *   give their values by name (`array{user: User, orders: Orders}`).
  * - Where a stage is written, when known: its `file` (relative to the root the export is given,
- *   `src/Users/GetUser.php`; with none, the file's name only) and `line`. A document never holds
+ *   `src/Users/GetUser.php`; a file of a package installed through a symlink, where the project's
+ *   `vendor/` has it; with no root, the file's name only; outside the root and its packages, left
+ *   out) and `line`. A document never holds
  *   a path from the machine's root. Where things are written is left out of the `version`: moving
  *   code does not make a new version.
  * - Exceptions: a stage `breaks` when an exception in it becomes a BrokenPipe: a step, tee or
@@ -41,6 +43,9 @@ use Turnout\Pipeline\NotAccepted;
  * - A generic step's template types (`@template T`) are bound by what the stage before gives:
  *   `@param T $in`, `@return Negotiated<T>` given a `Matched<array{}>` gives
  *   `Negotiated<Matched<array{}>>`. A name left unbound stays as written.
+ * - `types`: what the document's type names stand for (see TypeTable): each class a stage takes or
+ *   gives, by its short name, with its full name, kind, file and line, the first sentence of its
+ *   doc comment and its fields. Left out of the `version`, as places are.
  * - The pipeline itself: its `name`, `inputType`, the `value` it gives (what its last stage gives,
  *   and what handlers after it recover), the `errors` that leave it (handled by none of its
  *   handlers), `throws`: the handler taking BrokenPipe, if any, and `broken`: whether a
@@ -48,7 +53,7 @@ use Turnout\Pipeline\NotAccepted;
  *
  * @phpstan-type Stage array<string, mixed>
  * @phpstan-type Exported array{name: string, inputType: string, value: list<string>, errors: list<string>, throws: ?string, broken: bool, stages: list<Stage>, madeBy?: string, file?: string, line?: int|null}
- * @phpstan-type Document array{format: string, name: string, version: string, inputType: string, value: list<string>, errors: list<string>, throws: ?string, broken: bool, stages: list<Stage>, madeBy?: string, file?: string, line?: int|null}
+ * @phpstan-type Document array{format: string, name: string, version: string, inputType: string, value: list<string>, errors: list<string>, throws: ?string, broken: bool, stages: list<Stage>, madeBy?: string, file?: string, line?: int|null, types?: array<string, array<string, mixed>>}
  */
 final class PipelineExport
 {
@@ -68,8 +73,9 @@ final class PipelineExport
         $exported = self::pipeline($pipeline, null);
         $version = substr(hash('sha256', json_encode(self::located($exported, null), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)), 0, 12);
         $exported = self::located($exported, rtrim($root ?? '', '/'));
+        $types = TypeTable::of($pipeline, static fn (string $file): ?string => self::relative($file, rtrim($root ?? '', '/')));
 
-        return ['format' => self::FORMAT, 'name' => $exported['name'], 'version' => $version] + $exported;
+        return ['format' => self::FORMAT, 'name' => $exported['name'], 'version' => $version] + $exported + ($types === [] ? [] : ['types' => $types]);
     }
 
     /**
@@ -82,10 +88,11 @@ final class PipelineExport
     private static function located(array $exported, ?string $root): array
     {
         if (isset($exported['file'])) {
-            if ($root === null) {
+            $file = $root === null ? null : self::relative($exported['file'], $root);
+            if ($file === null) {
                 unset($exported['file'], $exported['line']);
             } else {
-                $exported['file'] = self::relative($exported['file'], $root);
+                $exported['file'] = $file;
             }
         }
         $exported['stages'] = array_map(static function (array $stage) use ($root): array {
@@ -204,19 +211,75 @@ final class PipelineExport
         if (!isset($stage['file']) || !is_string($stage['file'])) {
             return $stage;
         }
-        if ($root === null) {
+        $file = $root === null ? null : self::relative($stage['file'], $root);
+        if ($file === null) {
             unset($stage['file'], $stage['line']);
         } else {
-            $stage['file'] = self::relative($stage['file'], $root);
+            $stage['file'] = $file;
         }
 
         return $stage;
     }
 
-    /** A file relative to the root; outside it, or with no root (''), its name only. */
-    private static function relative(string $file, string $root): string
+    /**
+     * A file relative to the root. One outside it that a package installed in the root's
+     * `vendor/` holds (a path repository's symlink, resolved by PHP) is given where the project
+     * has it: `vendor/acme/lib/src/Step.php`. Any other: null, left out (never a path from the
+     * machine's root, never a bare name a link would not find). With no root (''): its name only.
+     */
+    private static function relative(string $file, string $root): ?string
     {
-        return $root !== '' && str_starts_with($file, "$root/") ? substr($file, strlen($root) + 1) : basename($file);
+        if ($root === '') {
+            return basename($file);
+        }
+        $real = realpath($file);
+        $real = $real === false ? $file : $real;
+        $base = realpath($root);
+        foreach (array_unique([$root, $base === false ? $root : $base]) as $folder) {
+            foreach ([$file, $real] as $path) {
+                if (str_starts_with($path, "$folder/")) {
+                    return substr($path, strlen($folder) + 1);
+                }
+            }
+        }
+        foreach (self::installed($root) as $folder => $inProject) {
+            if (str_starts_with($real, "$folder/")) {
+                return $inProject . substr($real, strlen($folder));
+            }
+        }
+
+        return null;
+    }
+
+    /** @var array<string, array<string, string>> by root: each installed package's real folder → its folder in the project */
+    private static array $installed = [];
+
+    /**
+     * The packages Composer installed in the root's `vendor/`, by their real folder: where the
+     * project has each (`vendor/acme/lib`).
+     *
+     * @return array<string, string>
+     */
+    private static function installed(string $root): array
+    {
+        if (isset(self::$installed[$root])) {
+            return self::$installed[$root];
+        }
+        $installed = [];
+        $json = is_file("$root/vendor/composer/installed.json") ? file_get_contents("$root/vendor/composer/installed.json") : false;
+        $data = $json === false ? null : json_decode($json, true);
+        $packages = is_array($data) ? ($data['packages'] ?? $data) : [];
+        foreach (is_array($packages) ? $packages : [] as $package) {
+            if (!is_array($package) || !is_string($package['name'] ?? null) || !is_string($package['install-path'] ?? null)) {
+                continue;
+            }
+            $folder = realpath("$root/vendor/composer/{$package['install-path']}");
+            if ($folder !== false) {
+                $installed[$folder] = "vendor/{$package['name']}";
+            }
+        }
+
+        return self::$installed[$root] = $installed;
     }
 
     /**
@@ -282,6 +345,9 @@ final class PipelineExport
                     // a construct used as a step: the construct itself, under the step's id, what
                     // it gives sorted as a nested pipeline's is
                     $construct = self::stage($only, $id);
+                    // its name: the one given to pipe(), or the construct's pipeline's (its own,
+                    // `choose`, `each Item`, unless named: `Pipeline::choose(...)->named('Endpoints')`)
+                    $construct['title'] = $step->name ?? $nested->name;
                     [$construct['value'], $given] = self::sorted($construct['value'], $nested);
                     $construct['classes'] = array_values(array_unique([...$construct['classes'], ...$given]));
                     $construct['errors'] = array_map(Types::short(...), $construct['classes']);
