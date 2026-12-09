@@ -20,6 +20,8 @@ Each step is a `StepDescription`:
   `__invoke()` says `Matched<TParams>`);
 - `holds`: the pipelines it holds (a nested pipeline, the choices, the parts, the item pipeline);
 - `noThrow`: whether it declares it throws nothing (`#[NoThrow]`, `@throws void`);
+- `templates`: the template types its PHPDoc declares (`@template T`), which its types as
+  written may use;
 - `name`: the name it was given (`pipe($fn, 'Price the order')`); for an object step given none,
   the name it gives itself with `__toString()` (a route's `GET /users/{name}`); or null;
 - `file` and `line`: where it is written (its `__invoke()`, method, function or closure; for a

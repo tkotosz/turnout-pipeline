@@ -12,13 +12,15 @@ namespace Turnout\Pipeline\Description;
  * name it was given, if any (`pipe($fn, 'Check the stock')`): what people read instead of its
  * class or its types. Where it is written: the file (absolute, as PHP knows it) and the line of
  * its `__invoke()`, method, function or closure; a pipeline a class makes, that class's
- * `__invoke()`; none for a pipeline given as an object, or a construct.
+ * `__invoke()`; none for a pipeline given as an object, or a construct. Its `templates`: the
+ * template types its PHPDoc declares (`@template T`), which its types as written may use.
  */
 final readonly class StepDescription
 {
     /**
      * @param 'step'|'tee'|'handler'|'pipeline'|'choose'|'all'|'each'|'validateAll'|'validateEach' $kind
      * @param array<int|string, PipelineDescription> $holds
+     * @param list<string> $templates
      */
     public function __construct(
         public string $kind,
@@ -30,6 +32,7 @@ final readonly class StepDescription
         public ?string $name = null,
         public ?string $file = null,
         public ?int $line = null,
+        public array $templates = [],
     ) {
     }
 }

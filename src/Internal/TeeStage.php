@@ -29,7 +29,7 @@ final readonly class TeeStage implements Stage
             $pipeline = $action->describe();
             $this->description = new StepDescription('tee', $madeBy ?? $pipeline->name, $pipeline->inputType, 'mixed', [$pipeline], false, $name, ...Callables::madeAt($madeBy));
         } else {
-            $this->description = new StepDescription('tee', Callables::label($action), Callables::input($action), Callables::output($action), [], Callables::noThrow($action), $name ?? Callables::name($action), ...Callables::location($action));
+            $this->description = new StepDescription('tee', Callables::label($action), Callables::input($action), Callables::output($action), [], Callables::noThrow($action), $name ?? Callables::name($action), ...Callables::location($action), templates: Callables::templates($action));
         }
     }
 

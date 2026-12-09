@@ -27,7 +27,7 @@ final readonly class NamedStage implements Stage
         $this->maker = Callables::makesAPipeline($class);
         $this->description = $this->maker
             ? new StepDescription($kind === 'step' ? 'pipeline' : $kind, $class, 'mixed', 'mixed', [Stages::madeBy($class)->describe()], false, $name, ...Callables::location($class))
-            : new StepDescription($kind, Callables::label($class), Callables::input($class), Callables::output($class), [], Callables::noThrow($class), $name, ...Callables::location($class));
+            : new StepDescription($kind, Callables::label($class), Callables::input($class), Callables::output($class), [], Callables::noThrow($class), $name, ...Callables::location($class), templates: Callables::templates($class));
     }
 
     public function run(mixed $value, ?Observer $observer): never

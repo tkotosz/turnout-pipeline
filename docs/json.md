@@ -56,7 +56,10 @@ turnout.pipeline/1 Shout, version of 12 characters
   `inputType`, its `value` (the types it gives on the value track), its `errors` (the domain
   errors it gives), `routes` (each error → the id of the handler after it that takes it, or
   `out`), and `breaks` (whether an exception in it becomes a `BrokenPipe`). A handler also lists
-  the errors it `takes`.
+  the errors it `takes`. A generic step's types have its template types bound by what the stage
+  before gives: a step with `@param T $in` and `@return Negotiated<T>`, after one giving
+  `Matched<array{}>`, takes `Matched<array{}>` and gives `Negotiated<Matched<array{}>>`. A
+  template type nothing binds stays as written.
 - **A pipeline a class made** (a class named, or an object, whose `__invoke()` returns it: a
   route's pipeline chosen by `choose`): that class (`madeBy`, its full name), and `file` and
   `line` of its `__invoke()`, as a stage's. The document itself, and every pipeline in it, may
