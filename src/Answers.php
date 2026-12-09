@@ -10,7 +10,7 @@ interface Answers
     /**
      * @template T
      * @param Effect<T> $effect
-     * @return T|null null: not answered (a report, or a question nobody here can answer)
+     * @return T|null null: not answered (a question nobody here can answer), or a report to go on
      */
     public function answer(Effect $effect): mixed;
 }

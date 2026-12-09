@@ -20,6 +20,8 @@ use Turnout\Pipeline\ObservesEffects;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Pipeline\Progress;
 use Turnout\Pipeline\Report;
+use Turnout\Pipeline\Stop;
+use Turnout\Pipeline\Waiting;
 use Turnout\Pipeline\Tests\Documents;
 use Turnout\Pipeline\Trace\Recorder;
 use Tkotosz\Types\Type;
@@ -199,6 +201,55 @@ final class EffectsTest extends TestCase
         })->run('x', null, $answers);
 
         self::assertSame([Line::class, Progress::class], $lines);
+    }
+
+    public function testAStepAskedToStopAtAReportClosesWhatItOpenedAndGivesItsValue(): void
+    {
+        $lines = [];
+        $closed = false;
+        $answers = new AnswersBy(Answer::to(Line::class, static function (Line $l) use (&$lines): ?Stop {
+            $lines[] = $l->text;
+
+            return count($lines) === 3 ? new Stop() : null;
+        }));
+        $follow = Pipeline::for(Type::string(), 'Follow')->pipe(
+            /** @return \Generator<int, Line|Waiting, mixed, int> */
+            #[Effects] static function (string $prefix) use (&$closed): \Generator {
+                for ($n = 1; ; ++$n) {
+                    if ($n % 2 === 0 && (yield from Ask::for(new Waiting())) instanceof Stop) {
+                        break;
+                    }
+                    if ((yield from Ask::for(new Line("$prefix $n"))) instanceof Stop) {
+                        break;
+                    }
+                }
+                $closed = true;
+
+                return $n;
+            },
+        );
+        $recorder = new Recorder($follow);
+        $result = $follow->run('line', $recorder, $answers);
+
+        self::assertSame(3, $result, 'stopped at the third line');
+        self::assertSame(['line 1', 'line 2', 'line 3'], $lines);
+        self::assertTrue($closed);
+        self::assertSame(['in', 'out'], array_column($recorder->trace('line', $result)['events'], 'event'), 'the lines and the waiting not kept');
+    }
+
+    public function testAStepThatCannotStopIgnoresTheAnswer(): void
+    {
+        $stop = new AnswersBy(Answer::to(Report::class, static fn (Report $r): Stop => new Stop()));
+
+        self::assertEquals(new Deleted(['ada', 'alan']), self::deleteMatching(new Store(['ada', 'alan']))->run(new Pattern('a'), null, new AnswersBy(
+            Answer::to(ConfirmDeletion::class, static fn (ConfirmDeletion $q): bool => true),
+            Answer::to(Progress::class, static fn (Progress $p): Stop => new Stop()),
+        )), 'its progress answered Stop, every user deleted');
+        self::assertSame('x', Pipeline::for(Type::string())->pipe(#[Effects] static function (string $s): \Generator {
+            yield new Line($s);
+
+            return $s;
+        })->run('x', null, $stop));
     }
 
     public function testEffectsReachNestedPipelinesEachItemAndEveryConstruct(): void

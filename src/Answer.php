@@ -10,7 +10,7 @@ namespace Turnout\Pipeline;
  *     Answer::to(ConfirmDeletion::class, fn (ConfirmDeletion $q): ?bool => $terminal->confirm(...))
  *
  * PHPStan checks the function takes that effect and gives its answer's type (or null: not
- * answered). A report's answer is null: `fn (Progress $p): null => ...`.
+ * answered). A report's answer is null, or Stop to end the step: `fn (Progress $p): null => ...`.
  *
  * @template TEffect of Effect<*>
  */
