@@ -240,6 +240,10 @@ final class PipelineExport
             // a step, tee or handler: its exception becomes a BrokenPipe, unless it is marked NoThrow
             'breaks' => !$step->noThrow,
         ];
+        if ($step->effects !== []) {
+            // marked #[Effects]: the effects it yields, by short name
+            $stage['effects'] = array_values(array_unique(array_map(Types::short(...), $step->effects)));
+        }
         if ($step->file !== null) {
             // absolute here: of() makes it relative, and leaves it out of the version
             $stage['file'] = $step->file;

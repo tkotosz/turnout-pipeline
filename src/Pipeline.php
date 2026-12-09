@@ -71,19 +71,21 @@ final readonly class Pipeline
     /**
      * Adds a step on the value track. Its return type is split into the next value and the domain
      * errors it can give; a step that throws gives a BrokenPipe, unless it declares it throws
-     * nothing (`#[NoThrow]`, `@throws void`).
+     * nothing (`#[NoThrow]`, `@throws void`). A step marked #[Effects] declares a generator
+     * yielding effects: what it gives is what the generator returns (the PHPStan extension checks
+     * the mark and the type agree).
      *
      * @template TStep
      * @param (callable(TOut): TStep)|class-string $step a callable, another pipeline, or a class: a step or one that makes a pipeline (see resolve())
      * @param string|null $name what people read for it (in a picture of the pipeline), instead of its class or its types
-     * @return Pipeline<TIn, Exclude<TStep, DomainError>, TErr|Extract<TStep, DomainError>|DeclaredThrows<'step', BrokenPipe>>
+     * @return Pipeline<TIn, Exclude<(TStep is \Generator<mixed, Effect<*>, mixed, mixed> ? template-type<TStep, \Generator, 'TReturn'> : TStep), DomainError>, TErr|Extract<(TStep is \Generator<mixed, Effect<*>, mixed, mixed> ? template-type<TStep, \Generator, 'TReturn'> : TStep), DomainError>|DeclaredThrows<'step', BrokenPipe>>
      */
     public function pipe(callable|string $step, ?string $name = null): self
     {
         /** @var (callable(mixed): mixed)|class-string $step */
         $stage = self::namedByClass('pipe', $step) ? new NamedStage('step', $step, $name) : new StepStage($step instanceof self ? $step->stages : $step, $name);
 
-        /** @var Pipeline<TIn, Exclude<TStep, DomainError>, TErr|Extract<TStep, DomainError>|DeclaredThrows<'step', BrokenPipe>> */
+        /** @var Pipeline<TIn, Exclude<(TStep is \Generator<mixed, Effect<*>, mixed, mixed> ? template-type<TStep, \Generator, 'TReturn'> : TStep), DomainError>, TErr|Extract<(TStep is \Generator<mixed, Effect<*>, mixed, mixed> ? template-type<TStep, \Generator, 'TReturn'> : TStep), DomainError>|DeclaredThrows<'step', BrokenPipe>> */
         return new self($this->stages->with($stage));
     }
 
@@ -95,14 +97,14 @@ final readonly class Pipeline
      * @template TResult
      * @param (callable(TOut): TResult)|class-string $action a callable, another pipeline, or a class (as `pipe()` takes)
      * @param string|null $name what people read for it (in a picture of the pipeline), instead of its class or its types
-     * @return Pipeline<TIn, TOut, TErr|Extract<TResult, DomainError>|DeclaredThrows<'action', BrokenPipe>>
+     * @return Pipeline<TIn, TOut, TErr|Extract<(TResult is \Generator<mixed, Effect<*>, mixed, mixed> ? template-type<TResult, \Generator, 'TReturn'> : TResult), DomainError>|DeclaredThrows<'action', BrokenPipe>>
      */
     public function tee(callable|string $action, ?string $name = null): self
     {
         /** @var (callable(mixed): mixed)|class-string $action */
         $stage = self::namedByClass('tee', $action) ? new NamedStage('tee', $action, $name) : new TeeStage($action instanceof self ? $action->stages : $action, $name);
 
-        /** @var Pipeline<TIn, TOut, TErr|Extract<TResult, DomainError>|DeclaredThrows<'action', BrokenPipe>> */
+        /** @var Pipeline<TIn, TOut, TErr|Extract<(TResult is \Generator<mixed, Effect<*>, mixed, mixed> ? template-type<TResult, \Generator, 'TReturn'> : TResult), DomainError>|DeclaredThrows<'action', BrokenPipe>> */
         return new self($this->stages->with($stage));
     }
 
@@ -116,14 +118,14 @@ final readonly class Pipeline
      * @template TResult
      * @param (callable(THandled): TResult)|class-string $handler its first parameter names the errors it takes; or a class (as `pipe()` takes)
      * @param string|null $name what people read for it (in a picture of the pipeline), instead of its class or its types
-     * @return Pipeline<TIn, TOut|Exclude<TResult, DomainError>, Exclude<TErr, THandled>|Extract<TResult, DomainError>|DeclaredThrows<'handler', BrokenPipe>>
+     * @return Pipeline<TIn, TOut|Exclude<(TResult is \Generator<mixed, Effect<*>, mixed, mixed> ? template-type<TResult, \Generator, 'TReturn'> : TResult), DomainError>, Exclude<TErr, THandled>|Extract<(TResult is \Generator<mixed, Effect<*>, mixed, mixed> ? template-type<TResult, \Generator, 'TReturn'> : TResult), DomainError>|DeclaredThrows<'handler', BrokenPipe>>
      */
     public function pipeError(callable|string $handler, ?string $name = null): self
     {
         /** @var (callable(DomainError): mixed)|class-string $handler */
         $stage = self::namedByClass('pipeError', $handler) ? new NamedStage('handler', $handler, $name) : new HandlerStage($handler instanceof self ? $handler->stages : $handler, $name);
 
-        /** @var Pipeline<TIn, TOut|Exclude<TResult, DomainError>, Exclude<TErr, THandled>|Extract<TResult, DomainError>|DeclaredThrows<'handler', BrokenPipe>> */
+        /** @var Pipeline<TIn, TOut|Exclude<(TResult is \Generator<mixed, Effect<*>, mixed, mixed> ? template-type<TResult, \Generator, 'TReturn'> : TResult), DomainError>, Exclude<TErr, THandled>|Extract<(TResult is \Generator<mixed, Effect<*>, mixed, mixed> ? template-type<TResult, \Generator, 'TReturn'> : TResult), DomainError>|DeclaredThrows<'handler', BrokenPipe>> */
         return new self($this->stages->with($stage));
     }
 
@@ -157,13 +159,14 @@ final readonly class Pipeline
     /**
      * Runs it, telling the observer about every step and handler it goes through. Observing never
      * changes the run: an exception the observer throws is reported as a warning, and the observer
-     * is told nothing more of this run. A pipeline naming classes not resolved yet does not run: a
+     * is told nothing more of this run. A step marked #[Effects] yields effects (progress reports,
+     * questions): the answers given answer them; with none, every answer is null. A pipeline naming classes not resolved yet does not run: a
      * LogicException names them (a mistake, like a missing dependency; see resolve()).
      *
      * @param TIn $input
      * @return TOut|TErr
      */
-    public function run(mixed $input, ?Observer $observer = null): mixed
+    public function run(mixed $input, ?Observer $observer = null, ?Answers $answers = null): mixed
     {
         $unresolved = $this->stages->unresolved();
         if ($unresolved !== []) {
@@ -175,7 +178,7 @@ final readonly class Pipeline
             ));
         }
         try {
-            $value = $this->stages->run($input, Guarded::around($observer));
+            $value = $this->stages->run($input, Guarded::around($observer), $answers);
         } catch (Escaping $escaping) {
             throw $escaping->original;
         }

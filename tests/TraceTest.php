@@ -272,7 +272,7 @@ final class TraceTest extends TestCase
         self::assertSame('Request(method: "GET", path: "/users", body: list(0), …)', (new Summary(true))->of(new Request('GET', '/users'))['text'] ?? null, 'the first three fields, then …');
         $broken = (new Summary(true))->of(new BrokenPipe(new \RuntimeException('disk full'), 'Log', 'Write the log'));
         self::assertSame(['BrokenPipe: RuntimeException', true, true, 'disk full'], [$broken['type'], $broken['error'] ?? null, $broken['broken'] ?? null, $broken['text'] ?? null]);
-        self::assertSame(['@' => 'BrokenPipe', 'exception' => ['@' => 'RuntimeException', 'message' => 'disk full'], 'step' => 'Log', 'name' => 'Write the log'], $broken['full'] ?? null);
+        self::assertSame(['@' => 'BrokenPipe', 'exception' => ['@' => 'RuntimeException', 'message' => 'disk full'], 'step' => 'Log', 'name' => 'Write the log', 'hint' => null], $broken['full'] ?? null);
     }
 
     /**

@@ -6,6 +6,8 @@ namespace Turnout\Pipeline\Internal;
 
 use Turnout\Pipeline\Description\TypedOutput;
 use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\Effect;
+use Turnout\Pipeline\Effects;
 use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 use Tkotosz\Types\Type;
@@ -90,6 +92,65 @@ final class Callables
     }
 
     /**
+     * Whether it is marked #[Effects]: a generator yielding effects, driven by the run.
+     *
+     * @param callable|class-string $callable
+     */
+    public static function marked(callable|string $callable): bool
+    {
+        return self::declared($callable)->getAttributes(Effects::class) !== [];
+    }
+
+    /**
+     * The effects it yields, by class, as its declared yield type names them
+     * (`@return \Generator<int, ConfirmDeletion|Progress, mixed, Deleted>`); none when it is not
+     * marked #[Effects] or declares no yield type.
+     *
+     * @param callable|class-string $callable
+     * @return list<class-string<Effect<*>>>
+     */
+    public static function effects(callable|string $callable): array
+    {
+        if (!self::marked($callable)) {
+            return [];
+        }
+        $yields = self::generator($callable)[0] ?? null;
+        $effects = [];
+        foreach ($yields === null ? [] : TypeString::split($yields) as $part) {
+            $class = ltrim((string) preg_replace('/<.*$/s', '', $part), '\\');
+            if (is_subclass_of($class, Effect::class)) {
+                $effects[] = $class;
+            }
+        }
+
+        return $effects;
+    }
+
+    /**
+     * What a generator it declares yields and returns, its class names resolved: null when its
+     * PHPDoc declares no generic `Generator`.
+     *
+     * @param callable|class-string $callable
+     * @return array{string, string}|null
+     */
+    private static function generator(callable|string $callable): ?array
+    {
+        $function = self::declared($callable);
+        $doc = self::docType((string) $function->getDocComment(), 'return');
+        $arguments = $doc === null ? null : TypeString::generic($doc, 'Generator');
+        if ($arguments === null) {
+            return null;
+        }
+        [$yields, $returns] = match (count($arguments)) {
+            1 => [$arguments[0], 'mixed'],
+            2, 3 => [$arguments[1], 'mixed'],
+            default => [$arguments[1], $arguments[3]],
+        };
+
+        return [Names::resolved($yields, $function), Names::resolved($returns, $function)];
+    }
+
+    /**
      * Its parameter's type: as written in PHPDoc (`@param list<User> $users`) when there, refining the native one.
      *
      * @param callable|class-string $callable
@@ -113,6 +174,10 @@ final class Callables
     {
         if ($callable instanceof TypedOutput) {
             return $callable->outputType();
+        }
+        if (self::marked($callable)) {
+            // a step yielding effects gives what its generator returns
+            return self::generator($callable)[1] ?? 'mixed';
         }
         $function = self::declared($callable);
         $native = (string) $function->getReturnType() ?: 'mixed';

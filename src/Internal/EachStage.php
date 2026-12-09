@@ -6,6 +6,7 @@ namespace Turnout\Pipeline\Internal;
 
 use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\Answers;
 use Turnout\Pipeline\Observer;
 use Tkotosz\Types\Type;
 
@@ -20,20 +21,20 @@ final readonly class EachStage implements Construct
         $this->description = new StepDescription('each', 'each', 'iterable<' . $item->inputType . '>', 'list', [$item]);
     }
 
-    public function run(mixed $value, ?Observer $observer): mixed
+    public function run(mixed $value, ?Observer $observer, ?Answers $answers): mixed
     {
         if ($value instanceof Failed) {
             return $value;
         }
         $each = $this->each;
 
-        return Call::through($this->description, $value, $observer, static function () use ($each, $value, $observer): mixed {
+        return Call::through($this->description, $value, $observer, static function () use ($each, $value, $observer, $answers): mixed {
             if (!is_iterable($value)) {
                 throw new \InvalidArgumentException(sprintf('each: expected an iterable, got %s', get_debug_type($value)));
             }
             $values = [];
             foreach ($value as $item) {
-                $result = $each->run($item, $observer);
+                $result = $each->run($item, $observer, $answers);
                 if ($result instanceof Failed) {
                     return $result;
                 }

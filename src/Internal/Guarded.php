@@ -5,14 +5,16 @@ declare(strict_types=1);
 namespace Turnout\Pipeline\Internal;
 
 use Turnout\Pipeline\Description\StepDescription;
+use Turnout\Pipeline\Effect;
 use Turnout\Pipeline\Observer;
+use Turnout\Pipeline\ObservesEffects;
 
 /**
  * @internal An observer kept from changing the run: observing is never part of the flow. An
  * exception the observer throws is caught and reported as a warning, and the observer is told
  * nothing more of this run.
  */
-final class Guarded implements Observer
+final class Guarded implements ObservesEffects
 {
     private bool $broken = false;
 
@@ -39,6 +41,15 @@ final class Guarded implements Observer
     public function failed(StepDescription $step, \Throwable $exception): void
     {
         $this->tell(fn () => $this->observer->failed($step, $exception));
+    }
+
+    /** Told only to an observer that observes effects. */
+    public function effect(StepDescription $step, Effect $effect, mixed $answer): void
+    {
+        if ($this->observer instanceof ObservesEffects) {
+            $observer = $this->observer;
+            $this->tell(static fn () => $observer->effect($step, $effect, $answer));
+        }
     }
 
     /** @param \Closure(): void $call */

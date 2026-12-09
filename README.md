@@ -70,6 +70,8 @@ echo checkout()(new Order(3))->cents, ' ', checkout()(new Order(0))->cents, "\n"
   `resolve()` (a container), and what that changes.
 - [Exceptions](docs/exceptions.md): every exception becomes a `BrokenPipe`, except in code
   marked `#[NoThrow]`.
+- [Steps that yield effects](docs/effects.md): progress and questions in the middle of a step,
+  `#[Effects]`, `Ask::for()`, answers, tests and traces.
 - [PHPStan](docs/phpstan.md): what the extension types and checks, its setting, its limits.
 - [Pipelines and runs as JSON](docs/json.md): a pipeline's document and a run's, for a viewer.
 - [Observing runs](docs/observing.md): `Observer` and `run()`.

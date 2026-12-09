@@ -8,6 +8,7 @@ use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\NoneAccepted;
 use Turnout\Pipeline\NotAccepted;
+use Turnout\Pipeline\Answers;
 use Turnout\Pipeline\Observer;
 use Tkotosz\Types\Type;
 
@@ -22,16 +23,16 @@ final readonly class ChooseStage implements Construct
         $this->description = new StepDescription('choose', 'choose', $choices[0]->describe()->inputType, 'mixed', array_map(static fn (Stages $choice) => $choice->describe(), $choices));
     }
 
-    public function run(mixed $value, ?Observer $observer): mixed
+    public function run(mixed $value, ?Observer $observer, ?Answers $answers): mixed
     {
         if ($value instanceof Failed) {
             return $value;
         }
         $choices = $this->choices;
 
-        return Call::through($this->description, $value, $observer, static function () use ($choices, $value, $observer): mixed {
+        return Call::through($this->description, $value, $observer, static function () use ($choices, $value, $observer, $answers): mixed {
             foreach ($choices as $choice) {
-                $result = $choice->run($value, $observer);
+                $result = $choice->run($value, $observer, $answers);
                 if (!$result instanceof Failed || !$result->error instanceof NotAccepted) {
                     return $result;
                 }

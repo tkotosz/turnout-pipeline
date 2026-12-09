@@ -7,11 +7,14 @@ namespace Turnout\Pipeline\Trace;
 use Turnout\Pipeline\Description\PipelineDescription;
 use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\Effect;
 use Turnout\Pipeline\Export\PipelineExport;
 use Turnout\Pipeline\Internal\ClassName;
 use Turnout\Pipeline\Internal\StageIds;
-use Turnout\Pipeline\Observer;
+use Turnout\Pipeline\ObservesEffects;
 use Turnout\Pipeline\Pipeline;
+use Turnout\Pipeline\Progress;
+use Turnout\Pipeline\Report;
 
 /**
  * Records one run of a pipeline, and gives it as plain data for JSON (the format
@@ -35,11 +38,16 @@ use Turnout\Pipeline\Pipeline;
  * values a step gives and takes when the step, or the part of `all` it is in, is named so
  * (`HashPassword`, the part `password`).
  *
+ * A step marked #[Effects] adds two events: `asked` for each question, with its `answer` (masked
+ * as a secret when the question's class or the step is named like one), and `progress` for its
+ * last Progress, written when the step ends and kept whether values are kept or not. Other
+ * reports are not kept: they may hold anything (a log line).
+ *
  * @phpstan-type Summarised array{type: string, error?: true, broken?: true, text?: string, full?: mixed}
- * @phpstan-type Event array{stage: string, event: 'in'|'out'|'failed', value: Summarised, ms: float}
+ * @phpstan-type Event array{stage: string, event: 'in'|'out'|'failed'|'asked'|'progress', value: Summarised, answer?: Summarised, progress?: array{done: int, total: int|null, label: string|null}, ms: float}
  * @phpstan-type Trace array{format: string, id: string, pipeline: string, version: string, label: ?string, at: string, ms: float, outcome: 'value'|'error'|'thrown', failed: bool, input: Summarised, result: Summarised, events: list<Event>}
  */
-final class Recorder implements Observer
+final class Recorder implements ObservesEffects
 {
     public const string FORMAT = 'turnout.trace/1';
 
@@ -50,7 +58,7 @@ final class Recorder implements Observer
 
     private readonly string $version;
 
-    /** @var list<array{step: StepDescription, id: ?string, shown: bool}> the stages running now, the outermost first */
+    /** @var list<array{step: StepDescription, id: ?string, shown: bool, progress: ?array{Progress, float}}> the stages running now, the outermost first; a step's last Progress and when */
     private array $running = [];
 
     /** @var list<Event> */
@@ -80,7 +88,7 @@ final class Recorder implements Observer
         $id = $this->idOf($step);
         // the pipeline wrapping a construct used as a step has no stage of its own
         $shown = StageIds::constructUsedAsStep($step) === null;
-        $this->running[] = ['step' => $step, 'id' => $id, 'shown' => $shown];
+        $this->running[] = ['step' => $step, 'id' => $id, 'shown' => $shown, 'progress' => null];
         if ($shown) {
             $this->record($step, $id, 'in', $input);
         }
@@ -94,6 +102,26 @@ final class Recorder implements Observer
     public function failed(StepDescription $step, \Throwable $exception): void
     {
         $this->end('failed', $exception);
+    }
+
+    /** A question is kept with its answer; of the reports, only a step's last Progress (see end()). */
+    public function effect(StepDescription $step, Effect $effect, mixed $answer): void
+    {
+        $at = array_key_last($this->running);
+        if ($at === null || !$this->running[$at]['shown'] || $this->running[$at]['id'] === null) {
+            return;
+        }
+        if ($effect instanceof Progress) {
+            $this->running[$at]['progress'] = [$effect, $this->elapsed()];
+
+            return;
+        }
+        if ($effect instanceof Report) {
+            return;
+        }
+        $id = $this->running[$at]['id'];
+        $secret = $this->secret($step, $id) || $this->summary->isSecret(ClassName::short($effect::class));
+        $this->events[] = ['stage' => $id, 'event' => 'asked', 'value' => $this->summary->of($effect, $secret), 'answer' => $this->summary->of($answer, $secret), 'ms' => $this->elapsed()];
     }
 
     /**
@@ -174,6 +202,10 @@ final class Recorder implements Observer
     private function end(string $event, mixed $value): void
     {
         $ended = array_pop($this->running);
+        if ($ended !== null && $ended['shown'] && $ended['id'] !== null && $ended['progress'] !== null) {
+            [$progress, $ms] = $ended['progress'];
+            $this->events[] = ['stage' => $ended['id'], 'event' => 'progress', 'value' => $this->summary->of($progress), 'progress' => ['done' => $progress->done, 'total' => $progress->total, 'label' => $progress->label], 'ms' => $ms];
+        }
         if ($ended !== null && $ended['shown']) {
             $this->record($ended['step'], $ended['id'], $event, $value);
         }
