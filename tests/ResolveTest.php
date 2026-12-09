@@ -6,6 +6,8 @@ namespace Turnout\Pipeline\Tests\Resolve;
 
 use PHPUnit\Framework\TestCase;
 use Turnout\Pipeline\BrokenPipe;
+use Turnout\Pipeline\Description\PipelineDescription;
+use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Invalid;
 use Turnout\Pipeline\NoneAccepted;
@@ -66,10 +68,10 @@ final class ResolveTest extends TestCase
             ->pipe(Pipeline::choose(new Long(), new LengthOf())->named('pick'))
             ->pipeError(new AnswerTooShort());
 
-        self::assertEquals($byObject->describe(), $byClass->resolve(self::resolver())->describe());
+        self::assertEquals(self::unplaced($byObject->describe()), self::unplaced($byClass->resolve(self::resolver())->describe()));
         // a construct of classes takes its name and its input from what they make, once made
         foreach (['each' => Pipeline::each(...), 'validateEach' => Pipeline::validateEach(...)] as $construct => $make) {
-            self::assertEquals($make(new LengthOf())->describe(), $make(LengthOf::class)->resolve(self::resolver())->describe(), $construct);
+            self::assertEquals(self::unplaced($make(new LengthOf())->describe()), self::unplaced($make(LengthOf::class)->resolve(self::resolver())->describe()), $construct);
         }
         // all takes pipelines, not what makes them: one made beforehand does not know its class
         $byClass = Pipeline::all(['n' => LengthOf::class])->resolve(self::resolver())->describe()->steps[0]->holds['n'] ?? null;
@@ -169,6 +171,29 @@ final class ResolveTest extends TestCase
     {
         $this->expectExceptionObject(new \InvalidArgumentException($message));
         $build();
+    }
+
+    /**
+     * The description without where its constructs are written: the two pipelines compared are
+     * written on different lines.
+     */
+    private static function unplaced(PipelineDescription $pipeline): PipelineDescription
+    {
+        $steps = array_map(static fn (StepDescription $step): StepDescription => new StepDescription(
+            $step->kind,
+            $step->label,
+            $step->inputType,
+            $step->outputType,
+            array_map(self::unplaced(...), $step->holds),
+            $step->noThrow,
+            $step->name,
+            in_array($step->kind, ['choose', 'all', 'validateAll', 'each', 'validateEach'], true) ? null : $step->file,
+            in_array($step->kind, ['choose', 'all', 'validateAll', 'each', 'validateEach'], true) ? null : $step->line,
+            $step->templates,
+            $step->effects,
+        ), $pipeline->steps);
+
+        return new PipelineDescription($pipeline->name, $pipeline->inputType, $steps, $pipeline->madeBy, $pipeline->file, $pipeline->line);
     }
 
     /** @return \Closure(string): object a container, as small as can be: every class has what it needs */

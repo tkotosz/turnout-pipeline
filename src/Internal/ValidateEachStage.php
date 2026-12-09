@@ -15,10 +15,10 @@ final readonly class ValidateEachStage implements Construct
 {
     private StepDescription $description;
 
-    public function __construct(private Stages $each)
+    public function __construct(private Stages $each, ?string $file = null, ?int $line = null)
     {
         $item = $each->describe();
-        $this->description = new StepDescription('validateEach', 'validate each', 'iterable<' . $item->inputType . '>', 'list', [$item]);
+        $this->description = new StepDescription('validateEach', 'validate each', 'iterable<' . $item->inputType . '>', 'list', [$item], file: $file, line: $line);
     }
 
     public function run(mixed $value, ?Observer $observer, ?Answers $answers): mixed
@@ -59,7 +59,7 @@ final readonly class ValidateEachStage implements Construct
 
     public function resolve(Resolving $resolving): Stage
     {
-        return $this->each->unresolved() === [] ? $this : new self($this->each->resolve($resolving));
+        return $this->each->unresolved() === [] ? $this : new self($this->each->resolve($resolving), $this->description->file, $this->description->line);
     }
 
     public function unresolved(): array

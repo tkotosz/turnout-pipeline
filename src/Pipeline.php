@@ -250,7 +250,7 @@ final readonly class Pipeline
         $choices = array_map(static fn (self|callable|string $choice): Stages => self::stagesOf('choose', $choice), array_values($choices));
 
         /** @var Pipeline<TChoiceIn, TChoiceOut, (TChoiceErr is NotAccepted ? never : TChoiceErr)|NoneAccepted> */
-        return self::of(new ChooseStage($choices));
+        return self::of(new ChooseStage($choices, ...self::calledAt()));
     }
 
     /**
@@ -267,7 +267,7 @@ final readonly class Pipeline
     public static function each(self|callable|string $each): self
     {
         /** @var Pipeline<iterable<TItemIn>, list<TItemOut>, TItemErr> */
-        return self::of(new EachStage(self::stagesOf('each', $each)));
+        return self::of(new EachStage(self::stagesOf('each', $each), ...self::calledAt()));
     }
 
     /**
@@ -283,7 +283,7 @@ final readonly class Pipeline
     public static function all(array $parts): self
     {
         /** @var Pipeline<IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>, TemplateTypes<TParts, Pipeline, 'TOut'>, template-type<value-of<TParts>, Pipeline, 'TErr'>> */
-        return self::of(new AllStage(self::partsByName('all', $parts)));
+        return self::of(new AllStage(self::partsByName('all', $parts), ...self::calledAt()));
     }
 
     /**
@@ -299,7 +299,7 @@ final readonly class Pipeline
     {
 
         /** @var Pipeline<IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>, TemplateTypes<TParts, Pipeline, 'TOut'>, (template-type<value-of<TParts>, Pipeline, 'TErr'> is BrokenPipe ? never : Invalid<Exclude<template-type<value-of<TParts>, Pipeline, 'TErr'>, BrokenPipe>>)|(BrokenPipe&template-type<value-of<TParts>, Pipeline, 'TErr'>)> */
-        return self::of(new ValidateAllStage(self::partsByName('validateAll', $parts)));
+        return self::of(new ValidateAllStage(self::partsByName('validateAll', $parts), ...self::calledAt()));
     }
 
     /**
@@ -316,7 +316,20 @@ final readonly class Pipeline
     public static function validateEach(self|callable|string $each): self
     {
         /** @var Pipeline<iterable<TItemIn>, list<TItemOut>, Invalid<(TItemErr is BrokenPipe ? never : TItemErr)>|BrokenPipe> */
-        return self::of(new ValidateEachStage(self::stagesOf('validateEach', $each)));
+        return self::of(new ValidateEachStage(self::stagesOf('validateEach', $each), ...self::calledAt()));
+    }
+
+    /**
+     * Where a construct is written: the file and line of the call to `choose()`, `all()`, … (the
+     * frame before the construct's own), for its description.
+     *
+     * @return array{file: ?string, line: ?int}
+     */
+    private static function calledAt(): array
+    {
+        $call = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 2)[1] ?? [];
+
+        return ['file' => $call['file'] ?? null, 'line' => $call['line'] ?? null];
     }
 
     /**

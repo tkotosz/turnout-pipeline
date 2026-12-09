@@ -70,11 +70,24 @@ turnout.pipeline/1 Shout, version of 12 characters
 - **What a stage holds**: a nested pipeline, a handler or a tee given a pipeline, and an `each`
   hold it as `pipeline`; a `choose` its `choices`; an `all` its `parts`, each with its `name`.
 - **Where a stage is written**: `file` and `line` of its `__invoke()`, method, function or
-  closure; for a pipeline a class makes, that class's `__invoke()`. The file is relative to the
-  root given (`PipelineExport::of($description, $projectRoot)`: `src/Users/GetUser.php`); with
-  no root, or for a file outside it, its name only. A document never holds a path from a
-  machine's root, so it can be shared; a viewer that knows the root turns it into a link.
-  A pipeline given as an object, and a construct, have none.
+  closure; for a pipeline a class makes, that class's `__invoke()`; for a construct, the call that
+  made it (`Pipeline::choose(` in the code). The file is relative to the root given
+  (`PipelineExport::of($description, $projectRoot)`: `src/Users/GetUser.php`). A file of a
+  package installed through a symlink (a Composer path repository) is given where the project's
+  `vendor/` has it (`vendor/acme/lib/src/Step.php`). With no root, its name only; outside the root
+  and its packages, none: never a name a link would not find. A document never holds a path from
+  a machine's root, so it can be shared; a viewer that knows the root turns it into a link. A
+  pipeline given as an object has none.
+- **A construct's title** is its name: `choose`, `validate all`, `each Item`, or the name given to
+  it (`->pipe(Pipeline::choose(…), 'Choose the endpoint')`, or
+  `Pipeline::choose(…)->named('Choose the endpoint')`).
+- **What the type names stand for** (`types`, on the document): every class a stage takes or
+  gives (values, domain errors, a generic's arguments) and the library's own errors, by the short
+  name the document writes, with its full `name`, its `kind` (class, interface, enum), `file` and
+  `line` (as a stage's), its doc comment's first sentence (`summary`), and a class's public
+  `fields` with their types (the doc comment's when it says more) or an enum's `cases`. A short
+  name two classes share is left out: the document's names cannot tell them apart. Like where
+  stages are written, it is not part of the `version`.
 - **A stage's id is its position**: `3` is the pipeline's fourth stage; inside what a stage
   holds, the holder's id, the pipeline's key there (`0` for its one pipeline, a choice's index, a
   part's name, URL-encoded, its dots too: `a%2Eb`) and the index: `2.1.0`, `4.user.1`. A construct used as a step (`->pipe(Pipeline::choose(…))`)
