@@ -11,6 +11,8 @@ use Turnout\Pipeline\Effect;
 use Turnout\Pipeline\Effects;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Pipeline\Progress;
+use Turnout\Pipeline\Stop;
+use Turnout\Pipeline\Waiting;
 
 use function PHPStan\Testing\assertType;
 
@@ -26,7 +28,7 @@ final class AskName implements Effect {}
 
 final class Delete
 {
-    /** @return \Generator<int, Confirm|AskName|Progress, mixed, Deleted|NotConfirmed> */
+    /** @return \Generator<int, Confirm|AskName|Progress|Waiting, mixed, Deleted|NotConfirmed> */
     #[Effects]
     public function __invoke(Matches $matches): \Generator
     {
@@ -36,6 +38,10 @@ final class Delete
         $name = yield from Ask::for(new AskName());
         assertType('string|null', $name);
         yield new Progress(1, 1);
+        // a report's answer: Stop to end the step, null to go on
+        $stop = yield from Ask::for(new Progress(2, 2));
+        assertType('Turnout\\Pipeline\\Stop|null', $stop);
+        assertType('Turnout\\Pipeline\\Stop|null', yield from Ask::for(new Waiting()));
 
         return $sure === true ? new Deleted() : new NotConfirmed();
     }
@@ -76,3 +82,4 @@ assertType('Turnout\Pipeline\Pipeline<Turnout\Pipeline\Tests\Fixtures\Types\Effe
 
 // answers typed by the effect
 assertType('Turnout\Pipeline\Answer<Turnout\Pipeline\Tests\Fixtures\Types\Effects\Confirm>', Answer::to(Confirm::class, static fn (Confirm $q): bool => true));
+assertType('Turnout\\Pipeline\\Answer<Turnout\\Pipeline\\Progress>', Answer::to(Progress::class, static fn (Progress $p): Stop => new Stop()));

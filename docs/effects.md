@@ -115,7 +115,8 @@ no answers: not confirmed
 - **`null` means nobody answered:** no answers were given to the run, none for this question,
   or whoever answers could not (a console with no terminal). The step decides what that means,
   usually its own domain error, which the pipeline's handlers answer as any other.
-- **`yield new Progress($done, $total, $label)`** reports how far it is. A report needs no answer.
+- **`yield new Progress($done, $total, $label)`** reports how far it is. A report needs no answer;
+  a step that can stop early asks for one ([Stopping a step](#stopping-a-step)).
 
 Without `#[Effects]`, a generator a step returns is a value, a lazy list for `each` for example.
 That is why the mark is needed. A step that yields effects but is not marked never runs: its
@@ -135,9 +136,101 @@ The PHPStan extension reports it before it runs (`turnout.effects`).
 - **`Effect<TAnswer>`**: what a step yields. An application's own question implements it with the
   type of its answer: `@implements Effect<bool>`, `@implements Effect<string>`. The template is
   invariant: an answer of another type is an error.
-- **`Report`**: an effect that only tells, its answer `null`. `Progress` is one; an application
-  may have its own (a line of a log written as it comes).
+- **`Report`**: an effect that only tells (`Effect<Stop>`). Its answer is `null` (go on) or `Stop`
+  (end the step). `Progress` and `Waiting` are reports; an application may have its own (a line of
+  a log written as it comes).
 - **`Progress(done, total = null, label = null)`**: how far a step is.
+- **`Waiting()`**: nothing new yet, from a step waiting for input, so a `Stop` can reach it.
+- **`Stop()`**: the answer to a report when whoever watches wants the step to end.
+
+## Stopping a step
+
+A step that runs until it is stopped (following a log, polling for changes) or for a long time (an
+import) can be asked to end at any report it yields. Whoever answers the reports answers `Stop` (a
+console does it on Ctrl+C), and the step closes what it opened and returns its value: the run ends
+as a run, its handlers and its trace included.
+
+The step asks for the answer to its report (`yield from Ask::for($report)`, typed `Stop|null`) and
+checks it. A step waiting for input yields `Waiting` from time to time, so a `Stop` reaches it
+while nothing comes. A step that cannot stop early yields its reports and ignores the answer.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use Turnout\Pipeline\Answer;
+use Turnout\Pipeline\AnswersBy;
+use Turnout\Pipeline\Ask;
+use Turnout\Pipeline\Effects;
+use Turnout\Pipeline\Pipeline;
+use Turnout\Pipeline\Report;
+use Turnout\Pipeline\Stop;
+use Turnout\Pipeline\Waiting;
+
+require 'vendor/autoload.php';
+
+final readonly class Feed
+{
+    /** @param list<string> $lines */
+    public function __construct(public array $lines)
+    {
+    }
+}
+
+/** A line, written as it comes. */
+final readonly class FeedLine implements Report
+{
+    public function __construct(public string $text)
+    {
+    }
+}
+
+final readonly class Followed
+{
+    public function __construct(public int $lines, public bool $stopped)
+    {
+    }
+}
+
+final readonly class FollowFeed
+{
+    /** @return \Generator<int, FeedLine|Waiting, mixed, Followed> */
+    #[Effects]
+    public function __invoke(Feed $feed): \Generator
+    {
+        $read = 0;
+        foreach ($feed->lines as $line) {
+            ++$read;
+            if ((yield from Ask::for(new FeedLine($line))) instanceof Stop) {
+                return new Followed($read, stopped: true);   // … close what it opened …
+            }
+            if ((yield from Ask::for(new Waiting())) instanceof Stop) {
+                return new Followed($read, stopped: true);
+            }
+        }
+
+        return new Followed($read, stopped: false);
+    }
+}
+
+$written = 0;
+$answers = new AnswersBy(Answer::to(FeedLine::class, static function (FeedLine $line) use (&$written): ?Stop {
+    echo $line->text, "\n";
+
+    return ++$written === 2 ? new Stop() : null;   // a console answers Stop on Ctrl+C
+}));
+$followed = Pipeline::for(Feed::class)->pipe(new FollowFeed())->run(new Feed(['one', 'two', 'three']), null, $answers);
+echo $followed instanceof Followed ? "read $followed->lines, " . ($followed->stopped ? 'stopped' : 'to the end') : 'broke', "\n";
+```
+
+```text
+one
+two
+read 2, stopped
+```
+
+A trace keeps none of these reports: a run that followed for an hour is a short trace.
 
 ## Answering them
 

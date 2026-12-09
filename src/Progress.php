@@ -7,9 +7,10 @@ namespace Turnout\Pipeline;
 use Tkotosz\NoThrow\NoThrow;
 
 /**
- * How far a step is: `yield new Progress($done, $total, 'Saving users')`. A report: nothing
- * answers it. A run's trace keeps the last one of each step, so a step that stopped halfway shows
- * where.
+ * How far a step is: `yield new Progress($done, $total, 'Saving users')`. A report: its answer is
+ * null, or Stop when the step is asked to end (a step that can stop at that point asks for it:
+ * `yield from Ask::for(new Progress(...))`). A run's trace keeps the last one of each step, so a
+ * step that stopped halfway shows where.
  */
 final readonly class Progress implements Report
 {

@@ -67,7 +67,7 @@ writes it as PHPDoc does. The package's README has the rest.
 | `ObservesEffects` | an `Observer` also told `effect()`: every effect a step yields, and its answer |
 | `#[Effects]` | marks a step, tee or handler written as a generator yielding effects ([Steps that yield effects](effects.md)) |
 | `Effect<TAnswer>` | what such a step yields: a question (`@implements Effect<bool>`) or a report |
-| `Report` | an effect that only tells (`Effect<null>`); not kept in a trace |
+| `Report` | an effect that only tells (`Effect<Stop>`): answered `null` to go on, `Stop` to end the step; not kept in a trace |
 | `Answers` | `answer(Effect $effect)`: answers a run's effects, given to `run($input, $observer, $answers)`; `null` for not answered |
 
 ## Effects
@@ -76,6 +76,8 @@ writes it as PHPDoc does. The package's README has the rest.
 | --- | --- |
 | `Ask::for(Effect $question)` | `yield from` it in a step: asks, and gives the answer typed by the question, or `null` |
 | `Progress(int $done, ?int $total = null, ?string $label = null)` | a report of how far a step is; a trace keeps a step's last one |
+| `Waiting()` | a report of nothing new yet, from a step waiting for input, so a `Stop` reaches it |
+| `Stop()` | the answer to a report when the step is to end ([Stopping a step](effects.md#stopping-a-step)) |
 | `Answer::to(string $effectClass, \Closure $answer)` | how one kind of effect is answered; PHPStan checks the answer's type |
 | `AnswersBy(Answer ...$answers)` | `Answers` from a list: the first for the effect's class answers; `asked()` lists the questions asked |
 
