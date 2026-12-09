@@ -122,6 +122,26 @@ final class Callables
     }
 
     /**
+     * The template types its PHPDoc declares (`@template T`), on its `__invoke()`, method,
+     * function or closure, and on the class declaring it: the names its types as written may use,
+     * which the step's input binds.
+     *
+     * @param callable|class-string $callable
+     * @return list<string>
+     */
+    public static function templates(callable|string $callable): array
+    {
+        $function = self::declared($callable);
+        $docs = (string) $function->getDocComment();
+        if ($function instanceof \ReflectionMethod) {
+            $docs .= "\n" . $function->getDeclaringClass()->getDocComment();
+        }
+        preg_match_all('~(?:^|\n)\s*(?:/\*\*|\*)\s*@(?:phpstan-|psalm-)?template(?:-covariant|-contravariant)?\s+(\w+)~', $docs, $found);
+
+        return array_values(array_unique($found[1]));
+    }
+
+    /**
      * Where it is written: the file and the line of its `__invoke()`, method, function or closure;
      * nulls for one PHP has no file of (a built-in function).
      *

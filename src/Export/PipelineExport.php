@@ -38,6 +38,9 @@ use Turnout\Pipeline\NotAccepted;
  *   error handler not marked NoThrow, or a nested pipeline or construct a BrokenPipe can leave.
  * - A pipeline a class made: that class (`madeBy`, its full name), and where its `__invoke()`
  *   is written (`file`, `line`, as a stage's).
+ * - A generic step's template types (`@template T`) are bound by what the stage before gives:
+ *   `@param T $in`, `@return Negotiated<T>` given a `Matched<array{}>` gives
+ *   `Negotiated<Matched<array{}>>`. A name left unbound stays as written.
  * - The pipeline itself: its `name`, `inputType`, the `value` it gives (what its last stage gives,
  *   and what handlers after it recover), the `errors` that leave it (handled by none of its
  *   handlers), `throws`: the handler taking BrokenPipe, if any, and `broken`: whether a
@@ -123,6 +126,16 @@ final class PipelineExport
         $value = [Types::short($pipeline->inputType)];
         foreach ($pipeline->steps as $index => $step) {
             $stage = self::stage($step, $holder === null ? StageIds::top($index) : StageIds::inside($holder, $index));
+            if ($step->templates !== [] && ($step->kind === 'step' || $step->kind === 'tee')) {
+                // a generic step: its template types bound by what it is given
+                $input = Types::types($step->inputType);
+                $bound = Templates::bind($step->templates, $input, $value);
+                $stage['inputType'] = Templates::replaced($input, $bound);
+                $stage['value'] = Templates::apply($stage['value'], $bound);
+                if ($step->name === null && Types::isClosure($step->label)) {
+                    $stage['title'] = Templates::replaced(Types::title($step->label, $step->inputType, $step->outputType), $bound);
+                }
+            }
             if ($step->kind === 'tee') {
                 // a tee passes on the value it was given
                 $stage['value'] = $value;

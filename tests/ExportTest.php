@@ -455,6 +455,81 @@ final class ExportTest extends TestCase
         self::assertSame(['array{word: non-empty-string}'], self::at(self::json(Pipeline::for(Word::class, 'Typed')->pipe($step)->describe()), 'stages', 0, 'value'));
     }
 
+    public function testAGenericStepsTemplatesAreBoundByWhatItIsGiven(): void
+    {
+        $guard = new class {
+            /**
+             * @template T
+             * @param T $in
+             * @return T|\Turnout\Pipeline\Tests\Taken
+             */
+            public function __invoke(mixed $in): mixed
+            {
+                return $in;
+            }
+        };
+        $box = new class {
+            /**
+             * @template T of object
+             * @param T $in
+             * @return Box<T>
+             */
+            public function __invoke(object $in): Box
+            {
+                return new Box($in);
+            }
+        };
+        $open = new class {
+            /**
+             * @template TContent
+             * @param Box<TContent> $box
+             * @return list<TContent>
+             */
+            public function __invoke(Box $box): array
+            {
+                return [$box->content];
+            }
+        };
+
+        $stages = self::list(self::json(Pipeline::for(Word::class, 'Generic')->pipe($guard)->pipe($box)->pipe($open)->describe()), 'stages');
+
+        self::assertSame(['Word', ['Word'], ['Taken']], [self::at($stages, 0, 'inputType'), self::at($stages, 0, 'value'), self::at($stages, 0, 'errors')]);
+        self::assertSame(['Word', ['Box<Word>']], [self::at($stages, 1, 'inputType'), self::at($stages, 1, 'value')]);
+        self::assertSame(['Box<Word>', ['list<Word>']], [self::at($stages, 2, 'inputType'), self::at($stages, 2, 'value')]);
+    }
+
+    public function testATemplateBoundToAUnionGivesEachOfItsTypesAndOneUnboundStaysAsWritten(): void
+    {
+        $guard = new class {
+            /**
+             * @template T
+             * @param T $in
+             * @return T|\Turnout\Pipeline\Tests\Taken
+             */
+            public function __invoke(mixed $in): mixed
+            {
+                return $in;
+            }
+        };
+        $either = static fn (Word $word): Word|Box => strlen($word->value) > 3 ? $word : new Box($word);
+        $unbound = new class {
+            /**
+             * @template TContent
+             * @param Box<TContent>|Word $box
+             * @return list<TContent>
+             */
+            public function __invoke(Box|Word $box): array
+            {
+                return [];
+            }
+        };
+
+        $stages = self::list(self::json(Pipeline::for(Word::class, 'Union')->pipe($either)->pipe($guard)->pipe($unbound)->describe()), 'stages');
+
+        self::assertSame(['Word|Box', ['Word', 'Box']], [self::at($stages, 1, 'inputType'), self::at($stages, 1, 'value')]);
+        self::assertSame(['list<TContent>'], self::at($stages, 2, 'value'), 'a Word or a Box with no type argument binds nothing');
+    }
+
     /** The pipeline as the viewer gets it: its JSON, read back; valid by its schema. */
     private static function json(PipelineDescription $pipeline): mixed
     {
