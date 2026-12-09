@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Turnout\Pipeline\Internal;
 
 use Turnout\Pipeline\Description\PipelineDescription;
+use Turnout\Pipeline\Answers;
 use Turnout\Pipeline\Observer;
 use Tkotosz\Types\Type;
 
@@ -89,11 +90,11 @@ final readonly class Stages
      * Runs them in order, the input on the value track (whatever its type): the value they end
      * with, or the domain error they end with as Failed.
      */
-    public function run(mixed $input, ?Observer $observer): mixed
+    public function run(mixed $input, ?Observer $observer, ?Answers $answers): mixed
     {
         $value = $input;
         foreach ($this->stages as $stage) {
-            $value = $stage->run($value, $observer);
+            $value = $stage->run($value, $observer, $answers);
         }
 
         return $value;

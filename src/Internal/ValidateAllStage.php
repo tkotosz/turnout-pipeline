@@ -6,6 +6,7 @@ namespace Turnout\Pipeline\Internal;
 
 use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\Answers;
 use Turnout\Pipeline\Observer;
 use Tkotosz\Types\Type;
 
@@ -24,15 +25,15 @@ final readonly class ValidateAllStage implements Construct
         $this->description = new StepDescription('validateAll', 'validate all', $first->describe()->inputType, 'array', array_map(static fn (Stages $part) => $part->describe(), $parts));
     }
 
-    public function run(mixed $value, ?Observer $observer): mixed
+    public function run(mixed $value, ?Observer $observer, ?Answers $answers): mixed
     {
         if ($value instanceof Failed) {
             return $value;
         }
         $parts = $this->parts;
 
-        return Call::through($this->description, $value, $observer, static function () use ($parts, $value, $observer): mixed {
-            return Collect::run(array_map(static fn (Stages $part): array => [$part, $value], $parts), $observer);
+        return Call::through($this->description, $value, $observer, static function () use ($parts, $value, $observer, $answers): mixed {
+            return Collect::run(array_map(static fn (Stages $part): array => [$part, $value], $parts), $observer, $answers);
         });
     }
 

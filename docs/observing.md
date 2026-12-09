@@ -8,6 +8,10 @@
 - `failed(StepDescription $step, \Throwable $exception)`: it threw (the exception becomes a
   `BrokenPipe`, unless the code was marked `#[NoThrow]`).
 
+An observer that also implements `ObservesEffects` is told `effect(StepDescription $step, Effect
+$effect, mixed $answer)` for every effect a step marked `#[Effects]` yields, after it was answered
+([Steps that yield effects](effects.md)).
+
 Steps on the error track's way are not run, and not reported: only what ran is.
 
 ```php

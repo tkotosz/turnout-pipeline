@@ -39,6 +39,7 @@ includes:
 | `Pipeline::validateAll(['a' => $p, 'b' => $q])` | value: the same; errors: `Invalid<the parts' errors>` (none when no part gives a domain error), a part's `BrokenPipe` as it is |
 | `Pipeline::validateEach($p)` | `Pipeline<iterable<In>, list<Out>, Invalid<Err>\|BrokenPipe>` |
 | a class named (`->pipe(SaveUser::class)`, `Pipeline::choose(Greet::class)`) | as its object; a class making a pipeline as that pipeline (see [Steps named by class](by-class.md#phpstan)) |
+| a step, tee or handler declaring a generator yielding effects (`\Generator<int, Confirm\|Progress, mixed, B\|E>`) | as one returning `B\|E`: what the run gives for a step marked `#[Effects]` (see [Steps that yield effects](effects.md)) |
 
 A step's return type is the source of everything: write it (`User|UserNotFound`). A step without
 one is `mixed`, and the pipeline knows nothing after it.
@@ -125,6 +126,13 @@ final class Share
     }
 }
 ```
+
+### Every step that yields effects is marked
+
+A step, tee or handler declaring a generator that yields effects must be marked `#[Effects]`, and a
+callable marked so must declare one (`turnout.effects`). The run drives only a marked step; a
+generator yielding effects without the mark would be a value, its code never run. The types read
+the generator as what it returns, so this check is what keeps the two together.
 
 ## The setting
 

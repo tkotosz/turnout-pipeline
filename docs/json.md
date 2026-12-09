@@ -64,6 +64,9 @@ turnout.pipeline/1 Shout, version of 12 characters
   route's pipeline chosen by `choose`): that class (`madeBy`, its full name), and `file` and
   `line` of its `__invoke()`, as a stage's. The document itself, and every pipeline in it, may
   have them.
+- **What a step yields**: a step, tee or handler marked `#[Effects]` lists its `effects` (the
+  effects its declared yield type names: `["ConfirmDeletion", "Progress"]`), and its `value` and
+  `errors` are what its generator returns.
 - **What a stage holds**: a nested pipeline, a handler or a tee given a pipeline, and an `each`
   hold it as `pipeline`; a `choose` its `choices`; an `all` its `parts`, each with its `name`.
 - **Where a stage is written**: `file` and `line` of its `__invoke()`, method, function or
@@ -133,6 +136,9 @@ turnout.trace/1 shout '': value, failed (0 in, 0 failed, 1 in, 1 out)
   `failed`, the `input` and the `result`, and its `events`.
 - **Every event**: the `stage` (its id in the pipeline's document), the `event` (`in`, `out`, or
   `failed` when it threw), the `value` it took or gave, and the time since the run started (`ms`).
+  A step that yields effects ([Steps that yield effects](effects.md)) adds `asked` for each
+  question, with its `answer`, and `progress` for its last `Progress`, written when it ends, with
+  `progress` (`done`, `total`, `label`) kept whether values are kept or not.
 - **Failed** means something broke (a step threw) or the run did not end with a value. A domain
   error handled on the way is the flow working (a route not taken, a 404 answered): not a failure.
 - **Values are left out** unless asked for (`new Recorder($pipeline, values: true)`): a trace

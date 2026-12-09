@@ -7,6 +7,7 @@ namespace Turnout\Pipeline\Internal;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\Answers;
 use Turnout\Pipeline\Observer;
 use Tkotosz\Types\Type;
 
@@ -23,6 +24,8 @@ final readonly class HandlerStage implements Stage
     /** @var Type<mixed> the errors it takes */
     private Type $takes;
 
+    private bool $marked;
+
     /**
      * A callable taking the errors its parameter names (every error when it names none), or a
      * pipeline taking the errors its input matches: it gets the error as the input on its value
@@ -34,17 +37,18 @@ final readonly class HandlerStage implements Stage
      */
     public function __construct(private mixed $handler, private ?string $name = null, ?string $madeBy = null)
     {
+        $this->marked = !$handler instanceof Stages && Callables::marked($handler);
         if ($handler instanceof Stages) {
             $pipeline = $handler->describe();
             $this->description = new StepDescription('handler', $madeBy ?? $pipeline->name, $pipeline->inputType, 'mixed', [$pipeline], false, $name, ...Callables::madeAt($madeBy));
             $this->takes = $handler->inputType;
         } else {
-            $this->description = new StepDescription('handler', Callables::label($handler), Callables::input($handler), Callables::output($handler), [], Callables::noThrow($handler), $name ?? Callables::name($handler), ...Callables::location($handler), templates: Callables::templates($handler));
+            $this->description = new StepDescription('handler', Callables::label($handler), Callables::input($handler), Callables::output($handler), [], Callables::noThrow($handler), $name ?? Callables::name($handler), ...Callables::location($handler), templates: Callables::templates($handler), effects: Callables::effects($handler));
             $this->takes = Callables::takes($handler);
         }
     }
 
-    public function run(mixed $value, ?Observer $observer): mixed
+    public function run(mixed $value, ?Observer $observer, ?Answers $answers): mixed
     {
         if (!$value instanceof Failed || !$this->takes($value->error)) {
             return $value;
@@ -52,9 +56,12 @@ final readonly class HandlerStage implements Stage
         $error = $value->error;
         $handler = $this->handler;
         // what it gives is sorted by type, a pipeline's too: giving back the error it took keeps it an error
-        $call = $handler instanceof Stages
-            ? static fn (): mixed => Failed::ifError($handler->run($error, $observer))
-            : static fn (): mixed => Failed::ifError($handler($error));
+        $description = $this->description;
+        $call = match (true) {
+            $handler instanceof Stages => static fn (): mixed => Failed::ifError($handler->run($error, $observer, $answers)),
+            $this->marked => static fn (): mixed => Failed::ifError(Driven::run($handler($error), $description, $observer, $answers)),
+            default => static fn (): mixed => Failed::ifError($handler($error)),
+        };
 
         // its exception becomes a BrokenPipe for the handlers after it (unless it is marked NoThrow)
         return Call::through($this->description, $error, $observer, $call);

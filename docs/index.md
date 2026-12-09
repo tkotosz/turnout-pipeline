@@ -68,6 +68,7 @@ concepts
 constructs
 by-class
 exceptions
+effects
 phpstan
 json
 observing

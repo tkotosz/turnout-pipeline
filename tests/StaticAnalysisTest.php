@@ -32,6 +32,17 @@ final class StaticAnalysisTest extends TestCase
         self::assertStringEndsWith("expects $class\\Ask, $class\\Job given.", $errors[4][1] ?? '');
     }
 
+    public function testAnAnswerIsCheckedAgainstItsEffect(): void
+    {
+        $errors = $this->analyse('tests/Fixtures/Rules/answers.php');
+
+        self::assertSame([16, 17], array_column($errors, 0));
+        // an answer of another type than the effect's
+        self::assertStringContainsString('expects Closure(Turnout\\Pipeline\\Tests\\Fixtures\\Rules\\Answers\\Confirm): (bool|null), Closure(Turnout\\Pipeline\\Tests\\Fixtures\\Rules\\Answers\\Confirm): \'yes\' given.', $errors[0][1] ?? '');
+        // a function for another effect
+        self::assertStringContainsString('Closure(Turnout\\Pipeline\\Progress): true given.', $errors[1][1] ?? '');
+    }
+
     public function testWhatAPipelineTakesIsChecked(): void
     {
         $class = 'Turnout\Pipeline\Tests\Fixtures\Rules\Input';

@@ -33,4 +33,37 @@ final class TypeString
 
         return [...$parts, trim($part)];
     }
+
+    /**
+     * The type arguments of a generic type of this name (`Generator<int, Progress, mixed, User>`,
+     * with or without a leading `\`): split at the commas outside brackets. Null for another type.
+     *
+     * @return list<string>|null
+     */
+    public static function generic(string $type, string $name): ?array
+    {
+        $type = trim($type);
+        $open = strpos($type, '<');
+        if ($open === false || !str_ends_with($type, '>') || strcasecmp(ltrim(substr($type, 0, $open), '\\'), $name) !== 0) {
+            return null;
+        }
+        $arguments = [];
+        $depth = 0;
+        $argument = '';
+        foreach (str_split(substr($type, $open + 1, -1)) as $char) {
+            $depth += match ($char) {
+                '<', '{', '(' => 1,
+                '>', '}', ')' => -1,
+                default => 0,
+            };
+            if ($char === ',' && $depth === 0) {
+                $arguments[] = trim($argument);
+                $argument = '';
+                continue;
+            }
+            $argument .= $char;
+        }
+
+        return [...$arguments, trim($argument)];
+    }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Turnout\Pipeline\Internal;
 
 use Turnout\Pipeline\Description\StepDescription;
+use Turnout\Pipeline\Answers;
 use Turnout\Pipeline\Observer;
 
 /**
@@ -27,10 +28,10 @@ final readonly class NamedStage implements Stage
         $this->maker = Callables::makesAPipeline($class);
         $this->description = $this->maker
             ? new StepDescription($kind === 'step' ? 'pipeline' : $kind, $class, 'mixed', 'mixed', [Stages::madeBy($class)->describe()], false, $name, ...Callables::location($class))
-            : new StepDescription($kind, Callables::label($class), Callables::input($class), Callables::output($class), [], Callables::noThrow($class), $name, ...Callables::location($class), templates: Callables::templates($class));
+            : new StepDescription($kind, Callables::label($class), Callables::input($class), Callables::output($class), [], Callables::noThrow($class), $name, ...Callables::location($class), templates: Callables::templates($class), effects: Callables::effects($class));
     }
 
-    public function run(mixed $value, ?Observer $observer): never
+    public function run(mixed $value, ?Observer $observer, ?Answers $answers): never
     {
         throw new \LogicException(sprintf('%s is named by class: resolve() the pipeline first', $this->class));
     }

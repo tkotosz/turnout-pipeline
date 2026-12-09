@@ -15,7 +15,7 @@ them.
 | `->pipeError(callable\|string $handler, ?string $name = null)` | adds an error handler: it takes the errors its first parameter names; or a pipeline, taking the errors of the class it starts from | [Concepts](concepts.md#an-error-handler), [Constructs](constructs.md#a-pipeline-as-an-error-handler) |
 | `->named(string $name)` | the same pipeline under another name | |
 | `$pipeline($input)` | runs it: the value it ends with, or the domain error (`TOut\|TErr`) | [Concepts](concepts.md#running-it) |
-| `->run(mixed $input, ?Observer $observer = null)` | runs it, telling the observer about every step | [Observing runs](observing.md) |
+| `->run(mixed $input, ?Observer $observer = null, ?Answers $answers = null)` | runs it, telling the observer about every step, the answers answering the effects steps yield | [Observing runs](observing.md), [Steps that yield effects](effects.md) |
 | `->describe()` | what it is: a `PipelineDescription` | [Describing pipelines](describing.md) |
 | `->resolve(callable $resolver)` | the same pipeline with every class it names replaced by the object `$resolver` gives for it (and every class making a pipeline by that pipeline); itself when it names none. `Pipeline<TIn, TOut, TErr>` | [Steps named by class](by-class.md#resolving) |
 | `->unresolved()` | the classes it names still to be resolved: `list<class-string>`; running a pipeline that has some is a `LogicException` | [Steps named by class](by-class.md#resolving) |
@@ -53,7 +53,7 @@ writes it as PHPDoc does. The package's README has the rest.
 | Class | What it is |
 | --- | --- |
 | `DomainError` | the interface every domain error implements: returned, never thrown |
-| `BrokenPipe` | what an exception becomes: `$exception` (the `\Throwable`), `$step` (where it was thrown), `$name` (the step's name, if it was given one) |
+| `BrokenPipe` | what an exception becomes: `$exception` (the `\Throwable`), `$step` (where it was thrown), `$name` (the step's name, if it was given one), `$hint` (what is likely missing, when the library can tell: a step yielding effects not marked) |
 | `NotAccepted` | what a guard returns when the input is not for its pipeline: `$reason` |
 | `NoneAccepted` | what `choose` gives when no pipeline accepted the input |
 | `Invalid<TErr>` | every problem found by `validateAll` or `validateEach`: `$errors`, by the part's name or the item's position |
@@ -64,13 +64,27 @@ writes it as PHPDoc does. The package's README has the rest.
 | --- | --- |
 | `#[NoThrow]` | marks a callable that does not throw; checked by PHPStan ([Exceptions](exceptions.md)) |
 | `Observer` | `started()`, `gave()`, `failed()`: told about every step of a run ([Observing runs](observing.md)) |
+| `ObservesEffects` | an `Observer` also told `effect()`: every effect a step yields, and its answer |
+| `#[Effects]` | marks a step, tee or handler written as a generator yielding effects ([Steps that yield effects](effects.md)) |
+| `Effect<TAnswer>` | what such a step yields: a question (`@implements Effect<bool>`) or a report |
+| `Report` | an effect that only tells (`Effect<null>`); not kept in a trace |
+| `Answers` | `answer(Effect $effect)`: answers a run's effects, given to `run($input, $observer, $answers)`; `null` for not answered |
+
+## Effects
+
+| Name | What it is |
+| --- | --- |
+| `Ask::for(Effect $question)` | `yield from` it in a step: asks, and gives the answer typed by the question, or `null` |
+| `Progress(int $done, ?int $total = null, ?string $label = null)` | a report of how far a step is; a trace keeps a step's last one |
+| `Answer::to(string $effectClass, \Closure $answer)` | how one kind of effect is answered; PHPStan checks the answer's type |
+| `AnswersBy(Answer ...$answers)` | `Answers` from a list: the first for the effect's class answers; `asked()` lists the questions asked |
 
 ## Descriptions
 
 | Class | Fields |
 | --- | --- |
 | `Description\PipelineDescription` | `$name`, `$inputType`, `$steps` (a list of `StepDescription`), `$madeBy`, `$file`, `$line` (the class that made it and where, or null) ([Describing pipelines](describing.md)) |
-| `Description\StepDescription` | `$kind`, `$label`, `$inputType`, `$outputType`, `$holds` (the pipelines it holds), `$noThrow`, `$name` (the name given, or null), `$file` and `$line` (where it is written, or null), `$templates` (the template types its PHPDoc declares) |
+| `Description\StepDescription` | `$kind`, `$label`, `$inputType`, `$outputType`, `$holds` (the pipelines it holds), `$noThrow`, `$name` (the name given, or null), `$file` and `$line` (where it is written, or null), `$templates` (the template types its PHPDoc declares), `$effects` (marked `#[Effects]`: the effect classes it yields; its `$outputType` is then what its generator returns) |
 | `Description\TypedOutput` | an interface for a step that says what it gives (`outputType(): string`), where its `__invoke()` cannot: a generic class whose types only its object knows ([Describing pipelines](describing.md)) |
 
 ## As JSON

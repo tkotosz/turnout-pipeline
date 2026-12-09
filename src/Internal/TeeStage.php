@@ -7,6 +7,7 @@ namespace Turnout\Pipeline\Internal;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\Answers;
 use Turnout\Pipeline\Observer;
 
 /**
@@ -19,30 +20,37 @@ final readonly class TeeStage implements Stage
 {
     private StepDescription $description;
 
+    private bool $marked;
+
     /**
      * @param (callable(mixed): mixed)|Stages $action a callable, or a pipeline's stages
      * @param class-string|null $madeBy the class that made the pipeline, if one did
      */
     public function __construct(private mixed $action, private ?string $name = null, ?string $madeBy = null)
     {
+        $this->marked = !$action instanceof Stages && Callables::marked($action);
         if ($action instanceof Stages) {
             $pipeline = $action->describe();
             $this->description = new StepDescription('tee', $madeBy ?? $pipeline->name, $pipeline->inputType, 'mixed', [$pipeline], false, $name, ...Callables::madeAt($madeBy));
         } else {
-            $this->description = new StepDescription('tee', Callables::label($action), Callables::input($action), Callables::output($action), [], Callables::noThrow($action), $name ?? Callables::name($action), ...Callables::location($action), templates: Callables::templates($action));
+            $this->description = new StepDescription('tee', Callables::label($action), Callables::input($action), Callables::output($action), [], Callables::noThrow($action), $name ?? Callables::name($action), ...Callables::location($action), templates: Callables::templates($action), effects: Callables::effects($action));
         }
     }
 
-    public function run(mixed $value, ?Observer $observer): mixed
+    public function run(mixed $value, ?Observer $observer, ?Answers $answers): mixed
     {
         if ($value instanceof Failed) {
             return $value;
         }
         $action = $this->action;
         // what it gives is sorted by type, a pipeline's too: a domain error goes on the error track
-        $call = $action instanceof Stages
-            ? static fn (): mixed => Failed::ifError($action->run($value, $observer))
-            : static fn (): mixed => Failed::ifError($action($value));
+        $description = $this->description;
+        $call = match (true) {
+            $action instanceof Stages => static fn (): mixed => Failed::ifError($action->run($value, $observer, $answers)),
+            $this->marked => static fn (): mixed => Failed::ifError(Driven::run($action($value), $description, $observer, $answers)),
+            // an action's generator that never runs is a mistake: one yielding effects is marked
+            default => static fn (): mixed => Failed::ifError(Driven::unmarked($action($value), $description)),
+        };
         $result = Call::through($this->description, $value, $observer, $call);
 
         // the value goes on, unless the action gave a domain error or threw
