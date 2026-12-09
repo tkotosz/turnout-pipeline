@@ -54,8 +54,8 @@ writes it as PHPDoc does. The package's README has the rest.
 | --- | --- |
 | `DomainError` | the interface every domain error implements: returned, never thrown |
 | `BrokenPipe` | what an exception becomes: `$exception` (the `\Throwable`), `$step` (where it was thrown), `$name` (the step's name, if it was given one), `$hint` (what is likely missing, when the library can tell: a step yielding effects not marked) |
-| `NotAccepted` | what a guard returns when the input is not for its pipeline: `$reason` |
-| `NoneAccepted` | what `choose` gives when no pipeline accepted the input |
+| `NotAccepted` | what a guard returns when the input is not for its pipeline: `$reason` (for people), and `$because` (an object saying why, for whoever answers `NoneAccepted`; the library gives it no meaning) |
+| `NoneAccepted` | what `choose` gives when no pipeline accepted the input: `$declined`, each choice's `NotAccepted` in order |
 | `Invalid<TErr>` | every problem found by `validateAll` or `validateEach`: `$errors`, by the part's name or the item's position |
 
 ## Attributes and interfaces

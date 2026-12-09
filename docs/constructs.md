@@ -170,7 +170,10 @@ declined: over the limit
 `Pipeline::choose($a, $b, …)` tries its pipelines in order, and the first that **accepts** the
 input gives the result. A pipeline declines by returning `NotAccepted` from a guard step (a
 route that does not match); the input then goes on to the next. When none accepts it, `choose`
-gives `NoneAccepted`. Errors other than `NotAccepted` are the choice's own: they leave `choose`.
+gives `NoneAccepted`. Errors other than `NotAccepted` are the choice's own: they leave `choose`. `NoneAccepted` keeps
+what each choice gave (`$declined`), and a guard that knows why it declined says so in
+`NotAccepted`'s `$because`, an object of its own: the framework's routes say a path matched with
+another method, and the application answers 405.
 
 ```php
 <?php
