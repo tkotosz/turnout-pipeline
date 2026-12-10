@@ -71,7 +71,8 @@ final class TypeTable
             }
         }
 
-        return array_values(array_unique($classes));
+        // each once: of() takes them together
+        return $classes;
     }
 
     /**
@@ -85,7 +86,8 @@ final class TypeTable
         $named = [];
         foreach ($matches[0] as $name) {
             $name = ltrim($name, '\\');
-            if (class_exists($name) || interface_exists($name) || enum_exists($name)) {
+            // class_exists() is true for an enum too
+            if (class_exists($name) || interface_exists($name)) {
                 $named[] = $name;
             }
         }
@@ -131,8 +133,8 @@ final class TypeTable
     {
         $lines = [];
         foreach (preg_split('/\R/', $comment) ?: [] as $line) {
-            $line = trim((string) preg_replace('#^\s*(/\*\*|\*/|\*)?#', '', $line));
-            $line = trim((string) preg_replace('#\*/$#', '', $line));
+            // without the comment's `/**`, `*` and `*/`
+            $line = trim((string) preg_replace(['#^\s*(?:/\*\*|\*/|\*)?#', '#\*/\s*$#'], '', $line));
             if (str_starts_with($line, '@')) {
                 break;
             }
@@ -148,7 +150,7 @@ final class TypeTable
             return null;
         }
 
-        return preg_match('/^(.+?[.!?])(\s|$)/s', $text, $first) === 1 ? $first[1] : $text;
+        return preg_match('/(.+?[.!?])(\s|$)/', $text, $first) === 1 ? $first[1] : $text;
     }
 
     /**
