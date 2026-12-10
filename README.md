@@ -1,5 +1,10 @@
 # Turnout pipeline
 
+[![License](https://poser.pugx.org/tkotosz/turnout-pipeline/license)](https://packagist.org/packages/tkotosz/turnout-pipeline)
+[![Latest Stable Version](https://poser.pugx.org/tkotosz/turnout-pipeline/version)](https://packagist.org/packages/tkotosz/turnout-pipeline)
+[![CI](https://github.com/tkotosz/turnout-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/tkotosz/turnout-pipeline/actions/workflows/ci.yml)
+[![Documentation](https://readthedocs.org/projects/turnout-pipeline/badge/?version=latest)](https://turnout-pipeline.readthedocs.io/)
+
 `tkotosz/turnout-pipeline`: typed two-track pipelines for PHP. A flow is written by hand as a chain of small
 steps: values travel on one track, domain errors on the other. PHPStan knows, for every pipeline, what it
 takes, the value it gives and every error it can end with, and tells you when one is left
@@ -134,6 +139,8 @@ functions with two tracks, composed so that the error track runs past the steps 
 are handled. [Where it comes from](docs/fsharp.md) maps the library's names to the F# ones.
 
 ## The guide
+
+The guide is on [Read the Docs](https://turnout-pipeline.readthedocs.io/); its pages are also in `docs/`:
 
 - [Getting started](docs/getting-started.md): install, the PHPStan extension, a first pipeline,
   a pipeline from any value.
