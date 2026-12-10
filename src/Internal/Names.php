@@ -65,7 +65,8 @@ final class Names
         $depth = 0;
         for ($i = 0, $count = count($tokens); $i < $count; ++$i) {
             $token = $tokens[$i];
-            if ($token->text === '{' || $token->is([T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES])) {
+            // `{`, also of `"{$value}"` (its text is `{` too), or `${`
+            if ($token->text === '{' || $token->is(T_DOLLAR_OPEN_CURLY_BRACES)) {
                 ++$depth;
             } elseif ($token->text === '}') {
                 --$depth;
@@ -82,9 +83,10 @@ final class Names
             $name = null;
             for (++$i; $i < $count && $tokens[$i]->text !== ';'; ++$i) {
                 $t = $tokens[$i];
-                if ($t->is([T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED, T_STRING]) && $name === null) {
+                if ($t->is([T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED, T_STRING])) {
                     $name = ltrim($t->text, '\\');
-                } elseif ($t->is(T_NS_SEPARATOR) && $name !== null) {
+                } elseif ($t->is(T_NS_SEPARATOR)) {
+                    // the namespace of a group: `A\{B, C}`
                     $prefix = $name . '\\';
                     $name = null;
                 } elseif ($t->is(T_AS)) {
@@ -101,13 +103,11 @@ final class Names
                     if ($t->text === '}') {
                         $prefix = '';
                     }
-                } elseif ($t->text === '{') {
-                    $prefix = $prefix === '' && $name !== null ? $name . '\\' : $prefix;
-                    $name = null;
                 }
             }
+            // the last name of a plain import (a group's is taken at its `}`)
             if ($name !== null) {
-                $imports[strtolower(self::last($name))] = $prefix . $name;
+                $imports[strtolower(self::last($name))] = $name;
             }
         }
 
