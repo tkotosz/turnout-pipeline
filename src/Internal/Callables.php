@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Internal;
 
+use Tkotosz\NoThrow\NoThrow;
+use Tkotosz\Types\Type;
 use Turnout\Pipeline\Description\TypedOutput;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Effect;
 use Turnout\Pipeline\Effects;
-use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
-use Tkotosz\Types\Type;
 
 /** @internal What a step or handler is, read by reflection: its name and its types as written. */
 final class Callables
@@ -391,14 +391,15 @@ final class Callables
     }
 
     /**
-     * Whether a string names a class: then it is a step (or what makes a pipeline) named by class,
-     * not a callable string (a function's name, `Class::method`).
+     * Whether a string names a class or an interface: then it is a step (or what makes a
+     * pipeline) named by class, made by the resolver (for an interface, a class implementing
+     * it), not a callable string (a function's name, `Class::method`).
      *
      * @phpstan-assert-if-true class-string $given
      */
     public static function isClass(mixed $given): bool
     {
-        return is_string($given) && class_exists($given);
+        return is_string($given) && (class_exists($given) || interface_exists($given));
     }
 
     /**

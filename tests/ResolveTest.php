@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Turnout\Pipeline\Tests\Resolve;
 
 use PHPUnit\Framework\TestCase;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Description\PipelineDescription;
 use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Invalid;
 use Turnout\Pipeline\NoneAccepted;
-use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\NotAccepted;
 use Turnout\Pipeline\Pipeline;
 
@@ -26,6 +26,23 @@ final class ResolveTest extends TestCase
         $resolved = $pipeline->resolve(self::resolver());
         self::assertSame([], $resolved->unresolved());
         self::assertEquals(new Text('HI!'), $resolved(new Text('hi')));
+    }
+
+    public function testAStepOrAPipelineNamedByAnInterfaceIsTheObjectTheResolverGivesForIt(): void
+    {
+        $resolve = static fn (string $class): object => match ($class) {
+            Whispers::class => new Whisper(),
+            MakesWhispering::class => new WhisperText(),
+            default => throw new \LogicException("not asked: $class"),
+        };
+
+        $step = Pipeline::for(Text::class)->pipe(Whispers::class);
+        self::assertSame([Whispers::class], $step->unresolved());
+        self::assertEquals(new Text('hi...'), $step->resolve($resolve)(new Text('HI')));
+
+        $made = Pipeline::for(Text::class)->pipe(Pipeline::choose(MakesWhispering::class));
+        self::assertSame([MakesWhispering::class], $made->unresolved());
+        self::assertSame('hi...', $made->resolve($resolve)(new Text('HI')));
     }
 
     public function testEveryPlaceTakingAStepOrAPipelineTakesAClass(): void
@@ -223,6 +240,36 @@ final readonly class Suffix
 {
     public function __construct(public string $value)
     {
+    }
+}
+
+/** A step named by its interface: the resolver gives the class implementing it. */
+interface Whispers
+{
+    public function __invoke(Text $text): Text;
+}
+
+final readonly class Whisper implements Whispers
+{
+    public function __invoke(Text $text): Text
+    {
+        return new Text(strtolower($text->value) . '...');
+    }
+}
+
+/** What makes a pipeline, named by its interface. */
+interface MakesWhispering
+{
+    /** @return Pipeline<Text, string, BrokenPipe> */
+    public function __invoke(): Pipeline;
+}
+
+final class WhisperText implements MakesWhispering
+{
+    /** @return Pipeline<Text, string, BrokenPipe> */
+    public function __invoke(): Pipeline
+    {
+        return Pipeline::for(Text::class)->pipe(Whispers::class)->pipe(static fn (Text $t): string => $t->value);
     }
 }
 

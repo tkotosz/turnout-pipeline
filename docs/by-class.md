@@ -4,15 +4,16 @@ A step, an action, a handler or a pipeline can be named by its class instead of 
 object: `->pipe(SaveUser::class)`. The pipeline holds the class until it is resolved: given
 something that makes the objects, usually a dependency injection container. The flow stays written
 out, step by step; what each step needs to be made is the container's business, not the
-pipeline's.
+pipeline's. An interface can be named too (`->pipe(SendsWelcome::class)`): the resolver gives the
+class implementing it, as a container bound to it does.
 
 ```php
 <?php
 
 declare(strict_types=1);
 
-use Turnout\Pipeline\BrokenPipe;
 use Tkotosz\NoThrow\NoThrow;
+use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\NoneAccepted;
 use Turnout\Pipeline\NotAccepted;
 use Turnout\Pipeline\Pipeline;
