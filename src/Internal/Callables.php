@@ -137,8 +137,8 @@ final class Callables
     {
         $function = self::declared($callable);
         $doc = self::docType((string) $function->getDocComment(), 'return');
-        $arguments = $doc === null ? null : TypeString::generic($doc, 'Generator');
-        if ($arguments === null) {
+        [$name, $arguments] = TypeString::generic($doc ?? '');
+        if ($arguments === [] || strcasecmp(ltrim($name, '\\'), 'Generator') !== 0) {
             return null;
         }
         [$yields, $returns] = match (count($arguments)) {
