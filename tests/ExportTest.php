@@ -9,10 +9,14 @@ use Tkotosz\NoThrow\NoThrow;
 use Tkotosz\Types\Type;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Description\PipelineDescription;
+use Turnout\Pipeline\Description\StepDescription;
+use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Export\PipelineExport;
+use Turnout\Pipeline\Invalid;
 use Turnout\Pipeline\NoneAccepted;
 use Turnout\Pipeline\NotAccepted;
 use Turnout\Pipeline\Pipeline;
+use Turnout\Pipeline\Tests\Own\Invalid as OwnInvalid;
 
 /** A pipeline as the viewer reads it (its JSON): both tracks worked out, each error routed. */
 final class ExportTest extends TestCase
@@ -585,6 +589,210 @@ final class ExportTest extends TestCase
     }
 
     /** The pipeline as the viewer gets it: its JSON, read back; valid by its schema. */
+    public function testAPipelineHeldIsTitledByTheNameGivenAndItsStagesAreInsideTheHolder(): void
+    {
+        $check = Pipeline::for(Word::class, 'Check')->pipe(new CheckLength());
+        $answer = Pipeline::for(Long::class, 'Answer')->pipe(static fn (Long $e): Word => new Word('long'))->pipe(new CheckLength());
+        $held = static fn (?string $name): array => self::list(self::json(Pipeline::for(Word::class)
+            ->tee($check, $name)
+            ->pipe($check, $name)
+            ->pipeError($answer, $name)
+            ->pipe(Pipeline::choose($check), $name)
+            ->describe()), 'stages');
+
+        $named = $held('Given');
+        self::assertSame(['Given', 'Given', 'Given', 'Given'], array_map(static fn (mixed $stage): mixed => self::at($stage, 'title'), $named));
+        self::assertSame(['Check', 'Check', 'Answer', 'choose'], array_map(static fn (mixed $stage): mixed => self::at($stage, 'title'), $held(null)));
+        self::assertSame(['0.0.0', '1.0.0', '2.0.0'], [self::at($named, 0, 'pipeline', 'stages', 0, 'id'), self::at($named, 1, 'pipeline', 'stages', 0, 'id'), self::at($named, 2, 'pipeline', 'stages', 0, 'id')]);
+        // the errors leaving the pipeline held leave the stage holding it
+        // (a BrokenPipe is not among them: `broken` says it can leave)
+        self::assertSame([['Long', 'Empty_'], ['Long', 'Empty_'], ['Long', 'Empty_']], [self::at($named, 0, 'errors'), self::at($named, 1, 'errors'), self::at($named, 2, 'errors')]);
+        self::assertSame([true, true, true], [self::at($named, 0, 'breaks'), self::at($named, 1, 'breaks'), self::at($named, 2, 'breaks')]);
+        self::assertSame(['Word'], self::at($named, 2, 'value'), 'a handler pipeline gives its value');
+    }
+
+    public function testConstructsAreTitledByWhatTheyDoAndGiveTheErrorsOfEveryChoiceAndPart(): void
+    {
+        $check = Pipeline::for(Word::class, 'Check')->pipe(new CheckLength());
+        $taken = Pipeline::for(Word::class, 'Taken')->pipe(static fn (Word $w): Word|Taken => $w->value === 'ada' ? new Taken() : $w);
+        $first = static fn (Pipeline $p): mixed => self::at(self::json($p->describe()), 'stages', 0);
+
+        self::assertSame(['each Check', 'validate each Check', 'all', 'validate all'], [
+            self::at($first(Pipeline::each($check)), 'title'),
+            self::at($first(Pipeline::validateEach($check)), 'title'),
+            self::at($first(Pipeline::all(['check' => $check])), 'title'),
+            self::at($first(Pipeline::validateAll(['check' => $check])), 'title'),
+        ]);
+        self::assertSame(['Long', 'Empty_', 'Taken', 'NoneAccepted'], self::at($first(Pipeline::choose($check, $taken)), 'errors'));
+        self::assertSame(['Long', 'Empty_', 'Taken'], self::at($first(Pipeline::all(['check' => $check, 'taken' => $taken])), 'errors'));
+    }
+
+    public function testTheLibrarysErrorsLeavingAHeldPipelineGoToTheHandlerTakingThem(): void
+    {
+        $guard = Pipeline::for(Word::class)->pipe(#[NoThrow] static function (Word $w): Word|NotAccepted {
+            return $w->value === '' ? new NotAccepted() : $w;
+        });
+        $inner = Pipeline::for(Word::class, 'Inner')
+            ->pipe(Pipeline::choose($guard))
+            ->pipe(Pipeline::validateAll(['word' => Pipeline::for(Word::class)->pipe(new CheckLength())]))
+            ->pipe(static fn (array $parts): Word|OwnInvalid => $parts['word']->value === '' ? new OwnInvalid() : $parts['word']);
+        $exported = self::json(Pipeline::for(Word::class)
+            ->pipe($inner)
+            ->pipeError(#[NoThrow] static function (NoneAccepted $e): string {
+                return 'none';
+            })
+            ->pipeError(#[NoThrow] static function (Invalid $e): string {
+                return 'invalid';
+            })
+            ->pipeError(#[NoThrow] static function (OwnInvalid $e): string {
+                return 'own';
+            })
+            ->pipeError(#[NoThrow] static function (BrokenPipe $e): string {
+                return 'broken';
+            })
+            ->describe());
+
+        // errors are routed by short name: the application's own Invalid is the one meant, not the
+        // library's (a BrokenPipe is not routed: `throws` names its handler)
+        self::assertSame(['NoneAccepted' => '1', 'Invalid' => '3'], (array) self::at($exported, 'stages', 0, 'routes'));
+        self::assertSame('4', self::at($exported, 'throws'));
+    }
+
+    public function testAHandlerAddsItsValueToTheTrackAndOneTakingAnythingTakesEveryDomainError(): void
+    {
+        $exported = self::json(Pipeline::for(Word::class)
+            ->pipe(static fn (Word $w): int|string|Long => match (true) {
+                strlen($w->value) > 10 => new Long(),
+                $w->value === '' => 0,
+                default => $w->value,
+            })
+            ->pipeError(static fn (Long $e): bool => true)
+            // a handler naming no class takes every error: PHPStan cannot tell which those are
+            // @phpstan-ignore argument.templateType
+            ->pipeError(static fn (mixed $e): float => 1.5)
+            ->describe());
+
+        self::assertSame(['string', 'int', 'bool', 'float'], self::at($exported, 'value'));
+        self::assertSame(['DomainError'], self::at($exported, 'stages', 2, 'takes'));
+    }
+
+    public function testABrokenPipeLeavesUnlessAHandlerTakesIt(): void
+    {
+        $breaks = Pipeline::for(Word::class)->pipe(static fn (Word $w): Word|Long => strlen($w->value) > 10 ? new Long() : $w);
+        $handled = self::json($breaks->pipeError(#[NoThrow] static function (BrokenPipe $e): string {
+            return 'broken';
+        })->describe());
+        $other = self::json($breaks->pipeError(#[NoThrow] static function (Long $e): string {
+            return 'long';
+        })->describe());
+
+        self::assertSame([false, '1'], [self::at($handled, 'broken'), self::at($handled, 'throws')]);
+        self::assertSame([true, null], [self::at($other, 'broken'), self::at($other, 'throws')]);
+    }
+
+    public function testOnlyAGenericStepOrTeeIsBoundAndOnlyAClosuresTitleIsTheTypesBound(): void
+    {
+        $keep = new class {
+            /**
+             * @template T of \Turnout\Pipeline\DomainError
+             * @param T $e
+             * @return T
+             */
+            public function __invoke(DomainError $e): DomainError
+            {
+                return $e;
+            }
+        };
+        $boxed = new class {
+            /**
+             * @template T
+             * @param T $in
+             * @return Box<T>
+             */
+            public function __invoke(mixed $in): Box
+            {
+                return new Box($in);
+            }
+        };
+        $wrap = /**
+         * @template T
+         * @param T $in
+         * @return list<T>
+         */ static fn (mixed $in): array => [$in];
+        $stages = self::list(self::json(Pipeline::for(Word::class)
+            ->pipe(new CheckLength())
+            ->pipe($boxed)
+            ->pipe($wrap)
+            ->pipe($wrap, 'Wrapped')
+            ->pipeError($keep)
+            ->describe()), 'stages');
+
+        $title = self::at($stages, 1, 'title');
+        self::assertIsString($title);
+        self::assertStringStartsWith('class@anonymous', $title, 'a class keeps its title');
+        self::assertSame(['Box<Word>', 'Box<Word> → list<Box<Word>>', 'Wrapped'], [self::at($stages, 2, 'inputType'), self::at($stages, 2, 'title'), self::at($stages, 3, 'title')]);
+        self::assertSame('T', self::at($stages, 4, 'inputType'), 'a handler takes errors: its template is not bound by the value');
+    }
+
+    public function testFilesAreRelativeToARootGivenWithASlashOrThroughALinkAndLeftOutOutsideIt(): void
+    {
+        $root = dirname(__DIR__);
+        $check = Pipeline::for(Word::class)->pipe(new CheckLength())->describe();
+        self::assertSame('tests/CheckLength.php', self::at(PipelineExport::of($check, "$root/"), 'stages', 0, 'file'));
+
+        $step = static fn (string $file): PipelineDescription => new PipelineDescription('P', 'Word', [new StepDescription('step', 'Step', 'Word', 'Word', file: $file, line: 1)]);
+        self::assertArrayNotHasKey('file', (array) self::at(PipelineExport::of($step('/nowhere/Gone.php'), $root), 'stages', 0), 'a file outside the root (and gone)');
+        self::assertSame('Gone.php', self::at(PipelineExport::of($step('/nowhere/Gone.php'), '/nowhere/'), 'stages', 0, 'file'), 'a root that is not there, given with a slash');
+
+        $folder = sys_get_temp_dir() . '/turnout-link-' . bin2hex(random_bytes(4));
+        mkdir("$folder/real/src", 0o777, true);
+        symlink("$root/tests/CheckLength.php", "$folder/real/src/Step.php");
+        symlink("$folder/real", "$folder/project");
+        try {
+            self::assertSame('src/Step.php', self::at(PipelineExport::of($step("$folder/real/src/Step.php"), "$folder/real"), 'stages', 0, 'file'), 'a link in the root to a file elsewhere: where the project has it');
+            self::assertSame('src/Step.php', self::at(PipelineExport::of($step("$folder/project/src/Step.php"), "$folder/project"), 'stages', 0, 'file'), 'the root a link too');
+        } finally {
+            exec('rm -rf ' . escapeshellarg($folder));
+        }
+    }
+
+    public function testPackagesComposerListsWithoutANameOrAFolderAreSkipped(): void
+    {
+        $project = sys_get_temp_dir() . '/turnout-installed-' . bin2hex(random_bytes(4));
+        mkdir("$project/vendor/tkotosz", 0o777, true);
+        mkdir("$project/vendor/composer");
+        symlink(dirname(__DIR__), "$project/vendor/tkotosz/turnout-pipeline");
+        file_put_contents("$project/vendor/composer/installed.json", (string) json_encode(['packages' => [
+            'not a package',
+            ['install-path' => '../tkotosz/turnout-pipeline'],
+            ['name' => 'acme/no-folder'],
+            ['name' => 'tkotosz/turnout-pipeline', 'install-path' => '../tkotosz/turnout-pipeline'],
+        ]]));
+        try {
+            $document = PipelineExport::of(Pipeline::for(Word::class)->pipe(new CheckLength())->describe(), $project);
+            self::assertSame('vendor/tkotosz/turnout-pipeline/tests/CheckLength.php', self::at($document, 'stages', 0, 'file'));
+        } finally {
+            exec('rm -rf ' . escapeshellarg($project));
+        }
+    }
+
+    public function testAPipelineMadeByAClassWritesOnlyWhatIsKnownOfIt(): void
+    {
+        $document = PipelineExport::of(new PipelineDescription('Made', 'Word', [], Word::class));
+
+        self::assertSame(Word::class, $document['madeBy'] ?? null);
+        self::assertArrayNotHasKey('file', $document);
+        self::assertArrayNotHasKey('line', $document);
+    }
+
+    public function testTheVersionIsTheSameForTheSamePipeline(): void
+    {
+        // names with characters JSON may escape: the version is of the document as written
+        $document = PipelineExport::of(Pipeline::for(Word::class, 'Grüße/Größe')->pipe(new CheckLength(), 'Prüfe/Länge')->describe());
+
+        self::assertSame('8979b8dd67c6', $document['version']);
+    }
+
     private static function json(PipelineDescription $pipeline): mixed
     {
         $document = PipelineExport::of($pipeline);
