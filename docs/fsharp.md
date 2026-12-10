@@ -2,7 +2,9 @@
 
 The library is **railway-oriented programming**: a flow as two tracks, steps that can fail
 composed one after another, the error track running past the steps to where errors are handled.
-The idea is at home in F#, where it is written with a `Result` type and a few combinators. The
+The idea and the name are Scott Wlaschin's, from his talk and article
+[Railway Oriented Programming](https://fsharpforfunandprofit.com/rop/) (F# for Fun and Profit,
+2014). It is at home in F#, where it is written with a `Result` type and a few combinators. The
 library follows it where it helps, and differs where PHP makes things simpler.
 
 ## The same things, by their other names

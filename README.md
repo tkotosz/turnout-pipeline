@@ -11,52 +11,126 @@ error goes.
 
 declare(strict_types=1);
 
-use Turnout\Pipeline\DomainError;
 use Tkotosz\NoThrow\NoThrow;
+use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
 
-final readonly class Order
-{
-    public function __construct(public int $quantity)
-    {
-    }
-}
-
-final readonly class Total
-{
-    #[NoThrow]
-    public function __construct(public int $cents)
-    {
-    }
-}
-
-final readonly class EmptyOrder implements DomainError
-{
-}
-
-/** @return Pipeline<Order, Total, never> every error handled: PHPStan checks it */
+/** @return Pipeline<Order, string, never> every error handled: PHPStan checks it */
 function checkout(): Pipeline
 {
     return Pipeline::for(Order::class)
-        ->pipe(#[NoThrow] static function (Order $order): Order|EmptyOrder {
-            return $order->quantity > 0 ? $order : new EmptyOrder();
-        })
-        ->pipe(#[NoThrow] static function (Order $order): Total {
-            return new Total($order->quantity * 250);
-        })
-        ->pipeError(#[NoThrow] static function (EmptyOrder $e): Total {
-            return new Total(0);
-        });
+        ->pipe(CheckQuantity::create())
+        ->pipe(CheckStock::create(['tea' => 5]))
+        ->pipe(PriceOrder::create(centsEach: 250))
+        ->pipeError(ExplainRefusal::create());
 }
 
-echo checkout()(new Order(3))->cents, ' ', checkout()(new Order(0))->cents, "\n";
+final readonly class Order
+{
+    #[NoThrow]
+    public function __construct(public string $item, public int $quantity) {}
+}
+
+final readonly class EmptyOrder implements DomainError {}
+
+final readonly class OutOfStock implements DomainError
+{
+    #[NoThrow]
+    public function __construct(public string $item) {}
+}
+
+#[NoThrow]
+final readonly class CheckQuantity
+{
+    public static function create(): self
+    {
+        return new self();
+    }
+
+    public function __invoke(Order $order): Order|EmptyOrder
+    {
+        return $order->quantity > 0 ? $order : new EmptyOrder();
+    }
+}
+
+#[NoThrow]
+final readonly class CheckStock
+{
+    /** @param array<string, int> $stock */
+    private function __construct(private array $stock) {}
+
+    /** @param array<string, int> $stock how many of each item is left */
+    public static function create(array $stock): self
+    {
+        return new self($stock);
+    }
+
+    public function __invoke(Order $order): Order|OutOfStock
+    {
+        return ($this->stock[$order->item] ?? 0) >= $order->quantity ? $order : new OutOfStock($order->item);
+    }
+}
+
+#[NoThrow]
+final readonly class PriceOrder
+{
+    private function __construct(private int $centsEach) {}
+
+    public static function create(int $centsEach): self
+    {
+        return new self($centsEach);
+    }
+
+    public function __invoke(Order $order): string
+    {
+        return sprintf('%d × %s: %.2f', $order->quantity, $order->item, $order->quantity * $this->centsEach / 100);
+    }
+}
+
+#[NoThrow]
+final readonly class ExplainRefusal
+{
+    public static function create(): self
+    {
+        return new self();
+    }
+
+    public function __invoke(EmptyOrder|OutOfStock $refusal): string
+    {
+        return match (true) {
+            $refusal instanceof EmptyOrder => 'Refused: the order is empty',
+            $refusal instanceof OutOfStock => "Refused: not enough $refusal->item",
+        };
+    }
+}
+
+echo checkout()(new Order('tea', 3)), "\n";
+echo checkout()(new Order('tea', 0)), "\n";
+echo checkout()(new Order('tea', 9)), "\n";
 ```
 
 ```text
-750 0
+3 × tea: 7.50
+Refused: the order is empty
+Refused: not enough tea
 ```
+
+Each step is a small invokable class, and the flow reads as the list of them. Leave out the
+`pipeError()` and PHPStan says which errors are left:
+
+```text
+Function checkout() should return Turnout\Pipeline\Pipeline<Order, string, never> but returns
+Turnout\Pipeline\Pipeline<Order, string, EmptyOrder|OutOfStock>.
+```
+
+## Inspired by
+
+Railway-oriented programming, from Scott Wlaschin's talk and article
+[Railway Oriented Programming](https://fsharpforfunandprofit.com/rop/) (F# for Fun and Profit):
+functions with two tracks, composed so that the error track runs past the steps to where errors
+are handled. [Where it comes from](docs/fsharp.md) maps the library's names to the F# ones.
 
 ## The guide
 
