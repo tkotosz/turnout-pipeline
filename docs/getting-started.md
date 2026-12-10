@@ -2,12 +2,10 @@
 
 ## Install
 
-The library needs PHP 8.4 or newer. It is not published yet: add it to an application as a path
-repository (or from its repository) and require it.
+The library needs PHP 8.4 or newer.
 
 ```sh
-composer config repositories.turnout-pipeline path ../pipeline
-composer require tkotosz/turnout-pipeline:@dev
+composer require tkotosz/turnout-pipeline
 ```
 
 ## The PHPStan extension

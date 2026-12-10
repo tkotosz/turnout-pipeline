@@ -187,8 +187,8 @@ the version of the pipeline it ran on, wherever the files are.
 
 ## Viewing them
 
-The Turnout viewer (a repository of its own) is started on the folders holding the documents,
-draws every pipeline as a railway, replays the runs on them, and shows new files as they come in.
-The demo application (the `tkotosz/turnout-demo` repository) writes its documents to look at:
+The Turnout viewer (to be released, a repository of its own) is started on the folders holding the
+documents, draws every pipeline as a railway, replays the runs on them, and shows new files as they
+come in. The Turnout demo application (to be published) writes its documents to look at:
 
 ![The demo application's Sign up use case, in the viewer](images/example-create-user.png)

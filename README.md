@@ -3,8 +3,9 @@
 `tkotosz/turnout-pipeline`: typed two-track pipelines for PHP. A flow is written by hand as a chain of small
 steps: values travel on one track, domain errors on the other. PHPStan knows, for every pipeline, what it
 takes, the value it gives and every error it can end with, and tells you when one is left
-unhandled. A viewer draws the flows as railways, for learning them and for finding where an
-error goes.
+unhandled. Pipelines describe themselves, and record their runs, as JSON documents: a viewer
+(to be released) draws them as railways, for learning the flows and for finding where an error
+goes. It is the pipeline library of Turnout, and needs nothing else of it.
 
 ```php
 <?php
@@ -153,7 +154,7 @@ are handled. [Where it comes from](docs/fsharp.md) maps the library's names to t
 - [Reference](docs/reference.md): every public class and method.
 - [Where it comes from](docs/fsharp.md): railway-oriented programming, and the names it uses.
 
-A whole application is in the demo repository (`tkotosz/turnout-demo`): routes chosen by `choose`, a
+A whole application built with it is in the Turnout demo (to be published): routes chosen by `choose`, a
 sign-up validated with `validateAll`, an import with `validateEach` and `each`, a comparison with
 `all`, error handlers (one of them a pipeline), and every error handled.
 

@@ -15,4 +15,5 @@ exclude_patterns = ['_build']
 myst_heading_anchors = 3
 
 html_theme = 'shibuya'
-html_title = 'Turnout'
+html_title = 'Turnout pipeline'
+html_theme_options = {'github_url': 'https://github.com/tkotosz/turnout-pipeline'}

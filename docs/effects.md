@@ -242,8 +242,9 @@ A trace keeps none of these reports: a run that followed for an hour is a short 
 - **`Answer::to(ConfirmDeletion::class, fn (ConfirmDeletion $q): ?bool => …)`**: how one kind of
   effect is answered. PHPStan checks the function takes that effect and gives the type of its
   answer.
-- **An answer that throws** (a terminal gone) is a `BrokenPipe` of the step that asked, even of a
-  step marked `#[NoThrow]`: the step did not throw.
+- **An answer that throws** (a terminal gone) is a `BrokenPipe` of the step that asked. A step
+  yielding effects can always end that way, so it is not marked `#[NoThrow]` (PHPStan reports a
+  `yield` in code declaring it throws nothing).
 
 ## Testing a step that asks
 

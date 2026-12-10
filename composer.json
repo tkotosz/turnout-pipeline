@@ -2,6 +2,13 @@
     "name": "tkotosz/turnout-pipeline",
     "description": "Typed two-track pipelines for PHP: values on one track, domain errors on the other, checked by PHPStan",
     "type": "library",
+    "keywords": [
+        "pipeline",
+        "railway-oriented programming",
+        "domain errors",
+        "phpstan",
+        "static analysis"
+    ],
     "license": "MIT",
     "repositories": [
         {
