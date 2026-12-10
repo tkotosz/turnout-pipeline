@@ -50,8 +50,8 @@ final class Types
         return array_values(array_filter($classes, static fn (string $part): bool => class_exists($part) || interface_exists($part)));
     }
 
-    /** @return list<string> */
-    public static function parts(string $type): array
+    /** @return list<string> the parts of a type as written: not null, no `?`, no parentheses */
+    private static function parts(string $type): array
     {
         return array_values(array_filter(array_map(static fn (string $part): string => ltrim(trim($part, ' ()'), '?\\'), TypeString::split($type)), static fn (string $part): bool => $part !== '' && $part !== 'null'));
     }
