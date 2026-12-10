@@ -6,6 +6,7 @@ namespace Turnout\Pipeline\Tests\Effects;
 
 use PHPUnit\Framework\TestCase;
 use Tkotosz\NoThrow\NoThrow;
+use Tkotosz\Types\Type;
 use Turnout\Pipeline\Answer;
 use Turnout\Pipeline\Answers;
 use Turnout\Pipeline\AnswersBy;
@@ -21,10 +22,9 @@ use Turnout\Pipeline\Pipeline;
 use Turnout\Pipeline\Progress;
 use Turnout\Pipeline\Report;
 use Turnout\Pipeline\Stop;
-use Turnout\Pipeline\Waiting;
 use Turnout\Pipeline\Tests\Documents;
 use Turnout\Pipeline\Trace\Recorder;
-use Tkotosz\Types\Type;
+use Turnout\Pipeline\Waiting;
 
 final readonly class Pattern
 {

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Internal;
 
+use Turnout\Pipeline\Answers;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Invalid;
-use Turnout\Pipeline\Answers;
 use Turnout\Pipeline\Observer;
 
 /** @internal Running pipelines and collecting every error instead of stopping at the first. */

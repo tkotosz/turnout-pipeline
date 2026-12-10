@@ -19,9 +19,9 @@ Steps on the error track's way are not run, and not reported: only what ran is.
 
 declare(strict_types=1);
 
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Description\StepDescription;
-use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Observer;
 use Turnout\Pipeline\Pipeline;
 

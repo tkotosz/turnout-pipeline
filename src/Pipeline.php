@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline;
 
+use Tkotosz\Types\Type;
 use Turnout\Pipeline\Description\PipelineDescription;
 use Turnout\Pipeline\Internal\AllStage;
-use Turnout\Pipeline\Internal\ChooseStage;
 use Turnout\Pipeline\Internal\Callables;
+use Turnout\Pipeline\Internal\ChooseStage;
 use Turnout\Pipeline\Internal\ClassName;
 use Turnout\Pipeline\Internal\Construct;
 use Turnout\Pipeline\Internal\EachStage;
@@ -22,7 +23,6 @@ use Turnout\Pipeline\Internal\StepStage;
 use Turnout\Pipeline\Internal\TeeStage;
 use Turnout\Pipeline\Internal\ValidateAllStage;
 use Turnout\Pipeline\Internal\ValidateEachStage;
-use Tkotosz\Types\Type;
 
 /**
  * A pipeline: steps on the value track, handlers on the error track, run in order. PHPStan knows
@@ -297,7 +297,6 @@ final readonly class Pipeline
      */
     public static function validateAll(array $parts): self
     {
-
         /** @var Pipeline<IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>, TemplateTypes<TParts, Pipeline, 'TOut'>, (template-type<value-of<TParts>, Pipeline, 'TErr'> is BrokenPipe ? never : Invalid<Exclude<template-type<value-of<TParts>, Pipeline, 'TErr'>, BrokenPipe>>)|(BrokenPipe&template-type<value-of<TParts>, Pipeline, 'TErr'>)> */
         return self::of(new ValidateAllStage(self::partsByName('validateAll', $parts), ...self::calledAt()));
     }

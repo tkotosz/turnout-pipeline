@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Internal;
 
+use Tkotosz\Types\Type;
+use Turnout\Pipeline\Answers;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\DomainError;
-use Turnout\Pipeline\Answers;
 use Turnout\Pipeline\Observer;
-use Tkotosz\Types\Type;
 
 /**
  * @internal A handler on the error track: it takes the errors its parameter names; a value and

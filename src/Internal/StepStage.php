@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Internal;
 
+use Turnout\Pipeline\Answers;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\DomainError;
-use Turnout\Pipeline\Answers;
 use Turnout\Pipeline\Observer;
 
 /** @internal A step on the value track: an error passes by; an exception becomes a BrokenPipe. */

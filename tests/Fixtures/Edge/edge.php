@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Tests\Fixtures\Edge;
 
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\DomainError;
-use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 
 final class Request { public string $id = ''; }

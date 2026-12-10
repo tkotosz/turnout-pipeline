@@ -14,9 +14,9 @@ tracks worked out, so a reader needs no reasoning about types:
 
 declare(strict_types=1);
 
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Export\PipelineExport;
-use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
@@ -103,8 +103,8 @@ it for the run, once it has ended:
 
 declare(strict_types=1);
 
-use Turnout\Pipeline\BrokenPipe;
 use Tkotosz\NoThrow\NoThrow;
+use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Pipeline\Trace\Recorder;
 

@@ -5,17 +5,17 @@ declare(strict_types=1);
 namespace Turnout\Pipeline\Tests;
 
 use PHPUnit\Framework\TestCase;
+use Tkotosz\NoThrow\NoThrow;
+use Tkotosz\Types\Type;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Description\PipelineDescription;
 use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Invalid;
 use Turnout\Pipeline\NoneAccepted;
-use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\NotAccepted;
 use Turnout\Pipeline\Observer;
 use Turnout\Pipeline\Pipeline;
-use Tkotosz\Types\Type;
 
 final readonly class Text
 {

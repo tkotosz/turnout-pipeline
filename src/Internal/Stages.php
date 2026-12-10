@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Internal;
 
-use Turnout\Pipeline\Description\PipelineDescription;
-use Turnout\Pipeline\Answers;
-use Turnout\Pipeline\Observer;
 use Tkotosz\Types\Type;
+use Turnout\Pipeline\Answers;
+use Turnout\Pipeline\Description\PipelineDescription;
+use Turnout\Pipeline\Observer;
 
 /**
  * @internal A pipeline as it runs: its name, the type it takes, its stages in order. It has no

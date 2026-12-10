@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Tests\Fixtures\Rules\Input;
 
+use Tkotosz\Types\Type;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Pipeline;
-use Tkotosz\Types\Type;
 
 final class Response {}
 final class Taken implements DomainError {}

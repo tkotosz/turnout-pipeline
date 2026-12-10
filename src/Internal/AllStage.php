@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Internal;
 
+use Tkotosz\Types\Type;
+use Turnout\Pipeline\Answers;
 use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\DomainError;
-use Turnout\Pipeline\Answers;
 use Turnout\Pipeline\Observer;
-use Tkotosz\Types\Type;
 
 /**
  * @internal Several pipelines on the same input, run in order: their values by name, or the first

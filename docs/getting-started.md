@@ -101,9 +101,9 @@ package, which the library requires): `Type::string()`, `Type::int()`, `Type::li
 
 declare(strict_types=1);
 
+use Tkotosz\Types\Type;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Pipeline;
-use Tkotosz\Types\Type;
 
 require 'vendor/autoload.php';
 
@@ -179,9 +179,9 @@ error track: `pipeError()` adds one, and its parameter's type says which errors 
 
 declare(strict_types=1);
 
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\DomainError;
-use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';

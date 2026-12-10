@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Tests\Fixtures\Types;
 
-use Turnout\Pipeline\DomainError;
 use Tkotosz\NoThrow\NoThrow;
+use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\NotAccepted;
 use Turnout\Pipeline\Pipeline;
 

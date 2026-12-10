@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Turnout\Pipeline\Tests;
 
 use PHPUnit\Framework\TestCase;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\BrokenPipe;
+use Turnout\Pipeline\Export\PipelineExport;
 use Turnout\Pipeline\NoneAccepted;
 use Turnout\Pipeline\NotAccepted;
-use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Pipeline\Trace\Recorder;
 use Turnout\Pipeline\Trace\Summary;
-use Turnout\Pipeline\Export\PipelineExport;
 
 /** A value with two fields, as a trace shows it. */
 final readonly class Response

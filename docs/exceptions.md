@@ -17,8 +17,8 @@ edge (an HTTP 500, a failed job).
 
 declare(strict_types=1);
 
-use Turnout\Pipeline\BrokenPipe;
 use Tkotosz\NoThrow\NoThrow;
+use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
@@ -84,9 +84,9 @@ What can go wrong is part of the domain: return it as a domain error, and mark t
 
 declare(strict_types=1);
 
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\DomainError;
-use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';

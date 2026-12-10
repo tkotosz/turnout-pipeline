@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Internal;
 
-use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\Answers;
+use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\Observer;
 
 /**
