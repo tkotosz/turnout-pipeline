@@ -49,11 +49,6 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
-          repository: tkotosz/phpstan-utility-types   # a package of its own (tkotosz/), not Turnout's
-          path: phpstan-utility-types
-
-      - uses: actions/checkout@v7
-        with:
           repository: tkotosz/phpstan-no-throw   # a package of its own (tkotosz/), not Turnout's
           path: phpstan-no-throw
 

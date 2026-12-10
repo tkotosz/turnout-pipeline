@@ -10,10 +10,6 @@
         },
         {
             "type": "path",
-            "url": "../phpstan-utility-types"
-        },
-        {
-            "type": "path",
             "url": "../phpstan-no-throw"
         },
         {
