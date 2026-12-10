@@ -102,9 +102,39 @@ final class ResolveTest extends TestCase
         $steps = Pipeline::for(Text::class, 'words')->pipe(Shout::class)->pipe(LengthOf::class)->describe()->steps;
 
         self::assertSame(['step', Shout::class, Text::class, Text::class, true], [$steps[0]->kind, $steps[0]->label, $steps[0]->inputType, $steps[0]->outputType, $steps[0]->noThrow]);
-        // what a class makes is not known before it is made
-        self::assertSame(['pipeline', LengthOf::class], [$steps[1]->kind, $steps[1]->label]);
+        // what a class makes is not known before it is made: a pipeline of no steps, taking anything
+        self::assertSame(['pipeline', LengthOf::class, false], [$steps[1]->kind, $steps[1]->label, $steps[1]->noThrow]);
+        self::assertEquals([new PipelineDescription('LengthOf', 'mixed', [], LengthOf::class, ...self::where(LengthOf::class))], $steps[1]->holds);
         self::assertSame('mixed', Pipeline::choose(LengthOf::class)->describe()->inputType);
+    }
+
+    public function testEachClassToResolveIsListedOnce(): void
+    {
+        $pipeline = Pipeline::for(Text::class)->pipe(Shout::class)->tee(Remember::class)->pipe(Shout::class)->pipe(Pipeline::choose(LengthOf::class, LengthOf::class));
+
+        self::assertSame([Shout::class, Remember::class, LengthOf::class], $pipeline->unresolved());
+    }
+
+    public function testWhatAClassMakesIsMadeOnceForEveryPlaceNamingIt(): void
+    {
+        Counted::$made = 0;
+        $pipeline = Pipeline::for(Text::class)->pipe(Pipeline::choose(Counted::class))->pipe(static fn (int $n): Text => new Text((string) $n))->pipe(Pipeline::choose(Counted::class));
+
+        self::assertSame(1, $pipeline->resolve(self::resolver())(new Text('abc')));
+        self::assertSame(1, Counted::$made);
+    }
+
+    public function testATeeOrAHandlerMadeByAClassIsDescribedByTheClass(): void
+    {
+        $pipeline = Pipeline::for(Text::class)
+            ->tee(LengthOf::class)
+            ->pipe(static fn (Text $t): TooShort => new TooShort())
+            ->pipeError(AnswerTooShortMade::class);
+        $kinds = static fn (Pipeline $p): array => array_map(static fn (StepDescription $s): array => [$s->kind, $s->label, $s->noThrow], [$p->describe()->steps[0], $p->describe()->steps[2]]);
+        $expected = [['tee', LengthOf::class, false], ['handler', AnswerTooShortMade::class, false]];
+
+        self::assertSame($expected, $kinds($pipeline), 'named');
+        self::assertSame($expected, $kinds($pipeline->resolve(self::resolver())), 'made');
     }
 
     public function testAClassNamedIsDescribedWhereItIsWrittenBeforeAndAfterResolving(): void
@@ -180,6 +210,15 @@ final class ResolveTest extends TestCase
         yield 'a step where a pipeline goes' => [static fn (): mixed => Pipeline::choose(Shout::class), 'choose: Shout makes no pipeline: its __invoke() must take nothing and return a Pipeline'];
         // @phpstan-ignore turnout.className
         yield 'a step as a part' => [static fn (): mixed => Pipeline::all(['shout' => Shout::class]), 'all: Shout makes no pipeline: its __invoke() must take nothing and return a Pipeline'];
+        // @phpstan-ignore argument.type, argument.templateType, argument.templateType, argument.templateType
+        yield 'a string naming nothing where a pipeline goes' => [static fn (): mixed => Pipeline::choose('Nothing\Here'), "choose: 'Nothing\\Here' names no class, and is no callable"];
+        $parts = "all: give the parts by name, as in all(['user' => \$findUser, 'orders' => \$findOrders])";
+        // @phpstan-ignore argument.type, argument.templateType
+        yield 'a string naming nothing as a part' => [static fn (): mixed => Pipeline::all(['shout' => 'Nothing\Here']), $parts];
+        // @phpstan-ignore argument.type, argument.templateType
+        yield 'what makes a pipeline as a part, not a class' => [static fn (): mixed => Pipeline::all(['shout' => static fn (): Pipeline => Pipeline::for(Text::class)]), $parts];
+        // @phpstan-ignore argument.type, argument.templateType
+        yield 'a part not named' => [static fn (): mixed => Pipeline::all([Pipeline::for(Text::class)]), $parts];
     }
 
     /** @param \Closure(): mixed $build */
@@ -188,6 +227,14 @@ final class ResolveTest extends TestCase
     {
         $this->expectExceptionObject(new \InvalidArgumentException($message));
         $build();
+    }
+
+    /** @return array{?string, ?int} where a class's __invoke() is written */
+    private static function where(string $class): array
+    {
+        $invoke = new \ReflectionMethod($class, '__invoke');
+
+        return [(string) $invoke->getFileName(), (int) $invoke->getStartLine()];
     }
 
     /**
@@ -308,6 +355,22 @@ final class LengthOf
     public function __invoke(): Pipeline
     {
         return Pipeline::for(Text::class)->pipe(static fn (Text $t): int|TooShort => $t->value === '' ? new TooShort() : strlen($t->value));
+    }
+}
+
+/** Makes a pipeline (a text's length), counting how many times it did. */
+final class Counted
+{
+    public static int $made = 0;
+
+    /** @return Pipeline<Text, int, never> */
+    public function __invoke(): Pipeline
+    {
+        ++self::$made;
+
+        return Pipeline::for(Text::class)->pipe(#[NoThrow] static function (Text $t): int {
+            return strlen($t->value);
+        });
     }
 }
 

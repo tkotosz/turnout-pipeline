@@ -1,0 +1,11 @@
+{
+    // Mutation testing: `infection` changes src/ in small ways and checks that a test fails.
+    // The run itself (Pipeline, the stages, resolving) has only mutants that change nothing left:
+    // array_values() on answers that are a list already, an early return saving work, the frame
+    // limit of debug_backtrace(). The rest are in describing and exporting pipelines and recording
+    // runs (Export/, Trace/, reading PHPDoc types): to be raised to 95% before the first release.
+    "source": {
+        "directories": ["src"]
+    },
+    "minCoveredMsi": 80
+}

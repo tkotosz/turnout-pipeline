@@ -71,6 +71,40 @@ jobs:
       - name: Run PHPStan (level max)
         run: vendor/bin/phpstan analyse --no-progress
 
+  mutation:
+    name: Mutation testing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: pipeline
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/turnout-phpstan
+          path: phpstan-extension
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/turnout-schemas
+          path: schemas
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: pcov
+          tools: composer:v2, infection
+
+      - name: Install dependencies
+        run: composer update --no-interaction --no-progress
+
+      - name: Run Infection (the share of covered mutants caught set in infection.json5)
+        run: infection --threads=max --no-progress --show-mutations
+
   docs:
     name: Documentation
     runs-on: ubuntu-24.04

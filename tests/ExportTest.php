@@ -295,6 +295,12 @@ final class ExportTest extends TestCase
 
         self::assertCount(1, self::list($exported, 'stages'));
         self::assertSame(['all', ['Long']], [self::at($exported, 'stages', 0, 'kind'), self::at($exported, 'stages', 0, 'errors')]);
+        // only a step holding a construct alone is the construct: a tee holding one stays a tee, and
+        // a pipeline starting with one and going on stays a pipeline
+        $words = Pipeline::each(Pipeline::for(Word::class)->pipe(static fn (Word $w): string => $w->value));
+        $tee = self::json(Pipeline::for(Type::listOf(Word::class))->tee($words)->describe());
+        $longer = self::json(Pipeline::for(Type::listOf(Word::class))->pipe($words->pipe(static fn (array $values): int => count($values)))->describe());
+        self::assertSame(['tee', 'pipeline'], [self::at($tee, 'stages', 0, 'kind'), self::at($longer, 'stages', 0, 'kind')]);
     }
 
     public function testAPipelineTakingAnyTypeShowsItWithShortClassNames(): void

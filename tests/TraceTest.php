@@ -6,6 +6,7 @@ namespace Turnout\Pipeline\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Tkotosz\NoThrow\NoThrow;
+use Tkotosz\Types\Type;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Export\PipelineExport;
 use Turnout\Pipeline\NoneAccepted;
@@ -112,6 +113,18 @@ final class TraceTest extends TestCase
             return array_values(array_unique(array_map(static fn (array $e): string => $e['stage'], array_filter($events, static fn (array $e): bool => $titles[$e['stage']] === 'Answer too long'))));
         };
         self::assertCount(2, array_unique([...$answer(new Word('extraordinarily')), ...$answer(new Word('one,extraordinarily'))]), 'the handler of one word and of many words are two stages');
+    }
+
+    public function testATeeHoldingAConstructIsTracedAsTheTee(): void
+    {
+        $tee = Pipeline::for(Type::listOf(Word::class))->tee(Pipeline::each(Pipeline::for(Word::class)->pipe(static fn (Word $w): string => $w->value)));
+        $recorder = new Recorder($tee);
+        $words = [new Word('one')];
+        $events = $recorder->trace($words, $tee->run($words, $recorder))['events'];
+
+        // the tee (0), the each it holds (0.0.0), the item's step (0.0.0.0.0): the stages of the export
+        $stages = [['0', 'in'], ['0.0.0', 'in'], ['0.0.0.0.0', 'in'], ['0.0.0.0.0', 'out'], ['0.0.0', 'out'], ['0', 'out']];
+        self::assertSame($stages, array_map(static fn (array $e): array => [$e['stage'], $e['event']], $events));
     }
 
     public function testAnEachGivesTheEventsOfEveryItem(): void

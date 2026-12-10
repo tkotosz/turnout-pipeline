@@ -343,6 +343,23 @@ final class EffectsTest extends TestCase
         self::assertSame(['ADA', 'ALAN'], $names(['ada', 'alan']));
     }
 
+    public function testAStepFailingForItsOwnReasonHasNoHint(): void
+    {
+        $effect = Pipeline::for(ConfirmDeletion::class)->pipe(static function (ConfirmDeletion $q): never {
+            throw new \RuntimeException('store down');
+        });
+        $result = $effect(new ConfirmDeletion(['ada']));
+        self::assertInstanceOf(BrokenPipe::class, $result, 'given an effect, but no TypeError');
+        self::assertNull($result->hint);
+
+        $value = Pipeline::for(Type::string())->pipe(static function (string $s): never {
+            throw new \TypeError('its own');
+        });
+        $result = $value('ada');
+        self::assertInstanceOf(BrokenPipe::class, $result, 'a TypeError, but given a plain value');
+        self::assertNull($result->hint);
+    }
+
     public function testForgettingTheMarkFailsWhereItShowsWithAHint(): void
     {
         $store = new Store(['ada']);

@@ -67,8 +67,63 @@ final readonly class Pair
 }
 
 /** The runtime: the two tracks, handlers, exceptions, the constructs, descriptions, the observer. */
+/**
+ * Makes a pipeline: given by its function's name.
+ *
+ * @return Pipeline<Text, int, BrokenPipe>
+ */
+function lengthOfText(): Pipeline
+{
+    return Pipeline::for(Text::class)->pipe(static fn (Text $t): int => strlen($t->value));
+}
+
 final class PipelineTest extends TestCase
 {
+    public function testAPipelineHeldAsAStepATeeOrAHandlerIsNotDescribedAsThrowingNothing(): void
+    {
+        $inner = Pipeline::for(Text::class)->pipe(#[NoThrow] static function (Text $t): Text {
+            return $t;
+        });
+        $handler = Pipeline::for(TooShort::class)->pipe(static fn (TooShort $e): Text => new Text(''));
+        $steps = Pipeline::for(Text::class)->pipe($inner)->tee($inner)->pipeError($handler)->describe()->steps;
+
+        self::assertSame([['pipeline', false], ['tee', false], ['handler', false]], array_map(static fn (StepDescription $s): array => [$s->kind, $s->noThrow], $steps));
+    }
+
+    public function testANameGivenWinsOverTheNameAnObjectGivesItself(): void
+    {
+        $pipeline = static fn (?string $name): Pipeline => Pipeline::for(Text::class)
+            ->tee(new Announce(), $name)
+            ->pipe(static fn (Text $t): TooShort => new TooShort())
+            ->pipeError(new Recover(), $name);
+        $names = static fn (Pipeline $p): array => array_map(static fn (StepDescription $s): ?string => $s->name, $p->describe()->steps);
+
+        self::assertSame(['announce', null, 'recover'], $names($pipeline(null)));
+        self::assertSame(['given', null, 'given'], $names($pipeline('given')));
+    }
+
+    public function testValidateEachIsNamedAfterItsPipelineAndTakesOnlyAnIterable(): void
+    {
+        $each = Pipeline::validateEach(Pipeline::for(Text::class, 'length')->pipe(static fn (Text $t): int => strlen($t->value)));
+
+        self::assertSame('validate each length', $each->describe()->name);
+        // @phpstan-ignore argument.type (the mistake checked here)
+        $broken = $each(new Text('a'));
+        self::assertInstanceOf(BrokenPipe::class, $broken, 'not iterable');
+        self::assertSame('validateEach: expected an iterable, got ' . Text::class, $broken->exception->getMessage());
+    }
+
+    public function testChooseTakesAFunctionMakingAPipelineAndChoicesByName(): void
+    {
+        $byFunction = Pipeline::choose(__NAMESPACE__ . '\\lengthOfText');
+        self::assertSame(3, $byFunction(new Text('abc')));
+
+        // PHPStan cannot infer the types of choices given by name
+        // @phpstan-ignore argument.templateType, argument.templateType, argument.templateType
+        $byName = Pipeline::choose(first: Pipeline::for(Text::class)->pipe(static fn (Text $t): int => strlen($t->value)));
+        self::assertSame(2, $byName(new Text('ab')));
+    }
+
     public function testValuesGoThroughTheStepsInOrder(): void
     {
         $pipeline = Pipeline::for(Text::class)
@@ -839,6 +894,33 @@ final class PipelineTest extends TestCase
         self::assertSame('ABC', $result);
         self::assertStringContainsString('threw LogicException (the observer broke)', (string) file_get_contents($log));
         unlink($log);
+    }
+}
+
+/** An action naming itself. */
+final class Announce implements \Stringable
+{
+    public function __invoke(Text $text): void
+    {
+    }
+
+    public function __toString(): string
+    {
+        return 'announce';
+    }
+}
+
+/** A handler naming itself. */
+final class Recover implements \Stringable
+{
+    public function __invoke(TooShort $error): Text
+    {
+        return new Text('recovered');
+    }
+
+    public function __toString(): string
+    {
+        return 'recover';
     }
 }
 

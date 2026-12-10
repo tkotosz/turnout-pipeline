@@ -16,7 +16,11 @@ final class Resolving
     /** @var array<class-string, Stages> */
     private array $made = [];
 
-    /** @var array<class-string, true> the makers being made: one whose pipeline names itself would never end */
+    /**
+     * @var list<class-string> the makers started: one made is found in $made first, so one listed
+     *                         here and not made yet is being made (a pipeline naming its own maker
+     *                         would never end). A resolve() that fails is over: nothing is left to clean.
+     */
     private array $making = [];
 
     /**
@@ -52,17 +56,12 @@ final class Resolving
         if (isset($this->made[$class])) {
             return $this->made[$class];
         }
-        if (isset($this->making[$class])) {
+        if (in_array($class, $this->making, true)) {
             throw new \LogicException(sprintf('resolve: %s makes a pipeline that names %s itself', ClassName::short($class), ClassName::short($class)));
         }
-        $this->making[$class] = true;
-        try {
-            $made = ($this->make)($this->callable($class))->resolve($this);
-        } finally {
-            unset($this->making[$class]);
-        }
+        $this->making[] = $class;
 
-        return $this->made[$class] = $made;
+        return $this->made[$class] = ($this->make)($this->callable($class))->resolve($this);
     }
 
     /** @param class-string $class */
