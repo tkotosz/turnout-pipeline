@@ -6,8 +6,8 @@ The library needs PHP 8.4 or newer. It is not published yet: add it to an applic
 repository (or from its repository) and require it.
 
 ```sh
-composer config repositories.turnout path ../turnout
-composer config repositories.turnout-types path ../types
+composer config repositories.turnout-pipeline path ../pipeline
+composer config repositories.tkotosz-no-throw path ../no-throw
 composer require turnout/pipeline:@dev
 ```
 

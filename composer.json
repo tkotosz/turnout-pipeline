@@ -6,10 +6,6 @@
     "repositories": [
         {
             "type": "path",
-            "url": "../types"
-        },
-        {
-            "type": "path",
             "url": "../phpstan-extension"
         },
         {
@@ -32,7 +28,7 @@
     "require": {
         "php": ">=8.4",
         "tkotosz/no-throw": "dev-main",
-        "tkotosz/types": "dev-main"
+        "tkotosz/types": "^1.0"
     },
     "require-dev": {
         "opis/json-schema": "^2.6",
