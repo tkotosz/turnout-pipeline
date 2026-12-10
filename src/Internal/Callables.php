@@ -15,7 +15,7 @@ use Turnout\Pipeline\Pipeline;
 /** @internal What a step or handler is, read by reflection: its name and its types as written. */
 final class Callables
 {
-    public static function reflect(callable $callable): \ReflectionFunction
+    private static function reflect(callable $callable): \ReflectionFunction
     {
         return new \ReflectionFunction(\Closure::fromCallable($callable));
     }
@@ -117,7 +117,7 @@ final class Callables
         $yields = self::generator($callable)[0] ?? null;
         $effects = [];
         foreach ($yields === null ? [] : TypeString::split($yields) as $part) {
-            $class = ltrim((string) preg_replace('/<.*$/s', '', $part), '\\');
+            $class = (string) preg_replace('/<.*$/s', '', $part);
             if (is_subclass_of($class, Effect::class)) {
                 $effects[] = $class;
             }
@@ -159,7 +159,7 @@ final class Callables
     {
         $function = self::declared($callable);
         $parameter = $function->getParameters()[0] ?? null;
-        $native = (string) $parameter?->getType() ?: 'mixed';
+        $native = self::native($parameter?->getType(), $function);
         $doc = $parameter === null ? null : self::docType((string) $function->getDocComment(), 'param', $parameter->getName());
 
         return $doc === null ? $native : self::refined($native, $doc);
@@ -180,7 +180,7 @@ final class Callables
             return self::generator($callable)[1] ?? 'mixed';
         }
         $function = self::declared($callable);
-        $native = (string) $function->getReturnType() ?: 'mixed';
+        $native = self::native($function->getReturnType(), $function);
         $doc = self::docType((string) $function->getDocComment(), 'return');
 
         return $doc === null ? $native : self::refined($native, $doc);
@@ -248,7 +248,7 @@ final class Callables
             return new \ReflectionMethod($callable[0], $callable[1]);
         }
         if (is_string($callable) && str_contains($callable, '::')) {
-            return new \ReflectionMethod($callable);
+            return \ReflectionMethod::createFromMethodName($callable);
         }
 
         return self::reflect($callable);
@@ -288,11 +288,9 @@ final class Callables
     /** The type starting at a position (after spaces): up to the first space outside <>, {}, (). */
     private static function typeAt(string $doc, int $at): ?string
     {
-        $at += strspn($doc, " \t", $at);
         $depth = 0;
         $type = '';
-        for ($i = $at; $i < strlen($doc); ++$i) {
-            $char = $doc[$i];
+        foreach (str_split(ltrim(substr($doc, $at), " \t")) as $char) {
             if ($depth === 0 && ctype_space($char)) {
                 break;
             }
@@ -308,25 +306,46 @@ final class Callables
     }
 
     /**
+     * A native type as written, `self`, `static` and `parent` as the classes they stand for (PHP
+     * 8.4 gives the words, later versions the classes); `mixed` for none.
+     */
+    private static function native(?\ReflectionType $type, \ReflectionFunctionAbstract $function): string
+    {
+        $native = (string) $type;
+        if ($native === '') {
+            return 'mixed';
+        }
+        if (!$function instanceof \ReflectionMethod) {
+            return $native;
+        }
+        $class = $function->getDeclaringClass();
+        // PHP accepts `parent` only in a class that has one
+        $parent = $class->getParentClass() ?: $class;
+
+        return (string) preg_replace_callback('/\b(?:self|static|parent)\b/', static fn (array $word): string => ($word[0] === 'parent' ? $parent : $class)->getName(), $native);
+    }
+
+    /**
      * The PHPDoc type, its classes named as in the native type (PHPDoc may use short names): a
      * part naming a class of the native type gets its full name; the rest is kept as written.
      */
     private static function refined(string $native, string $doc): string
     {
         $classes = [];
-        foreach (explode('|', str_replace(['(', ')', '?'], '', $native)) as $part) {
-            $part = ltrim(trim($part), '\\');
+        // the native type's classes: of a union, an intersection, a nullable type (PHP writes them in full)
+        foreach (preg_split('/[|&()?]/', $native, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $part) {
             if (class_exists($part) || interface_exists($part)) {
                 $classes[strtolower(ClassName::short($part))] = $part;
             }
         }
         $parts = [];
         foreach (TypeString::split($doc) as $part) {
-            $bare = ltrim($part, '\\?');
-            $name = strtolower((string) preg_replace('/<.*$/s', '', $bare));
-            $short = ClassName::short($name);
+            // `?Word`: nullable, kept so
+            $nullable = str_starts_with($part, '?') ? '?' : '';
+            $bare = ltrim(substr($part, strlen($nullable)), '\\');
+            $short = ClassName::short(strtolower((string) preg_replace('/<.*$/s', '', $bare)));
             $generic = str_contains($bare, '<') ? substr($bare, (int) strpos($bare, '<')) : '';
-            $parts[] = isset($classes[$short]) ? $classes[$short] . $generic : $bare;
+            $parts[] = $nullable . (isset($classes[$short]) ? $classes[$short] . $generic : $bare);
         }
 
         return implode('|', $parts);
