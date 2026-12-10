@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c86e29a97e14a0903aa4a8784d2a31c7",
+    "content-hash": "a14e9fcf19939c399d79d4069674b77a",
     "packages": [
         {
             "name": "tkotosz/no-throw",
@@ -2288,11 +2288,17 @@
         },
         {
             "name": "tkotosz/phpstan-no-throw",
-            "version": "dev-main",
+            "version": "1.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/tkotosz/phpstan-no-throw.git",
+                "reference": "14d71f35cabc1faf327dd4a837e7b7b2b72b1299"
+            },
             "dist": {
-                "type": "path",
-                "url": "../phpstan-no-throw",
-                "reference": "1ae798152a08964c3728580e3191ce0018248c3b"
+                "type": "zip",
+                "url": "https://api.github.com/repos/tkotosz/phpstan-no-throw/zipball/14d71f35cabc1faf327dd4a837e7b7b2b72b1299",
+                "reference": "14d71f35cabc1faf327dd4a837e7b7b2b72b1299",
+                "shasum": ""
             },
             "require": {
                 "php": ">=8.4",
@@ -2315,28 +2321,24 @@
                     "Tkotosz\\PHPStan\\NoThrow\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Tkotosz\\PHPStan\\NoThrow\\Tests\\": "tests/"
-                },
-                "classmap": [
-                    "tests/data/"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
             "description": "Code that declares it throws nothing, for PHPStan: @throws void or an attribute, checked call by call, and DeclaredThrows<'param', T> for types that depend on it",
             "keywords": [
+                "PHPStan",
                 "exceptions",
                 "nothrow",
-                "phpstan",
                 "static analysis",
                 "throws"
             ],
-            "transport-options": {
-                "relative": true
-            }
+            "support": {
+                "issues": "https://github.com/tkotosz/phpstan-no-throw/issues",
+                "source": "https://github.com/tkotosz/phpstan-no-throw/tree/1.0.0"
+            },
+            "time": "2026-12-10T19:16:44+00:00",
+            "published-time": "2026-12-10T19:19:59+00:00"
         },
         {
             "name": "tkotosz/phpstan-utility-types",
@@ -2397,12 +2399,12 @@
             "dist": {
                 "type": "path",
                 "url": "../phpstan-extension",
-                "reference": "98deac30b50dd235bd758761dcc0ac2d212eb03e"
+                "reference": "25449abedd5159a0268a84e6001235f8e2912622"
             },
             "require": {
                 "php": ">=8.4",
                 "phpstan/phpstan": "^2.4",
-                "tkotosz/phpstan-no-throw": "dev-main",
+                "tkotosz/phpstan-no-throw": "^1.0",
                 "tkotosz/phpstan-utility-types": "^1.0"
             },
             "require-dev": {
