@@ -15,15 +15,14 @@ Each example ends with a handler taking `BrokenPipe` (what an exception becomes)
 writing a log, counting. A domain error the action returns goes on the error track (a log that
 could not be written); an exception becomes a `BrokenPipe`.
 
+<!-- Viewer: constructs-tee $place -->
 ```php
 <?php
 
 declare(strict_types=1);
 
-// Viewer: constructs-tee $place
-
-use Turnout\Pipeline\BrokenPipe;
 use Tkotosz\NoThrow\NoThrow;
+use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
@@ -61,16 +60,15 @@ A pipeline is a callable: `pipe()` takes another pipeline as a step. What it end
 by type, as a step's result is: its value goes on, and the errors it can end with join the outer
 pipeline's. Use it to name and reuse a piece of a flow.
 
+<!-- Viewer: constructs-nesting $shout -->
 ```php
 <?php
 
 declare(strict_types=1);
 
-// Viewer: constructs-nesting $shout
-
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\DomainError;
-use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
@@ -114,16 +112,15 @@ What it ends with is sorted by type, as a handler's result is: a value goes back
 value track, a domain error on the outer error track. A pipeline that ends with the error it took
 (after logging it, say) keeps it an error.
 
+<!-- Viewer: constructs-handler-pipeline $pay -->
 ```php
 <?php
 
 declare(strict_types=1);
 
-// Viewer: constructs-handler-pipeline $pay
-
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\DomainError;
-use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
@@ -175,15 +172,14 @@ what each choice gave (`$declined`), and a guard that knows why it declined says
 `NotAccepted`'s `$because`, an object of its own: the framework's routes say a path matched with
 another method, and the application answers 405.
 
+<!-- Viewer: constructs-choose $cli › choose -->
 ```php
 <?php
 
 declare(strict_types=1);
 
-// Viewer: constructs-choose $cli › choose
-
-use Turnout\Pipeline\BrokenPipe;
 use Tkotosz\NoThrow\NoThrow;
+use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\NoneAccepted;
 use Turnout\Pipeline\NotAccepted;
 use Turnout\Pipeline\Pipeline;
@@ -232,8 +228,8 @@ makes. `each` and `validateEach` take one the same way.
 
 declare(strict_types=1);
 
-use Turnout\Pipeline\BrokenPipe;
 use Tkotosz\NoThrow\NoThrow;
+use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\NoneAccepted;
 use Turnout\Pipeline\NotAccepted;
 use Turnout\Pipeline\Pipeline;
@@ -292,12 +288,11 @@ object, a generator) and gives the list of their values, in the order the items 
 item that ends with an error stops it, and that error is the result. Keys are not kept: what comes
 out is always a list.
 
+<!-- Viewer: constructs-each $formatAll -->
 ```php
 <?php
 
 declare(strict_types=1);
-
-// Viewer: constructs-each $formatAll
 
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Pipeline;
@@ -352,12 +347,11 @@ first part that ends with an error stops it. The step after it does what it like
 like any step: you see it on the board, with its own errors. Use it for independent pieces of work
 on one request: two lookups, a user and their settings.
 
+<!-- Viewer: constructs-all $compare › all -->
 ```php
 <?php
 
 declare(strict_types=1);
-
-// Viewer: constructs-all $compare › all
 
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Pipeline;
@@ -455,17 +449,16 @@ problems at once, each by its field. PHPStan knows what an `Invalid` holds (`Inv
 handler reading it says so in its PHPDoc, on a function or a method (PHPStan does not read PHPDoc
 on an arrow function).
 
+<!-- Viewer: constructs-validate-all $signUp › validate all -->
 ```php
 <?php
 
 declare(strict_types=1);
 
-// Viewer: constructs-validate-all $signUp › validate all
-
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Invalid;
-use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
@@ -529,17 +522,16 @@ result is the list of their values, or one `Invalid` holding every failing item'
 item's position: 0, 1, 2, … in the order the items came, whatever the input's keys (an import
 that reports every bad row).
 
+<!-- Viewer: constructs-validate-each $importAll -->
 ```php
 <?php
 
 declare(strict_types=1);
 
-// Viewer: constructs-validate-each $importAll
-
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Invalid;
-use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';

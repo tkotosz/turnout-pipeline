@@ -10,8 +10,9 @@ namespace Turnout\Pipeline\Tests\Docs;
  * (each in a namespace of its own) to var/docs/, with the output a ```text block right after it
  * shows.
  *
- * A block drawn in the docs says so in a comment: `// Viewer: <image> $pipeline`, or with the
- * chips to open first, `// Viewer: <image> $pipeline › choose`. Those pipelines are written as
+ * A block drawn in the docs says so in an HTML comment right above it (hidden from readers):
+ * `<!-- Viewer: <image> $pipeline -->`, or with the chips to open first,
+ * `<!-- Viewer: <image> $pipeline › choose -->`. Those pipelines are written as
  * documents to var/docs/pipelines/ (named after their picture, for the viewer to be started on),
  * and listed in var/docs/shots.json (for the viewer's screenshots), so a picture is always of the
  * code it sits under.
@@ -26,18 +27,18 @@ final class Snippets
         $root = dirname(__DIR__, 2);
         $snippets = [];
         foreach ([$root . '/README.md', ...glob($root . '/docs/*.md') ?: []] as $page) {
-            preg_match_all('/```php\n(.*?)```(?:\s*```text\n(.*?)```)?/s', (string) file_get_contents($page), $found, PREG_SET_ORDER);
+            preg_match_all('/(?:<!-- Viewer: ([^\n]+) -->\n)?```php\n(.*?)```(?:\s*```text\n(.*?)```)?/s', (string) file_get_contents($page), $found, PREG_SET_ORDER);
             foreach ($found as $index => $block) {
                 $shot = null;
-                if (preg_match('#^// Viewer: (\S+) \$(\w+)((?: › [^\n›]+)*)$#mu', $block[1], $viewer) === 1) {
+                if ($block[1] !== '' && preg_match('#^(\S+) \$(\w+)((?: › [^›]+)*)$#u', $block[1], $viewer) === 1) {
                     $path = array_values(array_filter(array_map(trim(...), explode('›', $viewer[3]))));
                     $shot = ['image' => $viewer[1], 'variable' => $viewer[2], 'path' => $path];
                 }
                 $snippets[] = [
                     'name' => basename($page, '.md') . '-' . ($index + 1),
                     'page' => $page,
-                    'code' => $block[1],
-                    'output' => isset($block[2]) && $block[2] !== '' ? $block[2] : null,
+                    'code' => $block[2],
+                    'output' => isset($block[3]) && $block[3] !== '' ? $block[3] : null,
                     'shot' => $shot,
                 ];
             }
