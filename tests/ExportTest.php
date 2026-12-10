@@ -443,18 +443,18 @@ final class ExportTest extends TestCase
 
     public function testAFileOfAPackageInstalledThroughASymlinkIsWhereTheProjectHasIt(): void
     {
-        // a project whose vendor/turnout/pipeline is a symlink to this repository (a path repository)
+        // a project whose vendor/tkotosz/turnout-pipeline is a symlink to this repository (a path repository)
         $project = sys_get_temp_dir() . '/turnout-export-' . bin2hex(random_bytes(4));
         mkdir("$project/vendor/composer", 0o777, true);
-        mkdir("$project/vendor/turnout");
-        symlink(dirname(__DIR__), "$project/vendor/turnout/pipeline");
-        file_put_contents("$project/vendor/composer/installed.json", (string) json_encode(['packages' => [['name' => 'turnout/pipeline', 'install-path' => '../turnout/pipeline']]]));
+        mkdir("$project/vendor/tkotosz");
+        symlink(dirname(__DIR__), "$project/vendor/tkotosz/turnout-pipeline");
+        file_put_contents("$project/vendor/composer/installed.json", (string) json_encode(['packages' => [['name' => 'tkotosz/turnout-pipeline', 'install-path' => '../tkotosz/turnout-pipeline']]]));
         try {
             $document = PipelineExport::of(Pipeline::for(Word::class)->pipe(new CheckLength())->describe(), $project);
             Documents::assertValid($document);
 
-            self::assertSame('vendor/turnout/pipeline/tests/CheckLength.php', self::at($document, 'stages', 0, 'file'));
-            self::assertSame('vendor/turnout/pipeline/tests/Word.php', self::at($document, 'types', 'Word', 'file'));
+            self::assertSame('vendor/tkotosz/turnout-pipeline/tests/CheckLength.php', self::at($document, 'stages', 0, 'file'));
+            self::assertSame('vendor/tkotosz/turnout-pipeline/tests/Word.php', self::at($document, 'types', 'Word', 'file'));
         } finally {
             exec('rm -rf ' . escapeshellarg($project));
         }

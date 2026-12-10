@@ -44,12 +44,12 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
-          repository: ${{ github.repository_owner }}/phpstan-extension
+          repository: ${{ github.repository_owner }}/turnout-phpstan
           path: phpstan-extension
 
       - uses: actions/checkout@v7
         with:
-          repository: ${{ github.repository_owner }}/schemas
+          repository: ${{ github.repository_owner }}/turnout-schemas
           path: schemas
 
       - uses: shivammathur/setup-php@v2

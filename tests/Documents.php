@@ -9,7 +9,7 @@ use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\Assert;
 use Turnout\Schemas\Schemas;
 
-/** The library's documents checked against their JSON Schemas (turnout/schemas). */
+/** The library's documents checked against their JSON Schemas (tkotosz/turnout-schemas). */
 final class Documents
 {
     /** @param array<string, mixed> $document a pipeline's or a run's document, before json_encode() */

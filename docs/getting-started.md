@@ -7,7 +7,7 @@ repository (or from its repository) and require it.
 
 ```sh
 composer config repositories.turnout-pipeline path ../pipeline
-composer require turnout/pipeline:@dev
+composer require tkotosz/turnout-pipeline:@dev
 ```
 
 ## The PHPStan extension
@@ -17,7 +17,7 @@ whether every one is handled, whether a step that says it does not throw really 
 takes the library's PHPStan extension, installed for development as PHPStan is:
 
 ```sh
-composer require --dev turnout/phpstan-extension
+composer require --dev tkotosz/turnout-phpstan
 ```
 
 It brings the two general PHPStan extensions it builds on, `tkotosz/phpstan-utility-types` and
@@ -28,7 +28,7 @@ themselves; otherwise include them in your `phpstan.neon`:
 includes:
     - vendor/tkotosz/phpstan-utility-types/extension.neon
     - vendor/tkotosz/phpstan-no-throw/extension.neon
-    - vendor/turnout/phpstan-extension/extension.neon
+    - vendor/tkotosz/turnout-phpstan/extension.neon
 ```
 
 Run PHPStan at level 6 or higher (the examples here are checked at level max).

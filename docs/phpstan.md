@@ -11,9 +11,9 @@ knowing anything of pipelines:
   from `tkotosz/no-throw`, or another attribute listed), checked call by call; `DeclaredThrows<'param', T>`, which `pipe()` uses to add a
   `BrokenPipe` unless the step declares it throws nothing.
 
-The library's own extension, `turnout/phpstan-extension`, brings both and reads a class named
+The library's own extension, `tkotosz/turnout-phpstan`, brings both and reads a class named
 for a step as its object. Install it for development, as PHPStan is
-(`composer require --dev turnout/phpstan-extension`); the library itself needs none of them to
+(`composer require --dev tkotosz/turnout-phpstan`); the library itself needs none of them to
 run. With `phpstan/extension-installer` all three are picked up by themselves; otherwise include
 them:
 
@@ -21,7 +21,7 @@ them:
 includes:
     - vendor/tkotosz/phpstan-utility-types/extension.neon
     - vendor/tkotosz/phpstan-no-throw/extension.neon
-    - vendor/turnout/phpstan-extension/extension.neon
+    - vendor/tkotosz/turnout-phpstan/extension.neon
 ```
 
 ## What it types

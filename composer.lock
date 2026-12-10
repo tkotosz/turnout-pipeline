@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a14e9fcf19939c399d79d4069674b77a",
+    "content-hash": "4f90191a4ace747e7dcc3ba3f363ee91",
     "packages": [
         {
             "name": "tkotosz/no-throw",
@@ -2394,12 +2394,12 @@
             "published-time": "2026-12-10T18:32:49+00:00"
         },
         {
-            "name": "turnout/phpstan-extension",
+            "name": "tkotosz/turnout-phpstan",
             "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "../phpstan-extension",
-                "reference": "25449abedd5159a0268a84e6001235f8e2912622"
+                "reference": "c0786c210755d5756e50123ae2396737ef99f1ef"
             },
             "require": {
                 "php": ">=8.4",
@@ -2409,8 +2409,8 @@
             },
             "require-dev": {
                 "phpunit/phpunit": "^13.5",
-                "turnout/pipeline": "dev-main",
-                "turnout/turnout": "dev-main"
+                "tkotosz/turnout": "dev-main",
+                "tkotosz/turnout-pipeline": "dev-main"
             },
             "type": "phpstan-extension",
             "extra": {
@@ -2448,7 +2448,7 @@
             }
         },
         {
-            "name": "turnout/schemas",
+            "name": "tkotosz/turnout-schemas",
             "version": "dev-main",
             "dist": {
                 "type": "path",
@@ -2492,8 +2492,8 @@
     "aliases": [],
     "minimum-stability": "dev",
     "stability-flags": {
-        "turnout/phpstan-extension": 20,
-        "turnout/schemas": 20
+        "tkotosz/turnout-phpstan": 20,
+        "tkotosz/turnout-schemas": 20
     },
     "prefer-stable": true,
     "prefer-lowest": false,

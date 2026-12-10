@@ -1,6 +1,6 @@
 # Turnout pipeline
 
-`turnout/pipeline`: typed two-track pipelines for PHP. A flow is written by hand as a chain of small
+`tkotosz/turnout-pipeline`: typed two-track pipelines for PHP. A flow is written by hand as a chain of small
 steps: values travel on one track, domain errors on the other. PHPStan knows, for every pipeline, what it
 takes, the value it gives and every error it can end with, and tells you when one is left
 unhandled. A viewer draws the flows as railways, for learning them and for finding where an
@@ -151,6 +151,6 @@ reference
 fsharp
 ```
 
-A whole application is in the demo repository (`turnout/demo`): routes chosen by `choose`, a
+A whole application is in the demo repository (`tkotosz/turnout-demo`): routes chosen by `choose`, a
 sign-up validated with `validateAll`, an import with `validateEach` and `each`, a comparison with
 `all`, error handlers (one of them a pipeline), and every error handled.

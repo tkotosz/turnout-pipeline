@@ -173,7 +173,7 @@ turnout.trace/1 shout '': value, failed (0 in, 0 failed, 1 in, 1 out)
 
 ## Their schemas
 
-Both formats have a JSON Schema (draft 2020-12), in the `turnout/schemas` package (Composer) and
+Both formats have a JSON Schema (draft 2020-12), in the `tkotosz/turnout-schemas` package (Composer) and
 `@turnout/schemas` (npm, with TypeScript types): `pipeline.schema.json` and `trace.schema.json`.
 They are strict: a field the format does not describe is an error, so a new field comes with a new
 format version. The library's tests check every document they make against them.
@@ -189,6 +189,6 @@ the version of the pipeline it ran on, wherever the files are.
 
 The Turnout viewer (a repository of its own) is started on the folders holding the documents,
 draws every pipeline as a railway, replays the runs on them, and shows new files as they come in.
-The demo application (the `turnout/demo` repository) writes its documents to look at:
+The demo application (the `tkotosz/turnout-demo` repository) writes its documents to look at:
 
 ![The demo application's Sign up use case, in the viewer](images/example-create-user.png)
