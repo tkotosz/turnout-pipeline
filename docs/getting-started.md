@@ -7,7 +7,6 @@ repository (or from its repository) and require it.
 
 ```sh
 composer config repositories.turnout-pipeline path ../pipeline
-composer config repositories.tkotosz-no-throw path ../no-throw
 composer require turnout/pipeline:@dev
 ```
 
