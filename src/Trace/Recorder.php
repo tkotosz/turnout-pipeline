@@ -113,9 +113,8 @@ final class Recorder implements ObservesEffects
         }
         if ($effect instanceof Progress) {
             $this->running[$at]['progress'] = [$effect, $this->elapsed()];
-
-            return;
         }
+        // a Progress is a report too: kept only as the step's last one
         if ($effect instanceof Report) {
             return;
         }

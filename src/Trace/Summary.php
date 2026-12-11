@@ -24,6 +24,9 @@ final readonly class Summary
 
     private const int LONGEST = 90;
 
+    /** how long a string is shown in the short text */
+    private const int QUOTED = 40;
+
     /** how many fields of an object are shown */
     private const int FIELDS = 3;
 
@@ -65,7 +68,7 @@ final readonly class Summary
             }
             $text = $this->text($value, 2);
             if ($text !== null) {
-                $summary['text'] = mb_strlen($text) > self::LONGEST ? mb_substr($text, 0, self::LONGEST - 1) . '…' : $text;
+                $summary['text'] = self::cut($text, self::LONGEST);
             }
             $summary['full'] = $this->full($value, self::DEPTH);
         }
@@ -91,7 +94,7 @@ final readonly class Summary
         return match (true) {
             $value instanceof BrokenPipe => $value->exception->getMessage(),
             $value instanceof \Throwable => $value->getMessage(),
-            is_string($value) => '"' . (mb_strlen($value) > 40 ? mb_substr($value, 0, 39) . '…' : $value) . '"',
+            is_string($value) => '"' . self::cut($value, self::QUOTED) . '"',
             is_int($value), is_float($value) => (string) $value,
             is_bool($value) => $value ? 'true' : 'false',
             $value === null => 'null',
@@ -110,13 +113,13 @@ final readonly class Summary
     private function full(mixed $value, int $depth): mixed
     {
         if (is_string($value)) {
-            return mb_strlen($value) > self::CHARACTERS ? mb_substr($value, 0, self::CHARACTERS) . '…' : $value;
+            return self::cut($value, self::CHARACTERS);
         }
         if ($value === null || is_scalar($value)) {
             return $value;
         }
         if ($value instanceof \Throwable) {
-            return ['@' => $value::class, 'message' => $this->full($value->getMessage(), 0)];
+            return ['@' => $value::class, 'message' => self::cut($value->getMessage(), self::CHARACTERS)];
         }
         if ($depth === 0) {
             return is_object($value) ? ['@' => ClassName::short($value::class), '…' => true] : self::type($value);
@@ -193,6 +196,12 @@ final readonly class Summary
             is_array($value) => (array_is_list($value) ? 'list' : 'array') . '(' . count($value) . ')',
             default => get_debug_type($value),
         };
+    }
+
+    /** A string of at most that many characters: a longer one cut, ending with `…`. */
+    private static function cut(string $text, int $characters): string
+    {
+        return mb_strlen($text) > $characters ? mb_substr($text, 0, $characters - 1) . '…' : $text;
     }
 
     private static function normal(string $name): string

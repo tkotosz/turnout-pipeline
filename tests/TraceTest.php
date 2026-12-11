@@ -192,6 +192,40 @@ final class TraceTest extends TestCase
         }
     }
 
+    public function testARecorderKeepsNoValuesUnlessAskedTo(): void
+    {
+        $pipeline = Pipeline::for(Word::class)->pipe(static fn (Word $w): string => $w->value);
+        $recorder = new Recorder($pipeline);
+        $word = new Word('ada');
+        $trace = $recorder->trace($word, $pipeline->run($word, $recorder));
+
+        self::assertSame(['type' => 'Word'], $trace['input']);
+    }
+
+    public function testWhatAStepGivenANameLikeASecretGivesIsKeptAsStars(): void
+    {
+        $pipeline = Pipeline::for(Word::class)->pipe(static fn (Word $w): string => strrev($w->value), 'Hash the password');
+        $recorder = new Recorder($pipeline, values: true);
+        $word = new Word('ada');
+        $events = $recorder->trace($word, $pipeline->run($word, $recorder))['events'];
+
+        self::assertSame('***', $events[1]['value']['text'] ?? null);
+    }
+
+    public function testARunIsFailedWhenAStepGaveABrokenPipeThoughItWasHandled(): void
+    {
+        $pipeline = Pipeline::for(Word::class)
+            ->pipe(static fn (Word $w): Word|BrokenPipe => $w->value === 'ada' ? new BrokenPipe(new \RuntimeException('down'), 'step') : $w)
+            ->pipeError(#[NoThrow] static function (BrokenPipe $e): string {
+                return 'handled';
+            });
+        $recorder = new Recorder($pipeline);
+        $word = new Word('ada');
+        $trace = $recorder->trace($word, $pipeline->run($word, $recorder));
+
+        self::assertSame(['value', true], [$trace['outcome'], $trace['failed']]);
+    }
+
     public function testValuesAreLeftOutUnlessAskedFor(): void
     {
         $words = self::words();

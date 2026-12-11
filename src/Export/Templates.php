@@ -27,9 +27,8 @@ final class Templates
             return [];
         }
         $bound = [];
-        $whole = trim($pattern);
-        if (in_array($whole, $templates, true)) {
-            return [$whole => implode('|', $given)];
+        if (in_array($pattern, $templates, true)) {
+            return [$pattern => implode('|', $given)];
         }
         $parts = [];
         foreach ($given as $type) {
@@ -38,19 +37,18 @@ final class Templates
             }
         }
         foreach (TypeString::split($pattern) as $wanted) {
-            [$class, $arguments] = self::generic($wanted);
+            [$class, $arguments] = TypeString::generic($wanted);
             if ($arguments === []) {
                 continue;
             }
             foreach ($parts as $part) {
-                [$givenClass, $givenArguments] = self::generic($part);
+                [$givenClass, $givenArguments] = TypeString::generic($part);
                 if ($givenClass !== $class || count($givenArguments) !== count($arguments)) {
                     continue;
                 }
                 foreach ($arguments as $i => $argument) {
-                    $argument = trim($argument);
                     if (in_array($argument, $templates, true) && !isset($bound[$argument])) {
-                        $bound[$argument] = trim($givenArguments[$i]);
+                        $bound[$argument] = $givenArguments[$i];
                     }
                 }
             }
@@ -92,42 +90,10 @@ final class Templates
         if ($bound === []) {
             return $type;
         }
-        $names = implode('|', array_map(static fn (string $name): string => preg_quote($name, '~'), array_keys($bound)));
+        // template names are identifiers: nothing in them to escape
+        $names = implode('|', array_keys($bound));
 
         // a name alone: not part of a longer name, a class's namespace, a variable or a shape's key
-        return (string) preg_replace_callback("~(?<![\\w\\\\$])($names)(?![\\w\\\\]|\\s*:)~", static fn (array $m): string => $bound[$m[1]], $type);
-    }
-
-    /**
-     * A generic class and its type arguments, split at the commas outside brackets; no arguments
-     * for any other type.
-     *
-     * @return array{string, list<string>}
-     */
-    private static function generic(string $type): array
-    {
-        $type = trim($type);
-        $open = strpos($type, '<');
-        if ($open === false || !str_ends_with($type, '>')) {
-            return [$type, []];
-        }
-        $arguments = [];
-        $depth = 0;
-        $argument = '';
-        foreach (str_split(substr($type, $open + 1, -1)) as $char) {
-            $depth += match ($char) {
-                '<', '{', '(' => 1,
-                '>', '}', ')' => -1,
-                default => 0,
-            };
-            if ($char === ',' && $depth === 0) {
-                $arguments[] = $argument;
-                $argument = '';
-                continue;
-            }
-            $argument .= $char;
-        }
-
-        return [substr($type, 0, $open), [...$arguments, $argument]];
+        return (string) preg_replace_callback("~(?<![\\w\\\\$])(?:$names)(?![\\w\\\\]|\\s*:)~", static fn (array $m): string => $bound[$m[0]], $type);
     }
 }

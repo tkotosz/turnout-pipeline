@@ -72,8 +72,10 @@ final class PipelineExport
     {
         $exported = self::pipeline($pipeline, null);
         $version = substr(hash('sha256', json_encode(self::located($exported, null), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)), 0, 12);
-        $exported = self::located($exported, rtrim($root ?? '', '/'));
-        $types = TypeTable::of($pipeline, static fn (string $file): ?string => self::relative($file, rtrim($root ?? '', '/')));
+        // '': no root (files by their names only)
+        $root = rtrim($root ?? '', '/');
+        $exported = self::located($exported, $root);
+        $types = TypeTable::of($pipeline, static fn (string $file): ?string => self::relative($file, $root));
 
         return ['format' => self::FORMAT, 'name' => $exported['name'], 'version' => $version] + $exported + ($types === [] ? [] : ['types' => $types]);
     }
@@ -148,7 +150,7 @@ final class PipelineExport
                 $stage['value'] = $value;
             }
             $index = count($stages);
-            $value = $step->kind === 'handler' ? array_values(array_unique([...$value, ...$stage['value']])) : $stage['value'];
+            $value = $step->kind === 'handler' ? self::distinct([...$value, ...$stage['value']]) : $stage['value'];
             if ($step->kind === 'handler') {
                 $taken = Types::classes($step->inputType);
                 $still = [];
@@ -186,7 +188,7 @@ final class PipelineExport
             'name' => $pipeline->name,
             'inputType' => Types::short($pipeline->inputType),
             'value' => $value,
-            'errors' => array_values(array_unique(array_map(Types::short(...), $left))),
+            'errors' => self::distinct(array_map(Types::short(...), $left)),
             'throws' => $throws,
             'broken' => $broken,
             'stages' => array_map(static function (array $stage): array {
@@ -235,7 +237,7 @@ final class PipelineExport
         $real = realpath($file);
         $real = $real === false ? $file : $real;
         $base = realpath($root);
-        foreach (array_unique([$root, $base === false ? $root : $base]) as $folder) {
+        foreach ([$root, $base === false ? $root : $base] as $folder) {
             foreach ([$file, $real] as $path) {
                 if (str_starts_with($path, "$folder/")) {
                     return substr($path, strlen($folder) + 1);
@@ -305,7 +307,7 @@ final class PipelineExport
         ];
         if ($step->effects !== []) {
             // marked #[Effects]: the effects it yields, by short name
-            $stage['effects'] = array_values(array_unique(array_map(Types::short(...), $step->effects)));
+            $stage['effects'] = self::distinct(array_map(Types::short(...), $step->effects));
         }
         if ($step->file !== null) {
             // absolute here: of() makes it relative, and leaves it out of the version
@@ -316,30 +318,13 @@ final class PipelineExport
         $inside = [];
         switch ($step->kind) {
             case 'tee':
-                $nested = $step->holds[0] ?? null;
-                if ($nested === null) {
-                    break;
-                }
-                // a pipeline as a tee: the tee passes its own value on; the errors the pipeline
-                // can end with go on the error track (a domain error on its value track too)
-                $inside[] = $stage['pipeline'] = self::pipeline($nested, StageIds::held($id, 0));
-                $stage['title'] = $step->name ?? $nested->name;
-                [, $given] = self::sorted($stage['pipeline']['value'], $nested);
-                $stage['classes'] = array_values(array_unique([...self::left($nested), ...$given]));
-                break;
             case 'handler':
+            case 'pipeline':
+                // a pipeline held (a step, a tee or a handler given as a callable holds none)
                 $nested = $step->holds[0] ?? null;
                 if ($nested === null) {
                     break;
                 }
-                // a pipeline as a handler: it gives what its pipeline ends with, sorted by type
-                $inside[] = $stage['pipeline'] = self::pipeline($nested, StageIds::held($id, 0));
-                $stage['title'] = $step->name ?? $nested->name;
-                [$stage['value'], $given] = self::sorted($stage['pipeline']['value'], $nested);
-                $stage['classes'] = array_values(array_unique([...self::left($nested), ...$given]));
-                break;
-            case 'pipeline':
-                $nested = $step->holds[0] ?? throw new \LogicException('no pipeline');
                 $only = StageIds::constructUsedAsStep($step);
                 if ($only !== null) {
                     // a construct used as a step: the construct itself, under the step's id, what
@@ -349,33 +334,41 @@ final class PipelineExport
                     // `choose`, `each Item`, unless named: `Pipeline::choose(...)->named('Endpoints')`)
                     $construct['title'] = $step->name ?? $nested->name;
                     [$construct['value'], $given] = self::sorted($construct['value'], $nested);
-                    $construct['classes'] = array_values(array_unique([...$construct['classes'], ...$given]));
+                    $construct['classes'] = self::distinct([...$construct['classes'], ...$given]);
                     $construct['errors'] = array_map(Types::short(...), $construct['classes']);
 
                     return $construct;
                 }
-                // a pipeline as a step: it gives what it ends with, sorted by type
+                // what the pipeline ends with, sorted by type: a domain error on its value track (a
+                // handler pipeline giving back the error it took) goes on the error track; a tee
+                // passes its own value on
                 $inside[] = $stage['pipeline'] = self::pipeline($nested, StageIds::held($id, 0));
                 $stage['title'] = $step->name ?? $nested->name;
-                [$stage['value'], $given] = self::sorted($stage['pipeline']['value'], $nested);
-                $stage['classes'] = array_values(array_unique([...self::left($nested), ...$given]));
+                [$value, $given] = self::sorted($stage['pipeline']['value'], $nested);
+                if ($step->kind !== 'tee') {
+                    $stage['value'] = $value;
+                }
+                $stage['classes'] = self::distinct([...self::left($nested), ...$given]);
                 break;
             case 'each':
             case 'validateEach':
-                $nested = $step->holds[0] ?? throw new \LogicException('no pipeline');
+                $nested = $step->holds[0] ?? null;
+                if ($nested === null) {
+                    break;
+                }
                 $stage['title'] = ($step->kind === 'each' ? 'each ' : 'validate each ') . $nested->name;
                 $inside[] = $stage['pipeline'] = self::pipeline($nested, StageIds::held($id, 0));
                 $stage['value'] = array_map(static fn (string $item): string => "list<$item>", $stage['pipeline']['value']);
                 $stage['classes'] = $step->kind === 'each' ? self::left($nested) : self::collected(self::left($nested));
                 break;
             case 'choose':
-                $inside = $stage['choices'] = array_map(static fn (int|string $key, PipelineDescription $choice): array => self::pipeline($choice, StageIds::held($id, $key)), array_keys($step->holds), array_values($step->holds));
-                $stage['value'] = array_values(array_unique(array_merge(...array_map(static fn (array $choice): array => $choice['value'], $stage['choices']))));
+                $inside = $stage['choices'] = array_map(static fn (int|string $key, PipelineDescription $choice): array => self::pipeline($choice, StageIds::held($id, $key)), array_keys($step->holds), $step->holds);
+                $stage['value'] = self::distinct(array_merge(...array_map(static fn (array $choice): array => $choice['value'], $stage['choices'])));
                 $errors = [];
                 foreach ($step->holds as $choice) {
                     $errors = [...$errors, ...array_filter(self::left($choice), static fn (string $e): bool => !is_a($e, NotAccepted::class, true))];
                 }
-                $stage['classes'] = array_values(array_unique([...$errors, NoneAccepted::class]));
+                $stage['classes'] = self::distinct([...$errors, NoneAccepted::class]);
                 break;
             case 'all':
             case 'validateAll':
@@ -393,7 +386,7 @@ final class PipelineExport
                 foreach ($step->holds as $part) {
                     $errors = [...$errors, ...self::left($part)];
                 }
-                $stage['classes'] = array_values(array_unique($step->kind === 'all' ? $errors : self::collected($errors)));
+                $stage['classes'] = self::distinct($step->kind === 'all' ? $errors : self::collected($errors));
                 break;
         }
         if ($inside !== []) {
@@ -471,7 +464,7 @@ final class PipelineExport
                 }
             }
             if ($rest !== []) {
-                $values[] = count($rest) === count($parts) ? $type : implode('|', $rest);
+                $values[] = implode('|', $rest);
             }
         }
 
@@ -479,8 +472,9 @@ final class PipelineExport
     }
 
     /**
-     * The classes a pipeline and the pipelines it holds take, by short name: a value is a domain
-     * error only where a pipeline's input is one (a handler pipeline starts from the error it takes).
+     * The classes a pipeline takes, by short name: a value is a domain error only where a pipeline's
+     * input is one (a handler pipeline starts from the error it takes). The pipelines it holds sort
+     * their own results, so only its own input counts.
      *
      * @return array<string, string>
      */
@@ -490,13 +484,20 @@ final class PipelineExport
         foreach (Types::classes($pipeline->inputType) as $class) {
             $classes[Types::short($class)] = $class;
         }
-        foreach ($pipeline->steps as $step) {
-            foreach ($step->holds as $held) {
-                $classes += self::inputClasses($held);
-            }
-        }
 
         return $classes;
+    }
+
+    /**
+     * Each item once, in the order first given.
+     *
+     * @template T of string
+     * @param array<T> $items
+     * @return list<T>
+     */
+    private static function distinct(array $items): array
+    {
+        return array_values(array_unique($items));
     }
 
     /**
@@ -507,6 +508,6 @@ final class PipelineExport
      */
     private static function collected(array $errors): array
     {
-        return array_values(array_unique(array_map(static fn (string $e): string => is_a($e, BrokenPipe::class, true) ? $e : Invalid::class, $errors)));
+        return self::distinct(array_map(static fn (string $e): string => is_a($e, BrokenPipe::class, true) ? $e : Invalid::class, $errors));
     }
 }
