@@ -1,0 +1,8 @@
+# PHPStan's next major, previewed (bleedingEdge), for the weekly "Bleeding edge" workflow: what it
+# reports beyond the findings known today (phpstan-bleeding-edge-baseline.neon, regenerated with
+# `vendor/bin/phpstan analyse -c phpstan-bleeding-edge.neon --generate-baseline
+# phpstan-bleeding-edge-baseline.neon`) fails it, so a PHPStan change shows up before it is released.
+includes:
+    - phpstan.dist.neon
+    - vendor/phpstan/phpstan/conf/bleedingEdge.neon
+    - phpstan-bleeding-edge-baseline.neon

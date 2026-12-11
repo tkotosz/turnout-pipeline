@@ -10,3 +10,11 @@ parameters:
         - tests
     excludePaths:
         - tests/Fixtures
+    ignoreErrors:
+        # PipelineExport::stage() writes `errors` first only for its place in the JSON (the version
+        # hashes it) and sets it at the end; PHPStan's next major (bleedingEdge) reports the first
+        # write as never read. Not reported as unmatched today, when the rule doesn't exist yet.
+        -
+            identifier: array.offsetOverwritten
+            path: src/Export/PipelineExport.php
+            reportUnmatched: false
