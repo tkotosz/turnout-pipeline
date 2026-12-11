@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline;
 
+use Tkotosz\NoThrow\NoThrow;
+
 /**
- * How one kind of effect is answered, for AnswersBy:
+ * How one kind of effect is answered, for AnswersBy and `Pipeline::answering()`:
  *
  *     Answer::to(ConfirmDeletion::class, fn (ConfirmDeletion $q): ?bool => $terminal->confirm(...))
  *
@@ -20,6 +22,7 @@ final readonly class Answer
      * @param class-string<TEffect> $effect
      * @param \Closure(TEffect): mixed $answer
      */
+    #[NoThrow]
     private function __construct(public string $effect, public \Closure $answer)
     {
     }
@@ -30,6 +33,7 @@ final readonly class Answer
      * @param \Closure(TOf): (template-type<TOf, Effect, 'TAnswer'>|null) $answer
      * @return self<TOf>
      */
+    #[NoThrow]
     public static function to(string $effect, \Closure $answer): self
     {
         return new self($effect, $answer);

@@ -20,10 +20,11 @@ namespace Turnout\Pipeline\Description;
 final readonly class StepDescription
 {
     /**
-     * @param 'step'|'tee'|'handler'|'pipeline'|'choose'|'all'|'each'|'validateAll'|'validateEach' $kind
+     * @param 'step'|'tee'|'handler'|'pipeline'|'choose'|'all'|'each'|'validateAll'|'validateEach'|'answering' $kind
      * @param array<int|string, PipelineDescription> $holds
      * @param list<string> $templates
      * @param list<class-string> $effects
+     * @param string|null $answers `answering`: what makes its answers (a class, a function, a closure)
      */
     public function __construct(
         public string $kind,
@@ -37,6 +38,7 @@ final readonly class StepDescription
         public ?int $line = null,
         public array $templates = [],
         public array $effects = [],
+        public ?string $answers = null,
     ) {
     }
 }

@@ -16,7 +16,7 @@ use Turnout\Pipeline\Description\StepDescription;
  */
 final class StageIds
 {
-    private const array CONSTRUCTS = ['choose', 'all', 'validateAll', 'each', 'validateEach'];
+    private const array CONSTRUCTS = ['choose', 'all', 'validateAll', 'each', 'validateEach', 'answering'];
 
     public static function top(int $index): string
     {

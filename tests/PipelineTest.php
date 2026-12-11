@@ -824,6 +824,7 @@ final class PipelineTest extends TestCase
             [
                 '__invoke',
                 'all',
+                'answering',
                 'choose',
                 'describe',
                 'each',

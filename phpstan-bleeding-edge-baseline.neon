@@ -1,6 +1,12 @@
 parameters:
 	ignoreErrors:
 		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::pipe() expects (callable(mixed): Generator<int, Turnout\Pipeline\Tests\Effects\ConfirmDeletion, mixed, non-falsy-string>)|class-string, static-Closure(Turnout\Pipeline\Tests\Effects\Pattern): Generator<int, Turnout\Pipeline\Tests\Effects\ConfirmDeletion, mixed, non-falsy-string> given.'
+			identifier: argument.type
+			count: 1
+			path: tests/EffectsTest.php
+
+		-
 			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<Turnout\Pipeline\Tests\Effects\Matches,Turnout\Pipeline\Tests\Effects\Deleted,Turnout\Pipeline\BrokenPipe>::pipe() expects (callable(Turnout\Pipeline\Tests\Effects\Deleted): (list<mixed>|Turnout\Pipeline\DomainError))|class-string, Turnout\Pipeline\Pipeline<iterable, list<mixed>, Turnout\Pipeline\DomainError> given.'
 			identifier: argument.type
 			count: 1

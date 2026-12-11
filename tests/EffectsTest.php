@@ -137,6 +137,31 @@ final readonly class DeleteMatchesUnmarked
     }
 }
 
+/** The confirmation a request carries: the names it confirms, or none. */
+final readonly class Request
+{
+    /** @param list<string>|null $confirm */
+    public function __construct(public string $prefix, public ?array $confirm = null)
+    {
+    }
+}
+
+/** A request's confirmation as answers: yes when it confirms exactly the names found. */
+final readonly class ConfirmFromRequest
+{
+    /** @return list<Answer<*>> */
+    public function __invoke(Request $request): array
+    {
+        return [
+            Answer::to(
+                ConfirmDeletion::class,
+                static fn (ConfirmDeletion $q): ?bool
+                    => $request->confirm === null ? null : $request->confirm === $q->names,
+            ),
+        ];
+    }
+}
+
 final class EffectsTest extends TestCase
 {
     /** @return Pipeline<Pattern, Deleted, NotConfirmed|BrokenPipe> */
@@ -547,5 +572,218 @@ final class EffectsTest extends TestCase
         self::deleteMatching(new Store(['ada']))->run(new Pattern('a'), $observer, self::yes());
 
         self::assertSame(['ConfirmDeletion → true', 'Progress → NULL'], $observer->told);
+    }
+
+    /** @return Pipeline<Request, Deleted, NotConfirmed|BrokenPipe> */
+    private static function deleteRequested(Store $store): Pipeline
+    {
+        return Pipeline::for(Request::class, 'Delete what the request confirms')
+            ->pipe(static fn (Request $r): Pattern => new Pattern($r->prefix))
+            ->pipe(self::deleteMatching($store));
+    }
+
+    public function testAnsweringAnswersFromTheInputAndTheRestGoesOnToTheRunsAnswers(): void
+    {
+        $store = new Store(['ada', 'alan', 'grace']);
+        $reports = [];
+        $run = new AnswersBy(
+            Answer::to(ConfirmDeletion::class, static fn (ConfirmDeletion $q): bool => false),
+            Answer::to(Progress::class, static function (Progress $p) use (&$reports): null {
+                $reports[] = "$p->done/$p->total";
+
+                return null;
+            }),
+        );
+        $pipeline = Pipeline::for(Request::class)
+            ->pipe(Pipeline::answering(new ConfirmFromRequest(), self::deleteRequested($store)));
+
+        self::assertEquals(
+            new NotConfirmed(['ada', 'alan']),
+            $pipeline->run(new Request('a'), null, $run),
+            'the request confirms nothing: its own answer (null) wins over the run\'s',
+        );
+        self::assertEquals(
+            new NotConfirmed(['ada', 'alan']),
+            $pipeline->run(new Request('a', ['ada']), null, $run),
+            'it confirms other names',
+        );
+        self::assertSame(['ada', 'alan', 'grace'], $store->names);
+        self::assertEquals(
+            new Deleted(['ada', 'alan']),
+            $pipeline->run(new Request('a', ['ada', 'alan']), null, $run),
+        );
+        self::assertSame(['grace'], $store->names);
+        self::assertSame(['1/2', '2/2'], $reports, 'progress, not answered here, reached the run\'s answers');
+        self::assertSame([], $run->asked(), 'the question never reached the run\'s answers');
+        self::assertEquals(
+            new Deleted([]),
+            $pipeline->run(new Request('x', []), null),
+            'no answers given to the run: the scope\'s own still answer',
+        );
+    }
+
+    public function testTheNearestAnsweringAnswersAndTwoAnswerTheSameQuestionDifferently(): void
+    {
+        $item = Pipeline::for(Pattern::class)->pipe(#[Effects] static function (Pattern $p): \Generator {
+            $sure = yield from Ask::for(new ConfirmDeletion([$p->prefix]));
+
+            return $sure === true ? "$p->prefix deleted" : "$p->prefix kept";
+        });
+        $yes = static fn (Pattern $p): array
+            => [Answer::to(ConfirmDeletion::class, static fn (ConfirmDeletion $q): bool => true)];
+        $no = static fn (Pattern $p): array
+            => [Answer::to(ConfirmDeletion::class, static fn (ConfirmDeletion $q): bool => false)];
+        $pipeline = Pipeline::for(Pattern::class)->pipe(Pipeline::all([
+            'yes' => Pipeline::answering($yes, $item),
+            'no' => Pipeline::answering($no, $item),
+            'nested' => Pipeline::answering($yes, Pipeline::answering($no, $item)),
+            'none' => Pipeline::answering(static fn (Pattern $p): array => [], $item),
+        ]));
+
+        self::assertSame(
+            ['yes' => 'x deleted', 'no' => 'x kept', 'nested' => 'x kept', 'none' => 'x kept'],
+            $pipeline->run(new Pattern('x')),
+        );
+    }
+
+    public function testAnsweringAnswersByAParentClassOrInterfaceAndItsNullIsFinal(): void
+    {
+        $reports = [];
+        $run = new AnswersBy(
+            Answer::to(ConfirmDeletion::class, static fn (ConfirmDeletion $q): bool => true),
+            Answer::to(Progress::class, static function (Progress $p) use (&$reports): null {
+                $reports[] = 'the run\'s';
+
+                return null;
+            }),
+        );
+        $store = new Store(['ada']);
+        $pipeline = Pipeline::for(Request::class)->pipe(Pipeline::answering(
+            static fn (Request $r): array => [
+                Answer::to(Report::class, static function (Report $r) use (&$reports): null {
+                    $reports[] = 'the scope\'s';
+
+                    return null;
+                }),
+                Answer::to(ConfirmDeletion::class, static fn (ConfirmDeletion $q): ?bool => null),
+            ],
+            self::deleteRequested($store),
+        ));
+
+        self::assertEquals(
+            new NotConfirmed(['ada']),
+            $pipeline->run(new Request('a'), null, $run),
+            'the scope answers the question, null: the run\'s yes is never asked',
+        );
+        self::assertSame(['ada'], $store->names);
+        self::assertSame([], $run->asked());
+        self::assertSame([], $reports, 'no progress: nothing deleted');
+    }
+
+    public function testAnsweringNamedByClassIsMadeWhenResolved(): void
+    {
+        $store = new Store(['ada']);
+        $pipeline = Pipeline::for(Request::class)
+            ->pipe(Pipeline::answering(ConfirmFromRequest::class, self::deleteRequested($store)));
+
+        self::assertSame([ConfirmFromRequest::class], $pipeline->unresolved());
+        self::assertSame(
+            [ConfirmFromRequest::class],
+            Pipeline::answering(
+                ConfirmFromRequest::class,
+                Pipeline::answering(ConfirmFromRequest::class, self::deleteRequested($store)),
+            )->unresolved(),
+            'a class named twice is listed once',
+        );
+        $made = [];
+        $resolved = $pipeline->resolve(static function (string $class) use (&$made): object {
+            $made[] = $class;
+
+            return new $class();
+        });
+        self::assertSame([], $resolved->unresolved());
+        self::assertEquals(new Deleted(['ada']), $resolved->run(new Request('a', ['ada'])));
+        self::assertSame([ConfirmFromRequest::class], $made);
+        self::assertSame(
+            ConfirmFromRequest::class,
+            $resolved->describe()->steps[0]->holds[0]->steps[0]->answers,
+            'its label kept once made',
+        );
+    }
+
+    public function testAnsweringThatBreaksIsABrokenPipe(): void
+    {
+        $store = new Store(['ada']);
+        $throws = Pipeline::for(Request::class)->pipe(Pipeline::answering(
+            static fn (Request $r): array => throw new \RuntimeException('no session'),
+            self::deleteRequested($store),
+        ));
+        $notAnswers = Pipeline::for(Request::class)->pipe(Pipeline::answering(
+            /** @phpstan-ignore argument.type (what PHPStan refuses, checked at run time) */
+            static fn (Request $r): array => ['yes'],
+            self::deleteRequested($store),
+        ));
+
+        $broken = $throws->run(new Request('a', ['ada']));
+        self::assertInstanceOf(BrokenPipe::class, $broken);
+        self::assertSame('no session', $broken->exception->getMessage());
+        $broken = $notAnswers->run(new Request('a', ['ada']));
+        self::assertInstanceOf(BrokenPipe::class, $broken);
+        self::assertStringContainsString('gave array, not a list of Answer', $broken->exception->getMessage());
+        $given = [
+            'a string' => static fn (Request $r): string => 'yes',
+            'keyed answers' => static fn (Request $r): array
+                => ['yes' => Answer::to(ConfirmDeletion::class, static fn (ConfirmDeletion $q): bool => true)],
+        ];
+        foreach ($given as $what => $answers) {
+            /** @phpstan-ignore argument.type (what PHPStan refuses, checked at run time) */
+            $broken = Pipeline::for(Request::class)->pipe(Pipeline::answering($answers, self::deleteRequested($store)))
+                ->run(new Request('a', ['ada']));
+            self::assertInstanceOf(BrokenPipe::class, $broken, $what);
+            self::assertStringContainsString('not a list of Answer', $broken->exception->getMessage(), $what);
+        }
+        self::assertSame(['ada'], $store->names, 'the pipeline never ran');
+    }
+
+    public function testAnsweringIsGivenAnswersMakingNothingOrNamingNoClass(): void
+    {
+        $wrong = [Matches::class => 'has no __invoke()', 'no_such_function' => 'names no class'];
+        foreach ($wrong as $given => $message) {
+            try {
+                /** @phpstan-ignore argument.type (what PHPStan refuses, checked at run time) */
+                Pipeline::answering($given, Pipeline::for(Type::string()));
+                self::fail("$given taken");
+            } catch (\InvalidArgumentException $e) {
+                self::assertStringContainsString($message, $e->getMessage());
+            }
+        }
+    }
+
+    public function testAnsweringIsDescribedAndExportedHoldingItsPipelineAndNamingItsAnswers(): void
+    {
+        $pipeline = Pipeline::for(Request::class, 'Endpoint')
+            ->pipe(Pipeline::answering(ConfirmFromRequest::class, self::deleteRequested(new Store([]))))
+            ->pipeError(static fn (NotConfirmed $e): string => 'ask again');
+
+        $step = $pipeline->describe()->steps[0]->holds[0]->steps[0];
+        self::assertSame(
+            ['answering', ConfirmFromRequest::class, 'Delete what the request confirms'],
+            [$step->kind, $step->answers, $step->holds[0]->name],
+        );
+
+        $document = PipelineExport::of($pipeline->describe());
+        Documents::assertValid($document);
+        $stage = $document['stages'][0];
+        self::assertSame(
+            ['answering', 'Delete what the request confirms', ConfirmFromRequest::class, 'Request'],
+            [$stage['kind'], $stage['title'], $stage['answers'] ?? null, $stage['inputType']],
+        );
+        self::assertSame(
+            [['Deleted'], ['NotConfirmed'], true],
+            [$stage['value'], $stage['errors'], $stage['breaks']],
+        );
+        $held = $stage['pipeline'] ?? null;
+        self::assertSame('Delete what the request confirms', is_array($held) ? $held['name'] ?? null : null);
+        self::assertSame(['NotConfirmed' => '1'], (array) $stage['routes']);
     }
 }

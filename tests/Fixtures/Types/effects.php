@@ -83,3 +83,13 @@ assertType('Turnout\Pipeline\Pipeline<Turnout\Pipeline\Tests\Fixtures\Types\Effe
 // answers typed by the effect
 assertType('Turnout\Pipeline\Answer<Turnout\Pipeline\Tests\Fixtures\Types\Effects\Confirm>', Answer::to(Confirm::class, static fn (Confirm $q): bool => true));
 assertType('Turnout\\Pipeline\\Answer<Turnout\\Pipeline\\Progress>', Answer::to(Progress::class, static fn (Progress $p): Stop => new Stop()));
+
+// answering: what its pipeline gives, and a BrokenPipe when what makes the answers may throw
+/** @return list<Answer<*>> */
+function answers(Matches $m): array
+{
+    return [Answer::to(Confirm::class, static fn (Confirm $q): bool => true)];
+}
+$deleting = Pipeline::for(Matches::class)->pipe(new Delete());
+assertType('Turnout\Pipeline\Pipeline<Turnout\Pipeline\Tests\Fixtures\Types\Effects\Matches, Turnout\Pipeline\Tests\Fixtures\Types\Effects\Deleted, Turnout\Pipeline\BrokenPipe|Turnout\Pipeline\Tests\Fixtures\Types\Effects\NotConfirmed>', Pipeline::answering(answers(...), $deleting));
+assertType('Turnout\Pipeline\Pipeline<Turnout\Pipeline\Tests\Fixtures\Types\Effects\Matches, Turnout\Pipeline\Tests\Fixtures\Types\Effects\Deleted, Turnout\Pipeline\BrokenPipe|Turnout\Pipeline\Tests\Fixtures\Types\Effects\NotConfirmed>', Pipeline::for(Matches::class)->pipe(Pipeline::answering(answers(...), $deleting)));
