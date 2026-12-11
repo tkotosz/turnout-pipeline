@@ -250,9 +250,10 @@ A trace keeps none of these reports: a run that followed for an hour is a short 
 ## Answers of a part of a pipeline: `answering`
 
 `Pipeline::answering($answers, $pipeline)` runs a pipeline with answers of its own, made from its
-input: the questions its steps ask are answered by those first. What they do not answer (a progress
-report, another question) goes on to the answers of the run. The nearest `answering` answers, so
-two parts of one pipeline can answer the same question differently.
+input: the questions its steps ask are answered by those first. An effect none of them is for (a
+progress report, another question) goes on to the answers of the run. One they are for is theirs,
+even when the answer is `null` (not answered): the run's answers are not asked then. The nearest
+`answering` answers, so two parts of one pipeline can answer the same question differently.
 
 This is how a question is answered from a request: the request carries the answer, read with the
 rest of the input, and the part of the pipeline that runs on it answers from it.

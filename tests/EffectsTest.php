@@ -646,6 +646,40 @@ final class EffectsTest extends TestCase
         );
     }
 
+    public function testAnsweringAnswersByAParentClassOrInterfaceAndItsNullIsFinal(): void
+    {
+        $reports = [];
+        $run = new AnswersBy(
+            Answer::to(ConfirmDeletion::class, static fn (ConfirmDeletion $q): bool => true),
+            Answer::to(Progress::class, static function (Progress $p) use (&$reports): null {
+                $reports[] = 'the run\'s';
+
+                return null;
+            }),
+        );
+        $store = new Store(['ada']);
+        $pipeline = Pipeline::for(Request::class)->pipe(Pipeline::answering(
+            static fn (Request $r): array => [
+                Answer::to(Report::class, static function (Report $r) use (&$reports): null {
+                    $reports[] = 'the scope\'s';
+
+                    return null;
+                }),
+                Answer::to(ConfirmDeletion::class, static fn (ConfirmDeletion $q): ?bool => null),
+            ],
+            self::deleteRequested($store),
+        ));
+
+        self::assertEquals(
+            new NotConfirmed(['ada']),
+            $pipeline->run(new Request('a'), null, $run),
+            'the scope answers the question, null: the run\'s yes is never asked',
+        );
+        self::assertSame(['ada'], $store->names);
+        self::assertSame([], $run->asked());
+        self::assertSame([], $reports, 'no progress: nothing deleted');
+    }
+
     public function testAnsweringNamedByClassIsMadeWhenResolved(): void
     {
         $store = new Store(['ada']);
@@ -653,6 +687,14 @@ final class EffectsTest extends TestCase
             ->pipe(Pipeline::answering(ConfirmFromRequest::class, self::deleteRequested($store)));
 
         self::assertSame([ConfirmFromRequest::class], $pipeline->unresolved());
+        self::assertSame(
+            [ConfirmFromRequest::class],
+            Pipeline::answering(
+                ConfirmFromRequest::class,
+                Pipeline::answering(ConfirmFromRequest::class, self::deleteRequested($store)),
+            )->unresolved(),
+            'a class named twice is listed once',
+        );
         $made = [];
         $resolved = $pipeline->resolve(static function (string $class) use (&$made): object {
             $made[] = $class;
@@ -688,6 +730,18 @@ final class EffectsTest extends TestCase
         $broken = $notAnswers->run(new Request('a', ['ada']));
         self::assertInstanceOf(BrokenPipe::class, $broken);
         self::assertStringContainsString('gave array, not a list of Answer', $broken->exception->getMessage());
+        $given = [
+            'a string' => static fn (Request $r): string => 'yes',
+            'keyed answers' => static fn (Request $r): array
+                => ['yes' => Answer::to(ConfirmDeletion::class, static fn (ConfirmDeletion $q): bool => true)],
+        ];
+        foreach ($given as $what => $answers) {
+            /** @phpstan-ignore argument.type (what PHPStan refuses, checked at run time) */
+            $broken = Pipeline::for(Request::class)->pipe(Pipeline::answering($answers, self::deleteRequested($store)))
+                ->run(new Request('a', ['ada']));
+            self::assertInstanceOf(BrokenPipe::class, $broken, $what);
+            self::assertStringContainsString('not a list of Answer', $broken->exception->getMessage(), $what);
+        }
         self::assertSame(['ada'], $store->names, 'the pipeline never ran');
     }
 

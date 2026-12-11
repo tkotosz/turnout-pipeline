@@ -465,9 +465,10 @@ final readonly class Pipeline
     /**
      * A pipeline whose steps' questions (effects, see #[Effects]) are answered here: the answers
      * function is given the input and makes the answers (`Answer::to(...)`, each for one kind of
-     * effect); the pipeline then runs on the same input. An effect they do not answer (a progress
+     * effect); the pipeline then runs on the same input. An effect none of them is for (a progress
      * report, another question) goes on to the answers of the run: the console's, a test's, an
-     * enclosing `answering()`'s. It gives what the pipeline gives. An endpoint answers its
+     * enclosing `answering()`'s; one they are for is theirs, null (not answered) included. It gives
+     * what the pipeline gives. An endpoint answers its
      * questions from its own request this way:
      *
      *     Pipeline::answering(ConfirmFromRequest::class, $deleteWhatTheRequestConfirms)
