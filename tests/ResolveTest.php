@@ -254,6 +254,42 @@ final class ResolveTest extends TestCase
         Pipeline::for(Text::class)->pipe(Shout::class)->resolve(static fn (string $class): object => new Remember());
     }
 
+    public function testAPipelineStandsInForTheOneAClassMakesWhenTheResolverGivesIt(): void
+    {
+        $standIn = Pipeline::for(Text::class, 'stand-in')
+            ->pipe(static fn (Text $t): string => "stood in for {$t->value}");
+        $resolver = static fn (string $class): object => $class === ShoutText::class
+            ? $standIn
+            : self::resolver()($class);
+
+        $resolved = Pipeline::for(Text::class)->pipe(ShoutText::class)->resolve($resolver);
+
+        self::assertSame('stood in for hi', $resolved(new Text('hi')));
+        self::assertSame('stand-in', $resolved->describe()->steps[0]->holds[0]->name ?? null, 'described as itself');
+    }
+
+    public function testAPipelineStandsInWithinAConstructToo(): void
+    {
+        $standIn = Pipeline::for(Text::class)->pipe(static fn (Text $t): string => 'stood in');
+        $resolver = static fn (string $class): object => $class === ShoutText::class
+            ? $standIn
+            : self::resolver()($class);
+
+        $resolved = Pipeline::choose(ShoutText::class)->resolve($resolver);
+
+        self::assertSame('stood in', $resolved(new Text('hi')));
+    }
+
+    public function testAStepNamedByClassCanNotBeAPipeline(): void
+    {
+        $this->expectExceptionObject(
+            new \InvalidArgumentException('resolve: the resolver gives ' . Pipeline::class . ' for ' . Shout::class),
+        );
+        Pipeline::for(Text::class)
+            ->pipe(Shout::class)
+            ->resolve(static fn (string $class): object => Pipeline::for(Text::class));
+    }
+
     public function testAClassMakingItsOwnPipelineAgainIsAnError(): void
     {
         $this->expectExceptionObject(new \LogicException('resolve: Loop makes a pipeline that names Loop itself'));

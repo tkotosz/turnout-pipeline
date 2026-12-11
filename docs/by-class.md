@@ -119,7 +119,11 @@ picture are those of the pipeline built from the objects.
 - The resolver takes a class name and gives its object: a container's `get()`, or
   `fn (string $class): object => new $class()` when no class needs anything. It is asked once for
   each class, however often the pipeline names it.
-- An object of another class than the one named is an `\InvalidArgumentException`.
+- An object of another class than the one named is an `\InvalidArgumentException`, with one
+  exception: for a class named where a pipeline goes (a class that makes one), the resolver may
+  give a pipeline instead, which then stands in for the one the class makes. A test uses it to run
+  an endpoint with a stand-in for its use case. A step, an action or a handler named by class is
+  always the object of its class.
 - A pipeline naming no class is given back as it is.
 - `->unresolved()` lists the classes still to be resolved, each once, in the order named
   (empty for a pipeline built from objects, or resolved). The pipelines classes make are not known
