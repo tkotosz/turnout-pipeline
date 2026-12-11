@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Internal;
 
+use Turnout\Pipeline\Pipeline;
+
 /**
  * @internal One resolve() of a pipeline: the object for each class name, asked of the resolver
  * once; the stages each maker makes, made once and resolved in turn.
  */
 final class Resolving
 {
-    /** @var array<class-string, object> */
+    /** @var array<class-string, object> what the resolver gave, by class */
     private array $objects = [];
 
     /** @var array<class-string, Stages> */
@@ -47,7 +49,9 @@ final class Resolving
     }
 
     /**
-     * The stages of the pipeline a class makes, resolved.
+     * The stages of the pipeline a class makes, resolved. The resolver may give a pipeline for the
+     * class instead of an object of it: that pipeline stands in for the one the class makes (a test
+     * running an endpoint with a stand-in for its use case).
      *
      * @param class-string $class
      */
@@ -64,23 +68,42 @@ final class Resolving
             ));
         }
         $this->making[] = $class;
+        $given = $this->given($class);
+        $maker = $given instanceof Pipeline ? static fn (): Pipeline => $given : $this->callable($class);
 
-        return $this->made[$class] = ($this->make)($this->callable($class))->resolve($this);
+        return $this->made[$class] = ($this->make)($maker)->resolve($this);
     }
 
     /** @param class-string $class */
     private function object(string $class): object
     {
-        if (isset($this->objects[$class])) {
-            return $this->objects[$class];
-        }
-        $object = ($this->resolver)($class);
+        $object = $this->given($class);
         if (!$object instanceof $class) {
             throw new \InvalidArgumentException(
                 sprintf('resolve: the resolver gives %s for %s', get_debug_type($object), $class),
             );
         }
 
-        return $this->objects[$class] = $object;
+        return $object;
+    }
+
+    /**
+     * What the resolver gives for the class, asked once.
+     *
+     * @param class-string $class
+     */
+    private function given(string $class): object
+    {
+        if (isset($this->objects[$class])) {
+            return $this->objects[$class];
+        }
+        $given = ($this->resolver)($class);
+        if (!is_object($given)) {
+            throw new \InvalidArgumentException(
+                sprintf('resolve: the resolver gives %s for %s', get_debug_type($given), $class),
+            );
+        }
+
+        return $this->objects[$class] = $given;
     }
 }
