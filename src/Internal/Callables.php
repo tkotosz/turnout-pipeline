@@ -266,10 +266,12 @@ final class Callables
 
     /**
      * A type from PHPDoc: `@phpstan-return`, `@psalm-return` or `@return` (or `@param` for the
-     * parameter named), the type running to the first space outside brackets.
+     * parameter named, or `@var`), the type running to the first space outside brackets. A type
+     * may go on over lines inside brackets and before a `|` or `&`.
      */
-    private static function docType(string $doc, string $tag, ?string $parameter = null): ?string
+    public static function docType(string $doc, string $tag, ?string $parameter = null): ?string
     {
+        $doc = self::docText($doc);
         foreach (['phpstan-', 'psalm-', ''] as $prefix) {
             $at = 0;
             while (($found = strpos($doc, "@$prefix$tag", $at)) !== false) {
@@ -277,7 +279,7 @@ final class Callables
                 if (!ctype_space($doc[$at] ?? '')) {
                     continue;
                 }
-                $type = self::typeAt($doc, $at);
+                [$type, $end] = self::typeAt($doc, $at) ?? [null, $at];
                 if ($type === null) {
                     continue;
                 }
@@ -285,8 +287,8 @@ final class Callables
                     return $type;
                 }
                 // a @param names its parameter after the type
-                $after = substr($doc, $at + strspn($doc, " \t", $at) + strlen($type));
-                if (preg_match('/^\s+(?:\.\.\.)?\$(\w+)/', $after, $name) === 1 && $name[1] === $parameter) {
+                $named = preg_match('/^\s+(?:\.\.\.)?\$(\w+)/', substr($doc, $end), $name) === 1;
+                if ($named && $name[1] === $parameter) {
                     return $type;
                 }
             }
@@ -295,24 +297,56 @@ final class Callables
         return null;
     }
 
-    /** The type starting at a position (after spaces): up to the first space outside <>, {}, (). */
-    private static function typeAt(string $doc, int $at): ?string
+    /** A doc comment's text without the `*` starting each line, so a type can go on over lines. */
+    private static function docText(string $doc): string
     {
+        return (string) preg_replace('/^[ \t]*\*[ \t]?/m', '', $doc);
+    }
+
+    /**
+     * The type starting at a position (after spaces) and where it ends: up to the first space
+     * outside <>, {}, () that is not followed by a `|` or `&`. Spaces and line breaks inside brackets
+     * read as one space (none just inside a bracket), and a comma before a closing bracket is
+     * left out, so a type written over several lines reads as written on one.
+     *
+     * @return array{string, int}|null
+     */
+    private static function typeAt(string $doc, int $at): ?array
+    {
+        $at += strspn($doc, " \t", $at);
         $depth = 0;
         $type = '';
-        foreach (str_split(ltrim(substr($doc, $at), " \t")) as $char) {
-            if ($depth === 0 && ctype_space($char)) {
-                break;
+        $length = strlen($doc);
+        for ($i = $at; $i < $length; $i++) {
+            $char = $doc[$i];
+            if (ctype_space($char)) {
+                $spaces = strspn($doc, " \t\r\n", $i);
+                $next = $doc[$i + $spaces] ?? '';
+                $joined = in_array($next, ['|', '&'], true);
+                if ($depth === 0 && !$joined) {
+                    break;
+                }
+                // inside brackets: one space, none just inside a bracket
+                $opened = in_array(substr($type, -1), ['<', '{', '('], true);
+                $closing = in_array($next, ['>', '}', ')'], true);
+                if (!$joined && !$opened && !$closing) {
+                    $type .= ' ';
+                }
+                $i += $spaces - 1;
+                continue;
             }
             $depth += match ($char) {
                 '<', '{', '(' => 1,
                 '>', '}', ')' => -1,
                 default => 0,
             };
+            if (in_array($char, ['>', '}', ')'], true) && str_ends_with($type, ',')) {
+                $type = substr($type, 0, -1);
+            }
             $type .= $char;
         }
 
-        return $type === '' || $type[0] === '$' ? null : $type;
+        return $type === '' || $type[0] === '$' ? null : [$type, $i];
     }
 
     /**

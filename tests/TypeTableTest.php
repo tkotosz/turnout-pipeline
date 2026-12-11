@@ -49,9 +49,22 @@ final readonly class Fields
      */
     public array $labels;
 
-    /** @param array<string, int> $counts by name */
-    public function __construct(public array $counts, public int $plain = 0)
+    /**
+     * @var array{
+     *     name: string,
+     *     tags: list<string>,
+     * }
+     */
+    public array $shape;
+
+    /**
+     * @param array<string, int> $counts by name
+     * @param list<int>
+     *     |null $limits
+     */
+    public function __construct(public array $counts, public ?array $limits = null, public int $plain = 0)
     {
+        $this->shape = ['name' => '', 'tags' => []];
         $this->labels = [];
     }
 }
@@ -147,7 +160,9 @@ final class TypeTableTest extends TestCase
 
         self::assertSame([
             ['name' => 'labels', 'type' => 'list<string>'],
+            ['name' => 'shape', 'type' => 'array{name: string, tags: list<string>}'],
             ['name' => 'counts', 'type' => 'array<string, int>'],
+            ['name' => 'limits', 'type' => 'list<int>|null'],
             ['name' => 'plain', 'type' => 'int'],
         ], $types['Fields']['fields'] ?? null);
     }

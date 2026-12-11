@@ -6,6 +6,7 @@ namespace Turnout\Pipeline\Export;
 
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Description\PipelineDescription;
+use Turnout\Pipeline\Internal\Callables;
 use Turnout\Pipeline\Invalid;
 use Turnout\Pipeline\NoneAccepted;
 use Turnout\Pipeline\NotAccepted;
@@ -183,22 +184,15 @@ final class TypeTable
      */
     private static function fields(\ReflectionClass $class): array
     {
-        $params = [];
-        $constructor = $class->getConstructor();
-        if ($constructor !== null) {
-            preg_match_all('/@param\s+(.+?)\s+\$(\w+)/', (string) $constructor->getDocComment(), $tags, PREG_SET_ORDER);
-            foreach ($tags as [, $type, $name]) {
-                $params[$name] = $type;
-            }
-        }
+        $constructor = (string) $class->getConstructor()?->getDocComment();
         $fields = [];
         foreach ($class->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {
             if ($property->isStatic()) {
                 continue;
             }
-            $type = preg_match('/@var\s+(.+?)(\s+\$\w+)?\s*(\*\/|$)/m', (string) $property->getDocComment(), $var) === 1
-                ? $var[1]
-                : ($params[$property->getName()] ?? (string) $property->getType());
+            $type = Callables::docType((string) $property->getDocComment(), 'var')
+                ?? Callables::docType($constructor, 'param', $property->getName())
+                ?? (string) $property->getType();
             $fields[] = ['name' => $property->getName(), 'type' => Types::short($type === '' ? 'mixed' : $type)];
         }
 

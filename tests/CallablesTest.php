@@ -216,6 +216,38 @@ final class Shapes
     }
 }
 
+final class Wrapped
+{
+    /**
+     * @param list<int>
+     *     |array{
+     *         first: int,
+     *         rest: list<int>,
+     *     } $items
+     * @return \Countable
+     *     &\Traversable<
+     *         string,
+     *         int,
+     *     >
+     */
+    public function __invoke(array $items): \Countable&\Traversable
+    {
+        return new \ArrayIterator([]);
+    }
+}
+
+final class OnOneLine
+{
+    /**
+     * @param list<int>|array{first: int, rest: list<int>} $items
+     * @return \Countable&\Traversable<string, int>
+     */
+    public function __invoke(array $items): \Countable&\Traversable
+    {
+        return new \ArrayIterator([]);
+    }
+}
+
 final class Fluent
 {
     /** @return $this */
@@ -360,6 +392,15 @@ final class CallablesTest extends TestCase
             ['callable(int, string):bool', 'array{a: int, b: string}'],
             [Callables::input(Shapes::class), Callables::output(Shapes::class)],
             'spaces inside brackets',
+        );
+        self::assertSame(
+            [Callables::input(OnOneLine::class), Callables::output(OnOneLine::class)],
+            [Callables::input(Wrapped::class), Callables::output(Wrapped::class)],
+            'a type wrapped over lines, inside brackets and before | and &, reads as written on one',
+        );
+        self::assertSame(
+            ['list<int>|array{first: int, rest: list<int>}', 'Traversable<string, int>'],
+            [Callables::input(Wrapped::class), Callables::output(Wrapped::class)],
         );
         self::assertSame(Fluent::class, Callables::output(Fluent::class), '$this: the native type, self as its class');
         self::assertSame(
