@@ -8,16 +8,16 @@
     "packages": [
         {
             "name": "tkotosz/no-throw",
-            "version": "1.0.0",
+            "version": "1.0.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tkotosz/no-throw.git",
-                "reference": "525ca244bba68c49239efabf8e255ea33d950d0a"
+                "reference": "c75ce8a306c7b766881243e27b1df3a1c5fc0f87"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tkotosz/no-throw/zipball/525ca244bba68c49239efabf8e255ea33d950d0a",
-                "reference": "525ca244bba68c49239efabf8e255ea33d950d0a",
+                "url": "https://api.github.com/repos/tkotosz/no-throw/zipball/c75ce8a306c7b766881243e27b1df3a1c5fc0f87",
+                "reference": "c75ce8a306c7b766881243e27b1df3a1c5fc0f87",
                 "shasum": ""
             },
             "require": {
@@ -25,7 +25,8 @@
             },
             "require-dev": {
                 "phpstan/phpstan": "^2.4",
-                "phpunit/phpunit": "^13.5"
+                "phpunit/phpunit": "^13.5",
+                "squizlabs/php_codesniffer": "^4.0"
             },
             "type": "library",
             "autoload": {
@@ -46,23 +47,23 @@
             ],
             "support": {
                 "issues": "https://github.com/tkotosz/no-throw/issues",
-                "source": "https://github.com/tkotosz/no-throw/tree/1.0.0"
+                "source": "https://github.com/tkotosz/no-throw/tree/1.0.1"
             },
-            "time": "2026-12-10T18:06:47+00:00",
-            "published-time": "2026-12-10T18:08:19+00:00"
+            "time": "2026-12-11T17:43:53+00:00",
+            "published-time": "2026-12-11T17:44:54+00:00"
         },
         {
             "name": "tkotosz/types",
-            "version": "1.0.0",
+            "version": "1.0.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tkotosz/types.git",
-                "reference": "73ad40f9d45c9db62d651b6c60db4856aaeafb90"
+                "reference": "3ff5815b24d042dd977285ea29f38bff008d89de"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tkotosz/types/zipball/73ad40f9d45c9db62d651b6c60db4856aaeafb90",
-                "reference": "73ad40f9d45c9db62d651b6c60db4856aaeafb90",
+                "url": "https://api.github.com/repos/tkotosz/types/zipball/3ff5815b24d042dd977285ea29f38bff008d89de",
+                "reference": "3ff5815b24d042dd977285ea29f38bff008d89de",
                 "shasum": ""
             },
             "require": {
@@ -70,7 +71,8 @@
             },
             "require-dev": {
                 "phpstan/phpstan": "^2.4",
-                "phpunit/phpunit": "^13.5"
+                "phpunit/phpunit": "^13.5",
+                "squizlabs/php_codesniffer": "^4.0"
             },
             "type": "library",
             "autoload": {
@@ -91,10 +93,10 @@
             ],
             "support": {
                 "issues": "https://github.com/tkotosz/types/issues",
-                "source": "https://github.com/tkotosz/types/tree/1.0.0"
+                "source": "https://github.com/tkotosz/types/tree/1.0.1"
             },
-            "time": "2026-12-10T17:54:14+00:00",
-            "published-time": "2026-12-10T17:59:35+00:00"
+            "time": "2026-12-11T17:45:02+00:00",
+            "published-time": "2026-12-11T17:46:09+00:00"
         }
     ],
     "packages-dev": [
@@ -156,7 +158,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-08-11T10:17:44+00:00"
+            "time": "2026-08-11T10:17:44+00:00",
+            "published-time": "2026-08-11T10:29:20+00:00"
         },
         {
             "name": "nikic/php-parser",
@@ -213,7 +216,8 @@
                 "issues": "https://github.com/nikic/PHP-Parser/issues",
                 "source": "https://github.com/nikic/PHP-Parser/tree/v5.10.0"
             },
-            "time": "2026-11-28T17:47:43+00:00"
+            "time": "2026-11-28T17:47:43+00:00",
+            "published-time": "2026-11-28T17:48:41+00:00"
         },
         {
             "name": "opis/json-schema",
@@ -278,7 +282,8 @@
                 "issues": "https://github.com/opis/json-schema/issues",
                 "source": "https://github.com/opis/json-schema/tree/2.6.3"
             },
-            "time": "2026-11-24T20:14:32+00:00"
+            "time": "2026-11-24T20:14:32+00:00",
+            "published-time": "2026-11-24T20:18:28+00:00"
         },
         {
             "name": "opis/string",
@@ -340,7 +345,8 @@
                 "issues": "https://github.com/opis/string/issues",
                 "source": "https://github.com/opis/string/tree/2.2.0"
             },
-            "time": "2026-11-24T21:41:01+00:00"
+            "time": "2026-11-24T21:41:01+00:00",
+            "published-time": "2026-11-24T21:46:44+00:00"
         },
         {
             "name": "opis/uri",
@@ -403,7 +409,8 @@
                 "issues": "https://github.com/opis/uri/issues",
                 "source": "https://github.com/opis/uri/tree/1.2.0"
             },
-            "time": "2026-11-24T20:01:02+00:00"
+            "time": "2026-11-24T20:01:02+00:00",
+            "published-time": "2026-11-24T20:08:31+00:00"
         },
         {
             "name": "phar-io/manifest",
@@ -470,7 +477,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2024-03-03T12:33:53+00:00"
+            "time": "2024-03-03T12:33:53+00:00",
+            "published-time": "2024-03-03T12:39:44+00:00"
         },
         {
             "name": "phar-io/version",
@@ -521,7 +529,8 @@
                 "issues": "https://github.com/phar-io/version/issues",
                 "source": "https://github.com/phar-io/version/tree/3.2.1"
             },
-            "time": "2022-02-21T01:04:05+00:00"
+            "time": "2022-02-21T01:04:05+00:00",
+            "published-time": "2022-02-21T01:04:30+00:00"
         },
         {
             "name": "phpstan/phpstan",
@@ -671,7 +680,8 @@
                     "type": "thanks_dev"
                 }
             ],
-            "time": "2026-12-08T13:03:24+00:00"
+            "time": "2026-12-08T13:03:24+00:00",
+            "published-time": "2026-12-08T13:04:37+00:00"
         },
         {
             "name": "phpunit/php-file-iterator",
@@ -744,7 +754,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-08-25T14:47:43+00:00"
+            "time": "2026-08-25T14:47:43+00:00",
+            "published-time": "2026-08-25T14:48:49+00:00"
         },
         {
             "name": "phpunit/php-invoker",
@@ -820,7 +831,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-02-06T04:34:47+00:00"
+            "time": "2026-02-06T04:34:47+00:00",
+            "published-time": "2026-02-06T04:35:29+00:00"
         },
         {
             "name": "phpunit/php-text-template",
@@ -892,7 +904,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-10-03T04:54:24+00:00"
+            "time": "2026-10-03T04:54:24+00:00",
+            "published-time": "2026-10-03T04:54:39+00:00"
         },
         {
             "name": "phpunit/php-timer",
@@ -964,7 +977,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-02-06T04:37:53+00:00"
+            "time": "2026-02-06T04:37:53+00:00",
+            "published-time": "2026-02-06T04:38:39+00:00"
         },
         {
             "name": "phpunit/phpunit",
@@ -1057,7 +1071,8 @@
                     "type": "other"
                 }
             ],
-            "time": "2026-12-08T13:06:29+00:00"
+            "time": "2026-12-08T13:06:29+00:00",
+            "published-time": "2026-12-08T13:08:53+00:00"
         },
         {
             "name": "sebastian/cli-parser",
@@ -1126,7 +1141,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-08-01T04:27:14+00:00"
+            "time": "2026-08-01T04:27:14+00:00",
+            "published-time": "2026-08-01T04:29:01+00:00"
         },
         {
             "name": "sebastian/comparator",
@@ -1218,7 +1234,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-08-07T07:23:13+00:00"
+            "time": "2026-08-07T07:23:13+00:00",
+            "published-time": "2026-08-07T07:23:29+00:00"
         },
         {
             "name": "sebastian/complexity",
@@ -1288,7 +1305,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-02-06T04:41:32+00:00"
+            "time": "2026-02-06T04:41:32+00:00",
+            "published-time": "2026-02-06T04:41:49+00:00"
         },
         {
             "name": "sebastian/diff",
@@ -1367,7 +1385,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-08-25T15:38:55+00:00"
+            "time": "2026-08-25T15:38:55+00:00",
+            "published-time": "2026-08-25T15:39:44+00:00"
         },
         {
             "name": "sebastian/environment",
@@ -1443,7 +1462,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-10-01T12:37:56+00:00"
+            "time": "2026-10-01T12:37:56+00:00",
+            "published-time": "2026-10-01T12:38:48+00:00"
         },
         {
             "name": "sebastian/exporter",
@@ -1533,7 +1553,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-08-07T07:22:06+00:00"
+            "time": "2026-08-07T07:22:06+00:00",
+            "published-time": "2026-08-07T07:23:47+00:00"
         },
         {
             "name": "sebastian/file-filter",
@@ -1602,7 +1623,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-04-22T07:20:04+00:00"
+            "time": "2026-04-22T07:20:04+00:00",
+            "published-time": "2026-04-22T07:20:25+00:00"
         },
         {
             "name": "sebastian/git-state",
@@ -1671,7 +1693,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-10-21T05:59:52+00:00"
+            "time": "2026-10-21T05:59:52+00:00",
+            "published-time": "2026-10-21T06:01:28+00:00"
         },
         {
             "name": "sebastian/global-state",
@@ -1745,7 +1768,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-06-01T15:11:33+00:00"
+            "time": "2026-06-01T15:11:33+00:00",
+            "published-time": "2026-06-01T15:20:45+00:00"
         },
         {
             "name": "sebastian/lines-of-code",
@@ -1815,7 +1839,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-07-09T08:42:34+00:00"
+            "time": "2026-07-09T08:42:34+00:00",
+            "published-time": "2026-07-09T08:44:06+00:00"
         },
         {
             "name": "sebastian/object-enumerator",
@@ -1884,7 +1909,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-08-13T07:05:05+00:00"
+            "time": "2026-08-13T07:05:05+00:00",
+            "published-time": "2026-08-13T07:07:58+00:00"
         },
         {
             "name": "sebastian/object-reflector",
@@ -1952,7 +1978,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-08-13T06:34:36+00:00"
+            "time": "2026-08-13T06:34:36+00:00",
+            "published-time": "2026-08-13T06:39:22+00:00"
         },
         {
             "name": "sebastian/recursion-context",
@@ -2028,7 +2055,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-08-03T05:58:12+00:00"
+            "time": "2026-08-03T05:58:12+00:00",
+            "published-time": "2026-08-03T05:59:59+00:00"
         },
         {
             "name": "sebastian/type",
@@ -2097,7 +2125,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-08-10T08:00:57+00:00"
+            "time": "2026-08-10T08:00:57+00:00",
+            "published-time": "2026-08-10T08:01:43+00:00"
         },
         {
             "name": "sebastian/version",
@@ -2163,7 +2192,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-09T06:31:27+00:00"
+            "time": "2026-11-09T06:31:27+00:00",
+            "published-time": "2026-11-09T06:31:50+00:00"
         },
         {
             "name": "sebastian/version-requirement",
@@ -2232,7 +2262,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-10-30T08:44:29+00:00"
+            "time": "2026-10-30T08:44:29+00:00",
+            "published-time": "2026-10-30T08:45:17+00:00"
         },
         {
             "name": "squizlabs/php_codesniffer",
@@ -2369,20 +2400,21 @@
                     "type": "github"
                 }
             ],
-            "time": "2024-10-20T05:08:20+00:00"
+            "time": "2024-10-20T05:08:20+00:00",
+            "published-time": "2024-10-20T05:09:39+00:00"
         },
         {
             "name": "tkotosz/phpstan-no-throw",
-            "version": "1.0.0",
+            "version": "1.0.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tkotosz/phpstan-no-throw.git",
-                "reference": "14d71f35cabc1faf327dd4a837e7b7b2b72b1299"
+                "reference": "8023f99f85ccf90abeee4cb0d339e11451c48b6b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tkotosz/phpstan-no-throw/zipball/14d71f35cabc1faf327dd4a837e7b7b2b72b1299",
-                "reference": "14d71f35cabc1faf327dd4a837e7b7b2b72b1299",
+                "url": "https://api.github.com/repos/tkotosz/phpstan-no-throw/zipball/8023f99f85ccf90abeee4cb0d339e11451c48b6b",
+                "reference": "8023f99f85ccf90abeee4cb0d339e11451c48b6b",
                 "shasum": ""
             },
             "require": {
@@ -2391,6 +2423,7 @@
             },
             "require-dev": {
                 "phpunit/phpunit": "^13.5",
+                "squizlabs/php_codesniffer": "^4.0",
                 "tkotosz/no-throw": "^1.0"
             },
             "type": "phpstan-extension",
@@ -2420,23 +2453,23 @@
             ],
             "support": {
                 "issues": "https://github.com/tkotosz/phpstan-no-throw/issues",
-                "source": "https://github.com/tkotosz/phpstan-no-throw/tree/1.0.0"
+                "source": "https://github.com/tkotosz/phpstan-no-throw/tree/1.0.1"
             },
-            "time": "2026-12-10T19:16:44+00:00",
-            "published-time": "2026-12-10T19:19:59+00:00"
+            "time": "2026-12-11T17:46:51+00:00",
+            "published-time": "2026-12-11T17:48:52+00:00"
         },
         {
             "name": "tkotosz/phpstan-utility-types",
-            "version": "1.0.0",
+            "version": "1.0.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tkotosz/phpstan-utility-types.git",
-                "reference": "720f65ebb5c1c4861010b1395fa22e54019326e4"
+                "reference": "5cf8646d1e7a603c29df79b2d380fc64ac5d93be"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tkotosz/phpstan-utility-types/zipball/720f65ebb5c1c4861010b1395fa22e54019326e4",
-                "reference": "720f65ebb5c1c4861010b1395fa22e54019326e4",
+                "url": "https://api.github.com/repos/tkotosz/phpstan-utility-types/zipball/5cf8646d1e7a603c29df79b2d380fc64ac5d93be",
+                "reference": "5cf8646d1e7a603c29df79b2d380fc64ac5d93be",
                 "shasum": ""
             },
             "require": {
@@ -2444,7 +2477,8 @@
                 "phpstan/phpstan": "^2.4"
             },
             "require-dev": {
-                "phpunit/phpunit": "^13.5"
+                "phpunit/phpunit": "^13.5",
+                "squizlabs/php_codesniffer": "^4.0"
             },
             "type": "phpstan-extension",
             "extra": {
@@ -2473,10 +2507,10 @@
             ],
             "support": {
                 "issues": "https://github.com/tkotosz/phpstan-utility-types/issues",
-                "source": "https://github.com/tkotosz/phpstan-utility-types/tree/1.0.0"
+                "source": "https://github.com/tkotosz/phpstan-utility-types/tree/1.0.1"
             },
-            "time": "2026-12-10T18:22:22+00:00",
-            "published-time": "2026-12-10T18:32:49+00:00"
+            "time": "2026-12-11T17:45:25+00:00",
+            "published-time": "2026-12-11T17:47:46+00:00"
         },
         {
             "name": "tkotosz/turnout-phpstan",
@@ -2484,7 +2518,7 @@
             "dist": {
                 "type": "path",
                 "url": "../phpstan-extension",
-                "reference": "daa1221fd7f7cbecc92cdec4f92a86de6d70af03"
+                "reference": "ca71532a64cdde86d695f95d7f689208ca7d164f"
             },
             "require": {
                 "php": ">=8.4",
@@ -2494,6 +2528,7 @@
             },
             "require-dev": {
                 "phpunit/phpunit": "^13.5",
+                "squizlabs/php_codesniffer": "^4.0",
                 "tkotosz/turnout": "dev-main",
                 "tkotosz/turnout-pipeline": "dev-main"
             },
@@ -2538,7 +2573,7 @@
             "dist": {
                 "type": "path",
                 "url": "../schemas",
-                "reference": "b177a2a64da82b9396f87b1cc80aa77dfe23184f"
+                "reference": "c122b333d0cc23a1a8e2b50a47dfb90270b3c37b"
             },
             "require": {
                 "php": ">=8.4"
@@ -2546,7 +2581,8 @@
             "require-dev": {
                 "opis/json-schema": "^2.6",
                 "phpstan/phpstan": "^2.4",
-                "phpunit/phpunit": "^13.5"
+                "phpunit/phpunit": "^13.5",
+                "squizlabs/php_codesniffer": "^4.0"
             },
             "type": "library",
             "autoload": {
