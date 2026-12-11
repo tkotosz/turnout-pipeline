@@ -7,6 +7,7 @@ namespace Turnout\Pipeline;
 use Tkotosz\Types\Type;
 use Turnout\Pipeline\Description\PipelineDescription;
 use Turnout\Pipeline\Internal\AllStage;
+use Turnout\Pipeline\Internal\AnsweringStage;
 use Turnout\Pipeline\Internal\Callables;
 use Turnout\Pipeline\Internal\ChooseStage;
 use Turnout\Pipeline\Internal\ClassName;
@@ -30,8 +31,9 @@ use Turnout\Pipeline\Internal\ValidateEachStage;
  * growing as steps are added and shrinking as handlers recover (see the PHPStan extension that
  * comes with it).
  *
- * The constructs (`choose()`, `each()`, `all()`, `validateAll()`, `validateEach()`) are the few
- * ways a flow leaves a straight line. Each gives a pipeline, so it is a step itself and
+ * The constructs (`choose()`, `each()`, `all()`, `validateAll()`, `validateEach()`, and
+ * `answering()`, which gives a pipeline answers of its own) are the few ways a flow leaves a
+ * straight line. Each gives a pipeline, so it is a step itself and
  * constructs nest.
  *
  * A step, a handler or a pipeline may be named by its class (`->pipe(SaveUser::class)`): the
@@ -461,6 +463,39 @@ final readonly class Pipeline
     }
 
     /**
+     * A pipeline whose steps' questions (effects, see #[Effects]) are answered here: the answers
+     * function is given the input and makes the answers (`Answer::to(...)`, each for one kind of
+     * effect); the pipeline then runs on the same input. An effect they do not answer (a progress
+     * report, another question) goes on to the answers of the run: the console's, a test's, an
+     * enclosing `answering()`'s. It gives what the pipeline gives. An endpoint answers its
+     * questions from its own request this way:
+     *
+     *     Pipeline::answering(ConfirmFromRequest::class, $deleteWhatTheRequestConfirms)
+     *
+     * The answers function is called once each time the construct runs, before the pipeline; an
+     * exception from it is a BrokenPipe, as a step's is.
+     *
+     * @template TAnsweredIn
+     * @template TAnsweredOut
+     * @template TAnsweredErr of DomainError
+     * @param (callable(TAnsweredIn): list<Answer<*>>)|class-string $answers a callable, or a class with such an
+     *     `__invoke()` (made when the pipeline is resolved, as a step named by class is)
+     * @param Pipeline<TAnsweredIn, TAnsweredOut, TAnsweredErr>
+     *     |(callable(): Pipeline<TAnsweredIn, TAnsweredOut, TAnsweredErr>)
+     *     |class-string $pipeline the pipeline, or what makes it (as `choose()` takes)
+     * @return Pipeline<TAnsweredIn, TAnsweredOut, TAnsweredErr|DeclaredThrows<'answers', BrokenPipe>>
+     */
+    public static function answering(callable|string $answers, self|callable|string $pipeline): self
+    {
+        self::makesAnswers($answers);
+
+        /** @var Pipeline<TAnsweredIn, TAnsweredOut, TAnsweredErr|DeclaredThrows<'answers', BrokenPipe>> */
+        return self::of(
+            new AnsweringStage(self::stagesOf('answering', $pipeline), $answers, null, ...self::calledAt()),
+        );
+    }
+
+    /**
      * Where a construct is written: the file and line of the call to `choose()`, `all()`, … (the
      * frame before the construct's own), for its description.
      *
@@ -511,6 +546,29 @@ final readonly class Pipeline
         }
 
         return false;
+    }
+
+    /**
+     * Checks what `answering()` is given to make the answers: a callable, or a class with
+     * `__invoke()`. Errors name what is wrong (PHPStan checks it; this, for code it does not see).
+     */
+    private static function makesAnswers(callable|string $answers): void
+    {
+        if (Callables::isClass($answers)) {
+            if (!method_exists($answers, '__invoke')) {
+                throw new \InvalidArgumentException(sprintf(
+                    'answering: %s has no __invoke(): it makes no answers',
+                    ClassName::short($answers),
+                ));
+            }
+
+            return;
+        }
+        if (!is_callable($answers)) {
+            throw new \InvalidArgumentException(
+                sprintf("answering: '%s' names no class, and is no callable", $answers),
+            );
+        }
     }
 
     /**

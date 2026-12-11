@@ -584,3 +584,4 @@ bad rows: 2, 4
 | many items, report every one that fails | `Pipeline::validateEach()` |
 | independent work on one input, the values by name | `Pipeline::all()` |
 | checks on one input, report every problem | `Pipeline::validateAll()` |
+| questions answered from a part's own input (a request) | `Pipeline::answering()` ([Steps that yield effects](effects.md)) |

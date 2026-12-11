@@ -7,7 +7,7 @@ each one, and the answer goes back into the step. What the generator returns is 
 a value, or a domain error, as any step gives.
 
 The step knows nothing of who answers. A console asks on the terminal, an HTTP endpoint reads the
-answer from the request, and a test writes the answers out. The step yields the same effects in
+answer from its request (`Pipeline::answering()`), and a test writes the answers out. The step yields the same effects in
 every case.
 
 ```php
@@ -235,7 +235,8 @@ A trace keeps none of these reports: a run that followed for an hour is a short 
 ## Answering them
 
 - **`Answers`**: answers a run's effects, given to `run($input, $observer, $answers)`. Effects reach
-  nested pipelines and every construct. `$pipeline($input)` runs with none: every answer is `null`.
+  nested pipelines and every construct; `Pipeline::answering()` gives a part of a pipeline answers
+  of its own (below). `$pipeline($input)` runs with none: every answer is `null`.
 - **`AnswersBy(Answer ...$answers)`**: the first `Answer` for the effect's class (or a class it
   extends, an interface it implements) answers it; none answers `null`. It keeps the questions it
   was asked, reports left out: `$answers->asked()`.
@@ -245,6 +246,116 @@ A trace keeps none of these reports: a run that followed for an hour is a short 
 - **An answer that throws** (a terminal gone) is a `BrokenPipe` of the step that asked. A step
   yielding effects can always end that way, so it is not marked `#[NoThrow]` (PHPStan reports a
   `yield` in code declaring it throws nothing).
+
+## Answers of a part of a pipeline: `answering`
+
+`Pipeline::answering($answers, $pipeline)` runs a pipeline with answers of its own, made from its
+input: the questions its steps ask are answered by those first. What they do not answer (a progress
+report, another question) goes on to the answers of the run. The nearest `answering` answers, so
+two parts of one pipeline can answer the same question differently.
+
+This is how a question is answered from a request: the request carries the answer, read with the
+rest of the input, and the part of the pipeline that runs on it answers from it.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use Turnout\Pipeline\Answer;
+use Turnout\Pipeline\Ask;
+use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\Effect;
+use Turnout\Pipeline\Effects;
+use Turnout\Pipeline\Pipeline;
+
+require 'vendor/autoload.php';
+
+/** @implements Effect<bool> */
+final readonly class ConfirmDeletion implements Effect
+{
+    /** @param list<string> $names */
+    public function __construct(public array $names)
+    {
+    }
+}
+
+final readonly class NotConfirmed implements DomainError
+{
+    /** @param list<string> $names */
+    public function __construct(public array $names)
+    {
+    }
+}
+
+/** A request to delete users: the names it confirms, once it has been shown them. */
+final readonly class DeleteRequest
+{
+    /** @param list<string>|null $confirm */
+    public function __construct(public string $prefix, public ?array $confirm = null)
+    {
+    }
+}
+
+final readonly class DeleteMatches
+{
+    /** @return \Generator<int, ConfirmDeletion, mixed, string|NotConfirmed> */
+    #[Effects]
+    public function __invoke(DeleteRequest $request): \Generator
+    {
+        $names = array_values(array_filter(
+            ['ada', 'alan', 'grace'],
+            static fn (string $name): bool => str_starts_with($name, $request->prefix),
+        ));
+        $confirmed = yield from Ask::for(new ConfirmDeletion($names));
+
+        return $confirmed === true ? 'deleted ' . implode(', ', $names) : new NotConfirmed($names);
+    }
+}
+
+/** The request's confirmation as the answer: yes for exactly the names it was shown. */
+final readonly class ConfirmFromRequest
+{
+    /** @return list<Answer<*>> */
+    public function __invoke(DeleteRequest $request): array
+    {
+        return [
+            Answer::to(
+                ConfirmDeletion::class,
+                static fn (ConfirmDeletion $q): ?bool
+                    => $request->confirm === null ? null : $request->confirm === $q->names,
+            ),
+        ];
+    }
+}
+
+$endpoint = Pipeline::for(DeleteRequest::class)
+    ->pipe(Pipeline::answering(
+        new ConfirmFromRequest(),
+        Pipeline::for(DeleteRequest::class)->pipe(new DeleteMatches()),
+    ))
+    ->pipeError(static fn (NotConfirmed $e): string => 'confirm ' . implode(', ', $e->names));
+
+foreach ([new DeleteRequest('a'), new DeleteRequest('a', ['ada', 'alan'])] as $request) {
+    $answer = $endpoint($request);
+    echo is_string($answer) ? $answer : 'broken', "\n";
+}
+```
+
+```text
+confirm ada, alan
+deleted ada, alan
+```
+
+- **What makes the answers**: a callable given the input, or a class with such an `__invoke()`
+  named by class (made when the pipeline is resolved, as a step is). It is called once each time
+  the construct runs, before its pipeline; an exception from it is a `BrokenPipe`.
+- **Tests**: an `AnswersBy` given to the run sees only the questions that reach it.
+- **Over HTTP, a question means running again.** A request cannot stop to ask: the first run ends
+  with the step's error (the question unanswered), and the client sends the request again with the
+  answer. Everything before the question runs twice, so ask before any change is made: a step that
+  writes, then asks, writes on the request that only gets the question. A question carrying what
+  was found, answered yes only for exactly that, also catches what changed in between.
 
 ## Testing a step that asks
 

@@ -28,7 +28,8 @@ use Turnout\Pipeline\NotAccepted;
  *   after it that takes it, or `out`.
  * - A handler also lists the errors it `takes`; its value goes on to the next stage of the value
  *   track, as a step's does. A pipeline used as a handler or a tee is held as `pipeline`.
- * - A nested pipeline (`pipeline`, `each`, `validateEach`) holds it as `pipeline`; `choose` holds
+ * - A nested pipeline (`pipeline`, `each`, `validateEach`, `answering`) holds it as `pipeline`;
+ *   `answering` also names what makes its `answers` (a class, a function, a closure); `choose` holds
  *   its `choices`; `all` and `validateAll` hold their `parts`, each under its name (`name`), and
  *   give their values by name (`array{user: User, orders: Orders}`).
  * - Where a stage is written, when known: its `file` (relative to the root the export is given,
@@ -411,6 +412,18 @@ final class PipelineExport
                 }
                 $stage['classes'] = self::distinct([...self::left($nested), ...$given]);
                 break;
+            case 'answering':
+                $nested = $step->holds[0] ?? null;
+                if ($nested === null) {
+                    break;
+                }
+                // the pipeline it runs, with answers of its own: it gives what that pipeline gives
+                $stage['answers'] = $step->answers ?? '';
+                $inside[] = $stage['pipeline'] = self::pipeline($nested, StageIds::held($id, 0));
+                $stage['title'] = $nested->name;
+                [$stage['value'], $given] = self::sorted($stage['pipeline']['value'], $nested);
+                $stage['classes'] = self::distinct([...self::left($nested), ...$given]);
+                break;
             case 'each':
             case 'validateEach':
                 $nested = $step->holds[0] ?? null;
@@ -473,6 +486,8 @@ final class PipelineExport
             foreach ($inside as $held) {
                 $stage['breaks'] = $stage['breaks'] || $held['broken'];
             }
+            // and what makes the answers of an `answering`, run as a step is
+            $stage['breaks'] = $stage['breaks'] || $step->kind === 'answering';
         }
         $stage['errors'] = array_map(Types::short(...), $stage['classes']);
 
