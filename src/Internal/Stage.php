@@ -19,7 +19,10 @@ interface Stage
 
     public function describe(): StepDescription;
 
-    /** The stage with every class it names replaced by its object (or the pipeline it makes); itself when it names none. */
+    /**
+     * The stage with every class it names replaced by its object (or the pipeline it makes); itself when it
+     * names none.
+     */
     public function resolve(Resolving $resolving): Stage;
 
     /** @return list<class-string> the classes it names, still to be resolved, nested ones included */

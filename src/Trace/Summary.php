@@ -45,7 +45,10 @@ final readonly class Summary
      */
     public function __construct(private bool $values = false, private array $describers = [], array $secrets = [])
     {
-        $this->secrets = array_values(array_filter(array_map(self::normal(...), $secrets), static fn (string $s): bool => $s !== ''));
+        $this->secrets = array_values(array_filter(
+            array_map(self::normal(...), $secrets),
+            static fn (string $s): bool => $s !== '',
+        ));
     }
 
     /**
@@ -81,7 +84,8 @@ final readonly class Summary
     {
         $name = self::normal($name);
 
-        return $name !== '' && array_any($this->secrets, static fn (string $secret): bool => str_contains($name, $secret));
+        return $name !== ''
+            && array_any($this->secrets, static fn (string $secret): bool => str_contains($name, $secret));
     }
 
     /**
@@ -160,7 +164,11 @@ final readonly class Summary
         $all = $this->fields($value);
         $fields = [];
         foreach (array_slice($all, 0, self::FIELDS, true) as $name => $field) {
-            $fields[] = "$name: " . ($this->isSecret((string) $name) ? self::MASKED : ($this->text($field, $depth - 1) ?? get_debug_type($field)));
+            $fields[] = "$name: " . (
+                $this->isSecret((string) $name)
+                    ? self::MASKED
+                    : ($this->text($field, $depth - 1) ?? get_debug_type($field))
+            );
         }
         $more = count($all) > self::FIELDS ? ', …' : '';
 

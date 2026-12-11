@@ -54,7 +54,10 @@ final class Call
         }
 
         return match (true) {
-            $input instanceof Effect => sprintf('%s is an effect, given on as a value: the step yielding it is not marked #[Effects]', ClassName::short($input::class)),
+            $input instanceof Effect => sprintf(
+                '%s is an effect, given on as a value: the step yielding it is not marked #[Effects]',
+                ClassName::short($input::class),
+            ),
             $input instanceof \Generator => 'it was given a generator: ' . Driven::HINT,
             default => null,
         };

@@ -29,6 +29,12 @@ final class Documents
         Assert::assertInstanceOf(\stdClass::class, $schema);
         $error = new Validator()->validate($data, $schema)->error();
 
-        Assert::assertNull($error, $error === null ? '' : "$format: " . json_encode(new ErrorFormatter()->formatKeyed($error), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        Assert::assertNull(
+            $error,
+            $error === null ? '' : "$format: " . json_encode(
+                new ErrorFormatter()->formatKeyed($error),
+                JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES,
+            ),
+        );
     }
 }

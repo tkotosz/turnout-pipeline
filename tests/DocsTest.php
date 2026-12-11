@@ -48,14 +48,25 @@ final class DocsTest extends TestCase
             }
             $image = $snippet['shot']['image'];
             $drawn[] = "images/$image.png";
-            self::assertStringContainsString("](images/$image.png)", (string) file_get_contents($snippet['page']), "{$snippet['name']} is drawn on its page");
-            self::assertFileExists("$root/docs/images/$image.png", "{$snippet['name']}'s picture is made: npm run e2e -- --docs in the viewer");
+            self::assertStringContainsString(
+                "](images/$image.png)",
+                (string) file_get_contents($snippet['page']),
+                "{$snippet['name']} is drawn on its page",
+            );
+            self::assertFileExists(
+                "$root/docs/images/$image.png",
+                "{$snippet['name']}'s picture is made: npm run e2e -- --docs in the viewer",
+            );
         }
         // every picture of a page is of a snippet, or of the example application (named example-…)
         foreach (glob($root . '/docs/*.md') ?: [] as $page) {
             preg_match_all('#\]\((images/[^)]+\.png)\)#', (string) file_get_contents($page), $images);
             foreach ($images[1] as $image) {
-                self::assertTrue(in_array($image, $drawn, true) || str_starts_with($image, 'images/example-'), basename($page) . " shows $image: of a snippet (`// Viewer:`) or of the example application (example-…)");
+                self::assertTrue(
+                    in_array($image, $drawn, true) || str_starts_with($image, 'images/example-'),
+                    basename($page)
+                    . " shows $image: of a snippet (`// Viewer:`) or of the example application (example-…)",
+                );
                 self::assertFileExists("$root/docs/$image");
             }
         }
@@ -82,7 +93,10 @@ final class DocsTest extends TestCase
         if ($expected === null) {
             self::assertSame([], $reported, "PHPStan accepts $name");
         } else {
-            self::assertNotEmpty(array_filter($reported, static fn (string $message): bool => str_contains($message, $expected)), "PHPStan reports on $name: $expected; it reported: " . implode(' / ', $reported));
+            self::assertNotEmpty(
+                array_filter($reported, static fn (string $message): bool => str_contains($message, $expected)),
+                "PHPStan reports on $name: $expected; it reported: " . implode(' / ', $reported),
+            );
         }
     }
 
@@ -106,7 +120,8 @@ final class DocsTest extends TestCase
         $root = dirname(__DIR__);
         Snippets::write();
         $command = sprintf(
-            'cd %1$s && vendor/bin/phpstan clear-result-cache -c tests/docs.neon >/dev/null 2>&1; vendor/bin/phpstan analyse --no-progress --error-format=json -c tests/docs.neon %2$s 2>/dev/null',
+            'cd %1$s && vendor/bin/phpstan clear-result-cache -c tests/docs.neon >/dev/null 2>&1; '
+            . 'vendor/bin/phpstan analyse --no-progress --error-format=json -c tests/docs.neon %2$s 2>/dev/null',
             escapeshellarg($root),
             escapeshellarg(Snippets::FOLDER),
         );
@@ -118,7 +133,10 @@ final class DocsTest extends TestCase
         foreach ($output['files'] as $file => $result) {
             self::assertIsArray($result);
             self::assertIsArray($result['messages']);
-            $reported[(string) $file] = array_values(array_map(static fn (mixed $m): string => is_array($m) && is_string($m['message'] ?? null) ? $m['message'] : '', $result['messages']));
+            $reported[(string) $file] = array_values(array_map(
+                static fn (mixed $m): string => is_array($m) && is_string($m['message'] ?? null) ? $m['message'] : '',
+                $result['messages'],
+            ));
         }
 
         return self::$reported = $reported;

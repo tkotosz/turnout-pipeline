@@ -19,17 +19,26 @@ use Turnout\Pipeline\ObservesEffects;
 final class Driven
 {
     /** What to do when a step that may yield effects is not marked. */
-    public const string HINT = 'if the step before yields effects (progress, questions), mark its __invoke() #[Effects]';
+    public const string HINT =
+        'if the step before yields effects (progress, questions), mark its __invoke() #[Effects]';
 
     public static function run(mixed $generator, StepDescription $step, ?Observer $observer, ?Answers $answers): mixed
     {
         if (!$generator instanceof \Generator) {
-            throw new \LogicException(sprintf('%s is marked #[Effects] but gave %s, not a generator', ClassName::short($step->label), get_debug_type($generator)));
+            throw new \LogicException(sprintf(
+                '%s is marked #[Effects] but gave %s, not a generator',
+                ClassName::short($step->label),
+                get_debug_type($generator),
+            ));
         }
         while ($generator->valid()) {
             $effect = $generator->current();
             if (!$effect instanceof Effect) {
-                throw new \LogicException(sprintf('%s yielded %s, not an Effect: a step marked #[Effects] yields only effects', ClassName::short($step->label), get_debug_type($effect)));
+                throw new \LogicException(sprintf(
+                    '%s yielded %s, not an Effect: a step marked #[Effects] yields only effects',
+                    ClassName::short($step->label),
+                    get_debug_type($effect),
+                ));
             }
             try {
                 $answer = $answers?->answer($effect);
@@ -58,7 +67,10 @@ final class Driven
         }
 
         return new BrokenPipe(
-            new \LogicException(sprintf('%s gave a generator, which never runs: an action is run for what it does', ClassName::short($step->label))),
+            new \LogicException(sprintf(
+                '%s gave a generator, which never runs: an action is run for what it does',
+                ClassName::short($step->label),
+            )),
             $step->label,
             $step->name,
             'if it yields effects (progress, questions), mark its __invoke() #[Effects]',

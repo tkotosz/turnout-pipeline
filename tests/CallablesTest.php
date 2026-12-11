@@ -311,13 +311,24 @@ final class CallablesTest extends TestCase
     public function testAnObjectNamesItselfUnlessItsNameIsEmptyOrBroken(): void
     {
         self::assertSame([null, null], [Callables::name(new Silent()), Callables::name(new Unnamable())]);
-        self::assertSame([null, null], [Callables::name('strtoupper'), Callables::name(static fn (): string => 'x')], 'a function, a closure');
+        self::assertSame(
+            [null, null],
+            [Callables::name('strtoupper'), Callables::name(static fn (): string => 'x')],
+            'a function, a closure',
+        );
     }
 
     public function testAFunctionOrMethodNamedByAStringIsReadAsWritten(): void
     {
-        self::assertSame(['string', 'string'], [Callables::input('strtoupper'), Callables::input(Methods::class . '::shout')]);
-        self::assertSame(Methods::class, Callables::output(Methods::class . '::make'), 'a method by name: read as its class\'s, self its class');
+        self::assertSame(
+            ['string', 'string'],
+            [Callables::input('strtoupper'), Callables::input(Methods::class . '::shout')],
+        );
+        self::assertSame(
+            Methods::class,
+            Callables::output(Methods::class . '::make'),
+            'a method by name: read as its class\'s, self its class',
+        );
         self::assertSame([null, null], Callables::location('strtoupper'), 'a built-in function: no file');
         self::assertSame([null, null], Callables::madeAt(null));
     }
@@ -340,18 +351,37 @@ final class CallablesTest extends TestCase
 
     public function testThePhpDocTypeIsReadAsWrittenItsShortNamesInFull(): void
     {
-        self::assertSame(['list<int>', 'list<int>'], [Callables::input(Tagged::class), Callables::output(Tagged::class)], 'the parameter named, the PHPStan tag first');
-        self::assertSame(['callable(int, string):bool', 'array{a: int, b: string}'], [Callables::input(Shapes::class), Callables::output(Shapes::class)], 'spaces inside brackets');
+        self::assertSame(
+            ['list<int>', 'list<int>'],
+            [Callables::input(Tagged::class), Callables::output(Tagged::class)],
+            'the parameter named, the PHPStan tag first',
+        );
+        self::assertSame(
+            ['callable(int, string):bool', 'array{a: int, b: string}'],
+            [Callables::input(Shapes::class), Callables::output(Shapes::class)],
+            'spaces inside brackets',
+        );
         self::assertSame(Fluent::class, Callables::output(Fluent::class), '$this: the native type, self as its class');
-        self::assertSame([BaseStep::class, ChildStep::class], [Callables::input(ChildStep::class), Callables::output(ChildStep::class)], 'parent and static as their classes');
+        self::assertSame(
+            [BaseStep::class, ChildStep::class],
+            [Callables::input(ChildStep::class), Callables::output(ChildStep::class)],
+            'parent and static as their classes',
+        );
         self::assertSame('?' . Word::class, Callables::input(Nullable::class), 'nullable, kept so');
         self::assertSame(Retryable::class, Callables::input(ByInterface::class), 'an interface');
-        self::assertSame(['list<int>', 'Countable'], [Callables::output(TaggedLate::class), Callables::input(Backslashed::class)], 'a tag only starting like @return; a class written with a backslash');
+        self::assertSame(
+            ['list<int>', 'Countable'],
+            [Callables::output(TaggedLate::class), Callables::input(Backslashed::class)],
+            'a tag only starting like @return; a class written with a backslash',
+        );
     }
 
     public function testTheTemplatesOfTheMethodAndOfItsClassEachOnce(): void
     {
-        self::assertSame([['T'], ['T', 'U']], [Callables::templates(GenericClass::class), Callables::templates(TemplateTwice::class)]);
+        self::assertSame(
+            [['T'], ['T', 'U']],
+            [Callables::templates(GenericClass::class), Callables::templates(TemplateTwice::class)],
+        );
     }
 
     public function testAStepMarkedEffectsYieldsTheEffectsItsGeneratorNamesAndGivesWhatItReturns(): void
@@ -369,11 +399,21 @@ final class CallablesTest extends TestCase
             Callables::effects(YieldsAndGives::class),
             Callables::effects(NotMarked::class),
         ]);
-        self::assertSame(['mixed', Word::class], [Callables::output(YieldsAndIsSent::class), Callables::output(YieldsAndGives::class)]);
+        self::assertSame(
+            ['mixed', Word::class],
+            [Callables::output(YieldsAndIsSent::class), Callables::output(YieldsAndGives::class)],
+        );
     }
 
     public function testOnlyAClassWhoseInvokeTakesNothingAndReturnsAPipelineMakesOne(): void
     {
-        self::assertSame([true, false, false], [Callables::makesAPipeline(MakesOne::class), Callables::makesAPipeline(TakesAWord::class), Callables::makesAPipeline(GivesAUnion::class)]);
+        self::assertSame(
+            [true, false, false],
+            [
+                Callables::makesAPipeline(MakesOne::class),
+                Callables::makesAPipeline(TakesAWord::class),
+                Callables::makesAPipeline(GivesAUnion::class),
+            ],
+        );
     }
 }

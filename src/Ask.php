@@ -20,7 +20,10 @@ final class Ask
      */
     public static function for(Effect $effect): \Generator
     {
-        /** @var template-type<TEffect, Effect, 'TAnswer'>|null $answer what the run's Answers gave, checked by Answer::to() */
+        /**
+         * @var template-type<TEffect, Effect, 'TAnswer'>|null $answer what the run's Answers gave, checked by
+         *     Answer::to()
+         */
         $answer = yield $effect;
 
         return $answer;

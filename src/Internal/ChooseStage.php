@@ -20,7 +20,15 @@ final readonly class ChooseStage implements Construct
     /** @param non-empty-list<Stages> $choices */
     public function __construct(private array $choices, ?string $file = null, ?int $line = null)
     {
-        $this->description = new StepDescription('choose', 'choose', $choices[0]->describe()->inputType, 'mixed', array_map(static fn (Stages $choice) => $choice->describe(), $choices), file: $file, line: $line);
+        $this->description = new StepDescription(
+            'choose',
+            'choose',
+            $choices[0]->describe()->inputType,
+            'mixed',
+            array_map(static fn (Stages $choice) => $choice->describe(), $choices),
+            file: $file,
+            line: $line,
+        );
     }
 
     public function run(mixed $value, ?Observer $observer, ?Answers $answers): mixed
@@ -30,18 +38,23 @@ final readonly class ChooseStage implements Construct
         }
         $choices = $this->choices;
 
-        return Call::through($this->description, $value, $observer, static function () use ($choices, $value, $observer, $answers): mixed {
-            $declined = [];
-            foreach ($choices as $choice) {
-                $result = $choice->run($value, $observer, $answers);
-                if (!$result instanceof Failed || !$result->error instanceof NotAccepted) {
-                    return $result;
+        return Call::through(
+            $this->description,
+            $value,
+            $observer,
+            static function () use ($choices, $value, $observer, $answers): mixed {
+                $declined = [];
+                foreach ($choices as $choice) {
+                    $result = $choice->run($value, $observer, $answers);
+                    if (!$result instanceof Failed || !$result->error instanceof NotAccepted) {
+                        return $result;
+                    }
+                    $declined[] = $result->error;
                 }
-                $declined[] = $result->error;
-            }
 
-            return new Failed(new NoneAccepted($declined));
-        });
+                return new Failed(new NoneAccepted($declined));
+            },
+        );
     }
 
     public function describe(): StepDescription
@@ -61,7 +74,13 @@ final readonly class ChooseStage implements Construct
 
     public function resolve(Resolving $resolving): Stage
     {
-        return $this->unresolved() === [] ? $this : new self(array_map(static fn (Stages $stages): Stages => $stages->resolve($resolving), $this->choices), $this->description->file, $this->description->line);
+        return $this->unresolved() === []
+            ? $this
+            : new self(
+                array_map(static fn (Stages $stages): Stages => $stages->resolve($resolving), $this->choices),
+                $this->description->file,
+                $this->description->line,
+            );
     }
 
     public function unresolved(): array

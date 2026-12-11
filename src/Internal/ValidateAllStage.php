@@ -22,7 +22,15 @@ final readonly class ValidateAllStage implements Construct
     public function __construct(private array $parts, ?string $file = null, ?int $line = null)
     {
         $first = $parts[array_key_first($parts)];
-        $this->description = new StepDescription('validateAll', 'validate all', $first->describe()->inputType, 'array', array_map(static fn (Stages $part) => $part->describe(), $parts), file: $file, line: $line);
+        $this->description = new StepDescription(
+            'validateAll',
+            'validate all',
+            $first->describe()->inputType,
+            'array',
+            array_map(static fn (Stages $part) => $part->describe(), $parts),
+            file: $file,
+            line: $line,
+        );
     }
 
     public function run(mixed $value, ?Observer $observer, ?Answers $answers): mixed
@@ -32,9 +40,18 @@ final readonly class ValidateAllStage implements Construct
         }
         $parts = $this->parts;
 
-        return Call::through($this->description, $value, $observer, static function () use ($parts, $value, $observer, $answers): mixed {
-            return Collect::run(array_map(static fn (Stages $part): array => [$part, $value], $parts), $observer, $answers);
-        });
+        return Call::through(
+            $this->description,
+            $value,
+            $observer,
+            static function () use ($parts, $value, $observer, $answers): mixed {
+                return Collect::run(
+                    array_map(static fn (Stages $part): array => [$part, $value], $parts),
+                    $observer,
+                    $answers,
+                );
+            },
+        );
     }
 
     public function describe(): StepDescription
@@ -54,11 +71,20 @@ final readonly class ValidateAllStage implements Construct
 
     public function resolve(Resolving $resolving): Stage
     {
-        return $this->unresolved() === [] ? $this : new self(array_map(static fn (Stages $stages): Stages => $stages->resolve($resolving), $this->parts), $this->description->file, $this->description->line);
+        return $this->unresolved() === []
+            ? $this
+            : new self(
+                array_map(static fn (Stages $stages): Stages => $stages->resolve($resolving), $this->parts),
+                $this->description->file,
+                $this->description->line,
+            );
     }
 
     public function unresolved(): array
     {
-        return Stages::together(array_values(array_map(static fn (Stages $stages): array => $stages->unresolved(), $this->parts)));
+        return Stages::together(array_values(array_map(
+            static fn (Stages $stages): array => $stages->unresolved(),
+            $this->parts,
+        )));
     }
 }

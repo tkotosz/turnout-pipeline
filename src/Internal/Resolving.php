@@ -57,7 +57,11 @@ final class Resolving
             return $this->made[$class];
         }
         if (in_array($class, $this->making, true)) {
-            throw new \LogicException(sprintf('resolve: %s makes a pipeline that names %s itself', ClassName::short($class), ClassName::short($class)));
+            throw new \LogicException(sprintf(
+                'resolve: %s makes a pipeline that names %s itself',
+                ClassName::short($class),
+                ClassName::short($class),
+            ));
         }
         $this->making[] = $class;
 
@@ -72,7 +76,9 @@ final class Resolving
         }
         $object = ($this->resolver)($class);
         if (!$object instanceof $class) {
-            throw new \InvalidArgumentException(sprintf('resolve: the resolver gives %s for %s', get_debug_type($object), $class));
+            throw new \InvalidArgumentException(
+                sprintf('resolve: the resolver gives %s for %s', get_debug_type($object), $class),
+            );
         }
 
         return $this->objects[$class] = $object;

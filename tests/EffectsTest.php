@@ -95,7 +95,10 @@ final readonly class FindMatches
 
     public function __invoke(Pattern $pattern): Matches
     {
-        return new Matches(array_values(array_filter($this->store->names, static fn (string $n): bool => str_starts_with($n, $pattern->prefix))));
+        return new Matches(array_values(array_filter(
+            $this->store->names,
+            static fn (string $n): bool => str_starts_with($n, $pattern->prefix),
+        )));
     }
 }
 
@@ -139,7 +142,9 @@ final class EffectsTest extends TestCase
     /** @return Pipeline<Pattern, Deleted, NotConfirmed|BrokenPipe> */
     private static function deleteMatching(Store $store): Pipeline
     {
-        return Pipeline::for(Pattern::class, 'Delete matching')->pipe(new FindMatches($store))->pipe(new DeleteMatches($store));
+        return Pipeline::for(Pattern::class, 'Delete matching')
+            ->pipe(new FindMatches($store))
+            ->pipe(new DeleteMatches($store));
     }
 
     private static function yes(): AnswersBy
@@ -152,9 +157,16 @@ final class EffectsTest extends TestCase
         $store = new Store(['ada', 'alan', 'grace']);
         $answers = self::yes();
 
-        self::assertEquals(new Deleted(['ada', 'alan']), self::deleteMatching($store)->run(new Pattern('a'), null, $answers));
+        self::assertEquals(
+            new Deleted(['ada', 'alan']),
+            self::deleteMatching($store)->run(new Pattern('a'), null, $answers),
+        );
         self::assertSame(['grace'], $store->names);
-        self::assertEquals([new ConfirmDeletion(['ada', 'alan'])], $answers->asked(), 'the question asked, the reports left out');
+        self::assertEquals(
+            [new ConfirmDeletion(['ada', 'alan'])],
+            $answers->asked(),
+            'the question asked, the reports left out',
+        );
     }
 
     public function testAnAnswerNoAndNoAnswerAreTheStepsOwnError(): void
@@ -162,10 +174,25 @@ final class EffectsTest extends TestCase
         $store = new Store(['ada', 'alan']);
         $no = new AnswersBy(Answer::to(ConfirmDeletion::class, static fn (ConfirmDeletion $q): bool => false));
 
-        self::assertEquals(new NotConfirmed(['ada', 'alan']), self::deleteMatching($store)->run(new Pattern('a'), null, $no));
-        self::assertEquals(new NotConfirmed(['ada', 'alan']), self::deleteMatching($store)->run(new Pattern('a')), 'no answers given');
-        self::assertEquals(new NotConfirmed(['ada', 'alan']), self::deleteMatching($store)(new Pattern('a')), 'run as a callable');
-        self::assertEquals(new NotConfirmed(['ada', 'alan']), self::deleteMatching($store)->run(new Pattern('a'), null, new AnswersBy()), 'no answer for that question');
+        self::assertEquals(
+            new NotConfirmed(['ada', 'alan']),
+            self::deleteMatching($store)->run(new Pattern('a'), null, $no),
+        );
+        self::assertEquals(
+            new NotConfirmed(['ada', 'alan']),
+            self::deleteMatching($store)->run(new Pattern('a')),
+            'no answers given',
+        );
+        self::assertEquals(
+            new NotConfirmed(['ada', 'alan']),
+            self::deleteMatching($store)(new Pattern('a')),
+            'run as a callable',
+        );
+        self::assertEquals(
+            new NotConfirmed(['ada', 'alan']),
+            self::deleteMatching($store)->run(new Pattern('a'), null, new AnswersBy()),
+            'no answer for that question',
+        );
         self::assertSame(['ada', 'alan'], $store->names);
     }
 
@@ -215,7 +242,7 @@ final class EffectsTest extends TestCase
         $follow = Pipeline::for(Type::string(), 'Follow')->pipe(
             /** @return \Generator<int, Line|Waiting, mixed, int> */
             #[Effects] static function (string $prefix) use (&$closed): \Generator {
-                for ($n = 1; ; ++$n) {
+                for ($n = 1;; ++$n) {
                     if ($n % 2 === 0 && (yield from Ask::for(new Waiting())) instanceof Stop) {
                         break;
                     }
@@ -234,17 +261,25 @@ final class EffectsTest extends TestCase
         self::assertSame(3, $result, 'stopped at the third line');
         self::assertSame(['line 1', 'line 2', 'line 3'], $lines);
         self::assertTrue($closed);
-        self::assertSame(['in', 'out'], array_column($recorder->trace('line', $result)['events'], 'event'), 'the lines and the waiting not kept');
+        self::assertSame(
+            ['in', 'out'],
+            array_column($recorder->trace('line', $result)['events'], 'event'),
+            'the lines and the waiting not kept',
+        );
     }
 
     public function testAStepThatCannotStopIgnoresTheAnswer(): void
     {
         $stop = new AnswersBy(Answer::to(Report::class, static fn (Report $r): Stop => new Stop()));
 
-        self::assertEquals(new Deleted(['ada', 'alan']), self::deleteMatching(new Store(['ada', 'alan']))->run(new Pattern('a'), null, new AnswersBy(
-            Answer::to(ConfirmDeletion::class, static fn (ConfirmDeletion $q): bool => true),
-            Answer::to(Progress::class, static fn (Progress $p): Stop => new Stop()),
-        )), 'its progress answered Stop, every user deleted');
+        self::assertEquals(
+            new Deleted(['ada', 'alan']),
+            self::deleteMatching(new Store(['ada', 'alan']))->run(new Pattern('a'), null, new AnswersBy(
+                Answer::to(ConfirmDeletion::class, static fn (ConfirmDeletion $q): bool => true),
+                Answer::to(Progress::class, static fn (Progress $p): Stop => new Stop()),
+            )),
+            'its progress answered Stop, every user deleted',
+        );
         self::assertSame('x', Pipeline::for(Type::string())->pipe(#[Effects] static function (string $s): \Generator {
             yield new Line($s);
 
@@ -260,7 +295,9 @@ final class EffectsTest extends TestCase
 
             return $sure === true ? "$name deleted" : "$name kept";
         });
-        $nested = Pipeline::for(Type::listOf(Type::string()))->pipe(Pipeline::for(Type::listOf(Type::string()), 'Nested')->pipe(Pipeline::each($item)));
+        $nested = Pipeline::for(Type::listOf(Type::string()))->pipe(
+            Pipeline::for(Type::listOf(Type::string()), 'Nested')->pipe(Pipeline::each($item)),
+        );
         $all = Pipeline::for(Type::string())->pipe(Pipeline::all(['one' => $item, 'two' => Pipeline::choose($item)]));
 
         self::assertSame(['ada deleted', 'alan deleted'], $nested->run(['ada', 'alan'], null, $answers));
@@ -273,7 +310,11 @@ final class EffectsTest extends TestCase
         $store = new Store(['ada']);
         $answers = self::yes();
         $tee = Pipeline::for(Matches::class)->tee(new DeleteMatches($store));
-        self::assertEquals(new Matches(['ada']), $tee->run(new Matches(['ada']), null, $answers), 'the action asked; the value goes on');
+        self::assertEquals(
+            new Matches(['ada']),
+            $tee->run(new Matches(['ada']), null, $answers),
+            'the action asked; the value goes on',
+        );
         self::assertSame([], $store->names);
 
         $handled = Pipeline::for(Matches::class)
@@ -316,7 +357,10 @@ final class EffectsTest extends TestCase
         $noGenerator = Pipeline::for(Type::string())->pipe(#[Effects] static fn (string $s): string => $s);
         $result = $noGenerator('x');
         self::assertInstanceOf(BrokenPipe::class, $result);
-        self::assertStringContainsString('is marked #[Effects] but gave string, not a generator', $result->exception->getMessage());
+        self::assertStringContainsString(
+            'is marked #[Effects] but gave string, not a generator',
+            $result->exception->getMessage(),
+        );
 
         // @phpstan-ignore turnout.effects (the mistake checked here)
         $notAnEffect = Pipeline::for(Type::string())->pipe(#[Effects] static function (string $s): \Generator {
@@ -370,13 +414,20 @@ final class EffectsTest extends TestCase
         $result = $next->run(new Matches(['ada']), null, self::yes());
         self::assertInstanceOf(BrokenPipe::class, $result, 'the next step: a TypeError');
         self::assertInstanceOf(\TypeError::class, $result->exception);
-        self::assertSame('it was given a generator: if the step before yields effects (progress, questions), mark its __invoke() #[Effects]', $result->hint);
+        self::assertSame(
+            'it was given a generator: '
+            . 'if the step before yields effects (progress, questions), mark its __invoke() #[Effects]',
+            $result->hint,
+        );
 
         // @phpstan-ignore turnout.effects (the mistake checked here)
         $tee = Pipeline::for(Matches::class)->tee(new DeleteMatchesUnmarked());
         $result = $tee(new Matches(['ada']));
         self::assertInstanceOf(BrokenPipe::class, $result, 'an action: its generator would never run');
-        self::assertSame('DeleteMatchesUnmarked gave a generator, which never runs: an action is run for what it does', $result->exception->getMessage());
+        self::assertSame(
+            'DeleteMatchesUnmarked gave a generator, which never runs: an action is run for what it does',
+            $result->exception->getMessage(),
+        );
         self::assertSame('if it yields effects (progress, questions), mark its __invoke() #[Effects]', $result->hint);
 
         // @phpstan-ignore turnout.effects (the mistake checked here)
@@ -386,7 +437,10 @@ final class EffectsTest extends TestCase
             ->pipe(Pipeline::each(Pipeline::for(Type::string())->pipe(strtoupper(...))));
         $result = $items(new Matches(['ada']));
         self::assertInstanceOf(BrokenPipe::class, $result, 'each: its items are the effects');
-        self::assertSame('ConfirmDeletion is an effect, given on as a value: the step yielding it is not marked #[Effects]', $result->hint);
+        self::assertSame(
+            'ConfirmDeletion is an effect, given on as a value: the step yielding it is not marked #[Effects]',
+            $result->hint,
+        );
         self::assertSame(['ada'], $store->names);
     }
 
@@ -401,7 +455,10 @@ final class EffectsTest extends TestCase
         Documents::assertValid($document);
         $stage = $document['stages'][1];
         self::assertSame(['ConfirmDeletion', 'Progress'], $stage['effects'] ?? null);
-        self::assertSame([['Deleted'], ['NotConfirmed'], ['NotConfirmed' => 'out']], [$stage['value'], $stage['errors'], (array) $stage['routes']]);
+        self::assertSame(
+            [['Deleted'], ['NotConfirmed'], ['NotConfirmed' => 'out']],
+            [$stage['value'], $stage['errors'], (array) $stage['routes']],
+        );
         self::assertArrayNotHasKey('effects', $document['stages'][0], 'a step not marked');
     }
 
@@ -413,7 +470,16 @@ final class EffectsTest extends TestCase
         $trace = $recorder->trace(new Pattern('a'), $result);
         Documents::assertValid($trace);
 
-        $events = array_map(static fn (array $e): array => [$e['stage'], $e['event'], $e['value']['type'], $e['answer']['type'] ?? null, $e['progress'] ?? null], $trace['events']);
+        $events = array_map(
+            static fn (array $e): array => [
+                $e['stage'],
+                $e['event'],
+                $e['value']['type'],
+                $e['answer']['type'] ?? null,
+                $e['progress'] ?? null,
+            ],
+            $trace['events'],
+        );
         self::assertSame([
             ['0', 'in', 'Pattern', null, null],
             ['0', 'out', 'Matches', null, null],
@@ -440,7 +506,10 @@ final class EffectsTest extends TestCase
         $trace = $recorder->trace('ada', $login->run('ada', $recorder, $answers));
         Documents::assertValid($trace);
 
-        $asked = array_values(array_filter($trace['events'], static fn (array $e): bool => $e['event'] !== 'in' && $e['event'] !== 'out'));
+        $asked = array_values(array_filter(
+            $trace['events'],
+            static fn (array $e): bool => $e['event'] !== 'in' && $e['event'] !== 'out',
+        ));
         self::assertCount(1, $asked, 'the line, a report, is not kept');
         self::assertSame(['asked', '***'], [$asked[0]['event'], $asked[0]['answer']['text'] ?? null]);
 

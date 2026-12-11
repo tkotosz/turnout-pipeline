@@ -24,8 +24,28 @@ final readonly class StepStage implements Stage
     public function __construct(private mixed $step, private ?string $name = null, ?string $madeBy = null)
     {
         $this->description = $step instanceof Stages
-            ? new StepDescription('pipeline', $madeBy ?? $step->describe()->name, $step->describe()->inputType, 'mixed', [$step->describe()], false, $name, ...Callables::madeAt($madeBy))
-            : new StepDescription('step', Callables::label($step), Callables::input($step), Callables::output($step), [], Callables::noThrow($step), $name ?? Callables::name($step), ...Callables::location($step), templates: Callables::templates($step), effects: Callables::effects($step));
+            ? new StepDescription(
+                'pipeline',
+                $madeBy ?? $step->describe()->name,
+                $step->describe()->inputType,
+                'mixed',
+                [$step->describe()],
+                false,
+                $name,
+                ...Callables::madeAt($madeBy),
+            )
+            : new StepDescription(
+                'step',
+                Callables::label($step),
+                Callables::input($step),
+                Callables::output($step),
+                [],
+                Callables::noThrow($step),
+                $name ?? Callables::name($step),
+                ...Callables::location($step),
+                templates: Callables::templates($step),
+                effects: Callables::effects($step),
+            );
         $this->marked = !$step instanceof Stages && Callables::marked($step);
     }
 
@@ -39,7 +59,9 @@ final readonly class StepStage implements Stage
         $description = $this->description;
         $call = match (true) {
             $step instanceof Stages => static fn (): mixed => Failed::ifError($step->run($value, $observer, $answers)),
-            $this->marked => static fn (): mixed => Failed::ifError(Driven::run($step($value), $description, $observer, $answers)),
+            $this->marked => static fn (): mixed => Failed::ifError(
+                Driven::run($step($value), $description, $observer, $answers),
+            ),
             default => static fn (): mixed => Failed::ifError($step($value)),
         };
 
@@ -53,7 +75,9 @@ final readonly class StepStage implements Stage
 
     public function resolve(Resolving $resolving): Stage
     {
-        return $this->step instanceof Stages && $this->step->unresolved() !== [] ? new self($this->step->resolve($resolving), $this->name) : $this;
+        return $this->step instanceof Stages && $this->step->unresolved() !== []
+            ? new self($this->step->resolve($resolving), $this->name)
+            : $this;
     }
 
     public function unresolved(): array

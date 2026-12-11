@@ -21,10 +21,11 @@ use Turnout\Pipeline\NotAccepted;
  * - The document: its `format`, the pipeline's `name`, and its `version`: a hash of the rest, the
  *   same for the same pipeline, another when anything in it changes (a trace names the version it
  *   ran on).
- * - Every stage: an `id` (its position: `3`, `2.1.0`, `4.user.1`; see Internal\StageIds), its `kind`, a `title` people read, a `detail` (its class, or a closure
- *   with its file and line), its `inputType`, its `value` (the types it gives on the value track)
- *   and its `errors` (the domain errors it gives, short names), and `routes` (an object): each
- *   error → the id of the handler after it that takes it, or `out`.
+ * - Every stage: an `id` (its position: `3`, `2.1.0`, `4.user.1`; see Internal\StageIds), its `kind`,
+ *   a `title` people read, a `detail` (its class, or a closure with its file and line), its
+ *   `inputType`, its `value` (the types it gives on the value track) and its `errors` (the domain
+ *   errors it gives, short names), and `routes` (an object): each error → the id of the handler
+ *   after it that takes it, or `out`.
  * - A handler also lists the errors it `takes`; its value goes on to the next stage of the value
  *   track, as a step's does. A pipeline used as a handler or a tee is held as `pipeline`.
  * - A nested pipeline (`pipeline`, `each`, `validateEach`) holds it as `pipeline`; `choose` holds
@@ -52,8 +53,33 @@ use Turnout\Pipeline\NotAccepted;
  *   BrokenPipe can leave it.
  *
  * @phpstan-type Stage array<string, mixed>
- * @phpstan-type Exported array{name: string, inputType: string, value: list<string>, errors: list<string>, throws: ?string, broken: bool, stages: list<Stage>, madeBy?: string, file?: string, line?: int|null}
- * @phpstan-type Document array{format: string, name: string, version: string, inputType: string, value: list<string>, errors: list<string>, throws: ?string, broken: bool, stages: list<Stage>, madeBy?: string, file?: string, line?: int|null, types?: array<string, array<string, mixed>>}
+ * @phpstan-type Exported array{
+ *     name: string,
+ *     inputType: string,
+ *     value: list<string>,
+ *     errors: list<string>,
+ *     throws: ?string,
+ *     broken: bool,
+ *     stages: list<Stage>,
+ *     madeBy?: string,
+ *     file?: string,
+ *     line?: int|null,
+ * }
+ * @phpstan-type Document array{
+ *     format: string,
+ *     name: string,
+ *     version: string,
+ *     inputType: string,
+ *     value: list<string>,
+ *     errors: list<string>,
+ *     throws: ?string,
+ *     broken: bool,
+ *     stages: list<Stage>,
+ *     madeBy?: string,
+ *     file?: string,
+ *     line?: int|null,
+ *     types?: array<string, array<string, mixed>>,
+ * }
  */
 final class PipelineExport
 {
@@ -71,13 +97,18 @@ final class PipelineExport
     public static function of(PipelineDescription $pipeline, ?string $root = null): array
     {
         $exported = self::pipeline($pipeline, null);
-        $version = substr(hash('sha256', json_encode(self::located($exported, null), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)), 0, 12);
+        $version = substr(hash('sha256', json_encode(
+            self::located($exported, null),
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
+        )), 0, 12);
         // '': no root (files by their names only)
         $root = rtrim($root ?? '', '/');
         $exported = self::located($exported, $root);
         $types = TypeTable::of($pipeline, static fn (string $file): ?string => self::relative($file, $root));
 
-        return ['format' => self::FORMAT, 'name' => $exported['name'], 'version' => $version] + $exported + ($types === [] ? [] : ['types' => $types]);
+        return ['format' => self::FORMAT, 'name' => $exported['name'], 'version' => $version]
+            + $exported
+            + ($types === [] ? [] : ['types' => $types]);
     }
 
     /**
@@ -126,7 +157,14 @@ final class PipelineExport
      */
     private static function pipeline(PipelineDescription $pipeline, ?string $holder): array
     {
-        /** @var list<array<string, mixed>&array{id: string, classes: list<string>, routes: array<string, string>, value: list<string>}> $stages */
+        /**
+         * @var list<array<string, mixed>&array{
+         *     id: string,
+         *     classes: list<string>,
+         *     routes: array<string, string>,
+         *     value: list<string>,
+         * }> $stages
+         */
         $stages = [];
         /** @var list<array{int, string}> $open each error still open: the index of the stage giving it, its class */
         $open = [];
@@ -142,7 +180,10 @@ final class PipelineExport
                 $stage['inputType'] = Templates::replaced($input, $bound);
                 $stage['value'] = Templates::apply($stage['value'], $bound);
                 if ($step->name === null && Types::isClosure($step->label)) {
-                    $stage['title'] = Templates::replaced(Types::title($step->label, $step->inputType, $step->outputType), $bound);
+                    $stage['title'] = Templates::replaced(
+                        Types::title($step->label, $step->inputType, $step->outputType),
+                        $bound,
+                    );
                 }
             }
             if ($step->kind === 'tee') {
@@ -182,7 +223,10 @@ final class PipelineExport
             $left[] = $error;
         }
 
-        $made = $pipeline->madeBy === null ? [] : array_filter(['madeBy' => $pipeline->madeBy, 'file' => $pipeline->file, 'line' => $pipeline->line], static fn (mixed $v): bool => $v !== null);
+        $made = $pipeline->madeBy === null ? [] : array_filter(
+            ['madeBy' => $pipeline->madeBy, 'file' => $pipeline->file, 'line' => $pipeline->line],
+            static fn (mixed $v): bool => $v !== null,
+        );
 
         return $made + [
             'name' => $pipeline->name,
@@ -253,7 +297,10 @@ final class PipelineExport
         return null;
     }
 
-    /** @var array<string, array<string, string>> by root: each installed package's real folder → its folder in the project */
+    /**
+     * @var array<string, array<string, string>> by root: each installed package's real folder → its folder in the
+     *     project
+     */
     private static array $installed = [];
 
     /**
@@ -268,11 +315,17 @@ final class PipelineExport
             return self::$installed[$root];
         }
         $installed = [];
-        $json = is_file("$root/vendor/composer/installed.json") ? file_get_contents("$root/vendor/composer/installed.json") : false;
+        $json = is_file("$root/vendor/composer/installed.json")
+            ? file_get_contents("$root/vendor/composer/installed.json")
+            : false;
         $data = $json === false ? null : json_decode($json, true);
         $packages = is_array($data) ? ($data['packages'] ?? $data) : [];
         foreach (is_array($packages) ? $packages : [] as $package) {
-            if (!is_array($package) || !is_string($package['name'] ?? null) || !is_string($package['install-path'] ?? null)) {
+            if (
+                !is_array($package)
+                || !is_string($package['name'] ?? null)
+                || !is_string($package['install-path'] ?? null)
+            ) {
                 continue;
             }
             $folder = realpath("$root/vendor/composer/{$package['install-path']}");
@@ -287,7 +340,13 @@ final class PipelineExport
     /**
      * One stage, with `classes`: the full classes of the errors it gives (for routing; not exported).
      *
-     * @return array<string, mixed>&array{id: string, classes: list<string>, routes: array<string, string>, value: list<string>, breaks: bool}
+     * @return array<string, mixed>&array{
+     *     id: string,
+     *     classes: list<string>,
+     *     routes: array<string, string>,
+     *     value: list<string>,
+     *     breaks: bool,
+     * }
      */
     private static function stage(StepDescription $step, string $id): array
     {
@@ -358,15 +417,32 @@ final class PipelineExport
                 }
                 $stage['title'] = ($step->kind === 'each' ? 'each ' : 'validate each ') . $nested->name;
                 $inside[] = $stage['pipeline'] = self::pipeline($nested, StageIds::held($id, 0));
-                $stage['value'] = array_map(static fn (string $item): string => "list<$item>", $stage['pipeline']['value']);
+                $stage['value'] = array_map(
+                    static fn (string $item): string => "list<$item>",
+                    $stage['pipeline']['value'],
+                );
                 $stage['classes'] = $step->kind === 'each' ? self::left($nested) : self::collected(self::left($nested));
                 break;
             case 'choose':
-                $inside = $stage['choices'] = array_map(static fn (int|string $key, PipelineDescription $choice): array => self::pipeline($choice, StageIds::held($id, $key)), array_keys($step->holds), $step->holds);
-                $stage['value'] = self::distinct(array_merge(...array_map(static fn (array $choice): array => $choice['value'], $stage['choices'])));
+                $inside = $stage['choices'] = array_map(
+                    static fn (int|string $key, PipelineDescription $choice): array
+                        => self::pipeline($choice, StageIds::held($id, $key)),
+                    array_keys($step->holds),
+                    $step->holds,
+                );
+                $stage['value'] = self::distinct(array_merge(...array_map(
+                    static fn (array $choice): array => $choice['value'],
+                    $stage['choices'],
+                )));
                 $errors = [];
                 foreach ($step->holds as $choice) {
-                    $errors = [...$errors, ...array_filter(self::left($choice), static fn (string $e): bool => !is_a($e, NotAccepted::class, true))];
+                    $errors = [
+                        ...$errors,
+                        ...array_filter(
+                            self::left($choice),
+                            static fn (string $e): bool => !is_a($e, NotAccepted::class, true),
+                        ),
+                    ];
                 }
                 $stage['classes'] = self::distinct([...$errors, NoneAccepted::class]);
                 break;
@@ -508,6 +584,9 @@ final class PipelineExport
      */
     private static function collected(array $errors): array
     {
-        return self::distinct(array_map(static fn (string $e): string => is_a($e, BrokenPipe::class, true) ? $e : Invalid::class, $errors));
+        return self::distinct(array_map(
+            static fn (string $e): string => is_a($e, BrokenPipe::class, true) ? $e : Invalid::class,
+            $errors,
+        ));
     }
 }

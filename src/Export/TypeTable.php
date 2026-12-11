@@ -41,7 +41,14 @@ final class TypeTable
     public static function of(PipelineDescription $pipeline, \Closure $file): array
     {
         $byShort = [];
-        foreach (array_unique([...self::classesIn($pipeline), NotAccepted::class, NoneAccepted::class, Invalid::class, BrokenPipe::class]) as $class) {
+        $classes = [
+            ...self::classesIn($pipeline),
+            NotAccepted::class,
+            NoneAccepted::class,
+            Invalid::class,
+            BrokenPipe::class,
+        ];
+        foreach (array_unique($classes) as $class) {
             $byShort[Types::short($class)][] = $class;
         }
         ksort($byShort);
@@ -65,7 +72,12 @@ final class TypeTable
     {
         $classes = self::named($pipeline->inputType);
         foreach ($pipeline->steps as $step) {
-            $classes = [...$classes, ...self::named($step->inputType), ...self::named($step->outputType), ...$step->effects];
+            $classes = [
+                ...$classes,
+                ...self::named($step->inputType),
+                ...self::named($step->outputType),
+                ...$step->effects,
+            ];
             foreach ($step->holds as $held) {
                 $classes = [...$classes, ...self::classesIn($held)];
             }
@@ -103,7 +115,10 @@ final class TypeTable
     private static function entry(string $class, \Closure $file): array
     {
         $reflection = new \ReflectionClass($class);
-        $entry = ['name' => $reflection->getName(), 'kind' => $reflection->isInterface() ? 'interface' : ($reflection->isEnum() ? 'enum' : 'class')];
+        $entry = [
+            'name' => $reflection->getName(),
+            'kind' => $reflection->isInterface() ? 'interface' : ($reflection->isEnum() ? 'enum' : 'class'),
+        ];
         $path = $reflection->getFileName();
         $at = $path === false ? null : $file($path);
         if ($at !== null) {
@@ -115,7 +130,13 @@ final class TypeTable
             $entry['summary'] = $summary;
         }
         if ($reflection->isEnum()) {
-            $entry['cases'] = array_map(static fn (\ReflectionClassConstant $case): string => $case->getName(), array_values(array_filter($reflection->getReflectionConstants(), static fn (\ReflectionClassConstant $c): bool => $c->isEnumCase())));
+            $entry['cases'] = array_map(
+                static fn (\ReflectionClassConstant $case): string => $case->getName(),
+                array_values(array_filter(
+                    $reflection->getReflectionConstants(),
+                    static fn (\ReflectionClassConstant $c): bool => $c->isEnumCase(),
+                )),
+            );
         } elseif (!$reflection->isInterface()) {
             $fields = self::fields($reflection);
             if ($fields !== []) {

@@ -21,7 +21,9 @@ final class Names
             return $type;
         }
         $imports = self::$imports[$file] ??= self::imports($file);
-        $namespace = $function instanceof \ReflectionMethod ? $function->getDeclaringClass()->getNamespaceName() : $function->getNamespaceName();
+        $namespace = $function instanceof \ReflectionMethod
+            ? $function->getDeclaringClass()->getNamespaceName()
+            : $function->getNamespaceName();
 
         return (string) preg_replace_callback(
             '/(?<![\w\\\\-])\\\\?[A-Za-z_]\w*(?:\\\\[A-Za-z_]\w*)*(?![\w\\\\-])/',

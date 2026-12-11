@@ -38,19 +38,32 @@ final class ExportTest extends TestCase
         $handler = self::at($exported, 'stages', 2);
 
         self::assertSame(['CheckLength', ['Long', 'Empty_']], [self::at($check, 'title'), self::at($check, 'errors')]);
-        self::assertSame([self::at($handler, 'id'), self::at($exported, 'stages', 3, 'id')], [self::at($check, 'routes', 'Long'), self::at($check, 'routes', 'Empty_')]);
+        self::assertSame(
+            [self::at($handler, 'id'), self::at($exported, 'stages', 3, 'id')],
+            [self::at($check, 'routes', 'Long'), self::at($check, 'routes', 'Empty_')],
+        );
         self::assertSame(['handler', ['Long']], [self::at($handler, 'kind'), self::at($handler, 'takes')]);
         // the handler is a pipeline: it gives what its pipeline gives, and holds it
         self::assertSame(['Answer too long', ['string']], [self::at($handler, 'title'), self::at($handler, 'value')]);
         self::assertSame(['Long', ['Log it', 'Say so']], [
             self::at($handler, 'pipeline', 'inputType'),
-            array_map(static fn (mixed $stage): mixed => self::at($stage, 'title'), self::list($handler, 'pipeline', 'stages')),
+            array_map(
+                static fn (mixed $stage): mixed => self::at($stage, 'title'),
+                self::list($handler, 'pipeline', 'stages'),
+            ),
         ]);
         self::assertSame(['string'], self::at($exported, 'value'));
         self::assertSame([], self::at($exported, 'errors'), 'every error is handled');
-        self::assertSame(self::at($exported, 'stages', 4, 'id'), self::at($exported, 'throws'), 'the last handler takes BrokenPipe');
+        self::assertSame(
+            self::at($exported, 'stages', 4, 'id'),
+            self::at($exported, 'throws'),
+            'the last handler takes BrokenPipe',
+        );
         // closures given a name show it; one without shows its types
-        self::assertSame(['Answer empty', 'BrokenPipe → string'], [self::at($exported, 'stages', 3, 'title'), self::at($exported, 'stages', 4, 'title')]);
+        self::assertSame(
+            ['Answer empty', 'BrokenPipe → string'],
+            [self::at($exported, 'stages', 3, 'title'), self::at($exported, 'stages', 4, 'title')],
+        );
         $detail = self::at($exported, 'stages', 4, 'detail');
         self::assertIsString($detail);
         self::assertStringStartsWith('closure at', $detail);
@@ -71,8 +84,15 @@ final class ExportTest extends TestCase
         $choose = self::at($exported, 'stages', 0);
 
         self::assertSame('choose', self::at($choose, 'kind'));
-        self::assertSame(['A short word', 'A long word'], array_map(static fn (mixed $c): mixed => self::at($c, 'name'), self::list($choose, 'choices')));
-        self::assertSame(['NoneAccepted'], self::at($choose, 'errors'), 'a choice not taking the input is not an error of choose');
+        self::assertSame(
+            ['A short word', 'A long word'],
+            array_map(static fn (mixed $c): mixed => self::at($c, 'name'), self::list($choose, 'choices')),
+        );
+        self::assertSame(
+            ['NoneAccepted'],
+            self::at($choose, 'errors'),
+            'a choice not taking the input is not an error of choose',
+        );
         self::assertSame(['NoneAccepted' => self::at($exported, 'stages', 1, 'id')], self::at($choose, 'routes'));
         self::assertSame(['string'], self::at($choose, 'value'));
     }
@@ -85,7 +105,11 @@ final class ExportTest extends TestCase
             ->pipe(static fn (Word $w): string|Taken => $w->value === 'taken' ? new Taken() : $w->value);
         $nested = Pipeline::for(Word::class, 'Nested')
             ->pipe(static fn (Word $w): Word|NotAccepted => $w->value === '' ? new NotAccepted() : $w)
-            ->pipe(Pipeline::all(['word' => Pipeline::for(Word::class)->pipe(static fn (Word $w): string|Taken => $w->value === 'taken' ? new Taken() : $w->value)]))
+            ->pipe(Pipeline::all([
+                'word' => Pipeline::for(Word::class)->pipe(
+                    static fn (Word $w): string|Taken => $w->value === 'taken' ? new Taken() : $w->value,
+                ),
+            ]))
             ->pipe(static fn (array $all): string => $all['word']);
         $exported = self::json(Pipeline::for(Word::class, 'Words')
             ->pipe(Pipeline::choose($plain, $nested))
@@ -95,25 +119,42 @@ final class ExportTest extends TestCase
         $choose = self::at($exported, 'stages', 0);
 
         self::assertSame(['Taken', 'NoneAccepted'], self::at($choose, 'errors'));
-        self::assertSame(['Taken' => self::at($exported, 'stages', 1, 'id'), 'NoneAccepted' => self::at($exported, 'stages', 2, 'id')], self::at($choose, 'routes'));
+        self::assertSame(
+            [
+                'Taken' => self::at($exported, 'stages', 1, 'id'),
+                'NoneAccepted' => self::at($exported, 'stages', 2, 'id'),
+            ],
+            self::at($choose, 'routes'),
+        );
     }
 
     public function testValidateAllGivesItsPartsByNameAndOneInvalid(): void
     {
         $exported = self::json(Pipeline::for(Word::class, 'Check a word')
             ->pipe(Pipeline::validateAll([
-                'length' => Pipeline::for(Word::class)->pipe(static fn (Word $w): int|Long => strlen($w->value) > 10 ? new Long() : strlen($w->value)),
-                'upper' => Pipeline::for(Word::class)->pipe(static fn (Word $w): string|Empty_ => $w->value === '' ? new Empty_() : strtoupper($w->value)),
+                'length' => Pipeline::for(Word::class)->pipe(
+                    static fn (Word $w): int|Long => strlen($w->value) > 10 ? new Long() : strlen($w->value),
+                ),
+                'upper' => Pipeline::for(Word::class)->pipe(
+                    static fn (Word $w): string|Empty_ => $w->value === '' ? new Empty_() : strtoupper($w->value),
+                ),
             ]))
             ->pipe(static fn (array $word): string => "{$word['upper']} ({$word['length']})", 'Describe it')
             ->describe());
         $validate = self::at($exported, 'stages', 0);
 
         self::assertSame('validateAll', self::at($validate, 'kind'));
-        self::assertSame(['length', 'upper'], array_map(static fn (mixed $p): mixed => self::at($p, 'name'), self::list($validate, 'parts')));
+        self::assertSame(
+            ['length', 'upper'],
+            array_map(static fn (mixed $p): mixed => self::at($p, 'name'), self::list($validate, 'parts')),
+        );
         self::assertSame(['Invalid'], self::at($validate, 'errors'), "the parts' errors come together");
         self::assertSame(['array{length: int, upper: string}'], self::at($validate, 'value'), 'the values by name');
-        self::assertSame(['Describe it', ['string']], [self::at($exported, 'stages', 1, 'title'), self::at($exported, 'stages', 1, 'value')], 'the next step takes them');
+        self::assertSame(
+            ['Describe it', ['string']],
+            [self::at($exported, 'stages', 1, 'title'), self::at($exported, 'stages', 1, 'value')],
+            'the next step takes them',
+        );
     }
 
     public function testANestedPipelineHoldsItsStagesAndATeePassesItsValueOn(): void
@@ -131,7 +172,9 @@ final class ExportTest extends TestCase
                 },
                 'Sort them',
             )
-            ->pipe(Pipeline::each(Pipeline::for(Word::class, 'Describe a word')->pipe(static fn (Word $w): string => "a word: $w->value")));
+            ->pipe(Pipeline::each(
+                Pipeline::for(Word::class, 'Describe a word')->pipe(static fn (Word $w): string => "a word: $w->value"),
+            ));
         $exported = self::json(Pipeline::for(Type::listOf(Word::class), 'List words')
             ->pipe($describe)
             ->tee(static function (array $lines): void {
@@ -140,16 +183,30 @@ final class ExportTest extends TestCase
         $nested = self::at($exported, 'stages', 0);
         $each = self::at($nested, 'pipeline', 'stages', 1);
 
-        self::assertSame(['pipeline', 'Describe every word', ['list<string>']], [self::at($nested, 'kind'), self::at($nested, 'title'), self::at($nested, 'value')]);
-        self::assertSame(['each', 'iterable<Word>', 'Describe a word'], [self::at($each, 'kind'), self::at($each, 'inputType'), self::at($each, 'pipeline', 'name')]);
-        self::assertSame(['tee', ['list<string>']], [self::at($exported, 'stages', 1, 'kind'), self::at($exported, 'stages', 1, 'value')], 'a tee passes on its value');
+        self::assertSame(
+            ['pipeline', 'Describe every word', ['list<string>']],
+            [self::at($nested, 'kind'), self::at($nested, 'title'), self::at($nested, 'value')],
+        );
+        self::assertSame(
+            ['each', 'iterable<Word>', 'Describe a word'],
+            [self::at($each, 'kind'), self::at($each, 'inputType'), self::at($each, 'pipeline', 'name')],
+        );
+        self::assertSame(
+            ['tee', ['list<string>']],
+            [self::at($exported, 'stages', 1, 'kind'), self::at($exported, 'stages', 1, 'value')],
+            'a tee passes on its value',
+        );
     }
 
     public function testValidateEachCollectsAndEachStops(): void
     {
         $exported = self::json(Pipeline::for(Type::listOf(Word::class), 'Import words')
             ->pipe(Pipeline::validateEach(Pipeline::for(Word::class, 'Check a word')->pipe(new CheckLength())))
-            ->pipe(Pipeline::each(Pipeline::for(Word::class, 'Save a word')->pipe(static fn (Word $w): string|Taken => $w->value === 'ada' ? new Taken() : $w->value)))
+            ->pipe(Pipeline::each(
+                Pipeline::for(Word::class, 'Save a word')->pipe(
+                    static fn (Word $w): string|Taken => $w->value === 'ada' ? new Taken() : $w->value,
+                ),
+            ))
             ->describe());
 
         // every word checked (the problems collected), then each saved, the first taken one stopping it
@@ -159,25 +216,37 @@ final class ExportTest extends TestCase
             self::at($exported, 'stages', 0, 'value'),
             self::at($exported, 'stages', 0, 'errors'),
         ]);
-        self::assertSame(['each', ['list<string>'], ['Taken']], [self::at($exported, 'stages', 1, 'kind'), self::at($exported, 'stages', 1, 'value'), self::at($exported, 'stages', 1, 'errors')]);
+        self::assertSame(
+            ['each', ['list<string>'], ['Taken']],
+            [
+                self::at($exported, 'stages', 1, 'kind'),
+                self::at($exported, 'stages', 1, 'value'),
+                self::at($exported, 'stages', 1, 'errors'),
+            ],
+        );
     }
 
     public function testAllGivesItsPartsValuesByName(): void
     {
-        $find = static fn (string $name): Pipeline => Pipeline::for(Word::class, $name)->pipe(static fn (Word $w): Word|Taken => $w->value === 'ada' ? new Taken() : $w);
+        $find = static fn (string $name): Pipeline => Pipeline::for(Word::class, $name)->pipe(
+            static fn (Word $w): Word|Taken => $w->value === 'ada' ? new Taken() : $w,
+        );
         $exported = self::json(Pipeline::for(Word::class, 'Compare')
             ->pipe(Pipeline::all(['first' => $find('Find the first'), 'second' => $find('Find the second')]))
             ->pipe(static fn (array $words): bool => $words['first'] == $words['second'], 'Compare them')
             ->describe());
         $all = self::at($exported, 'stages', 0);
 
-        self::assertSame(['all', ['first', 'second'], ['array{first: Word, second: Word}'], ['Taken'], 'Compare them'], [
-            self::at($all, 'kind'),
-            array_map(static fn (mixed $part): mixed => self::at($part, 'name'), self::list($all, 'parts')),
-            self::at($all, 'value'),
-            self::at($all, 'errors'),
-            self::at($exported, 'stages', 1, 'title'),
-        ]);
+        self::assertSame(
+            ['all', ['first', 'second'], ['array{first: Word, second: Word}'], ['Taken'], 'Compare them'],
+            [
+                self::at($all, 'kind'),
+                array_map(static fn (mixed $part): mixed => self::at($part, 'name'), self::list($all, 'parts')),
+                self::at($all, 'value'),
+                self::at($all, 'errors'),
+                self::at($exported, 'stages', 1, 'title'),
+            ],
+        );
     }
 
     public function testExceptionsAreTracedToWhereTheyCanHappen(): void
@@ -190,9 +259,11 @@ final class ExportTest extends TestCase
         $exported = self::json(Pipeline::for(Word::class, 'Check a word')
             ->pipe(#[NoThrow] static fn (Word $w): Word => $w, 'Keep it')
             ->pipe(new CheckLength())
-            ->pipe(Pipeline::validateAll(['length' => Pipeline::for(Word::class)->pipe(#[NoThrow] static function (Word $w): int {
-                return strlen($w->value);
-            })]))
+            ->pipe(Pipeline::validateAll([
+                'length' => Pipeline::for(Word::class)->pipe(#[NoThrow] static function (Word $w): int {
+                    return strlen($w->value);
+                }),
+            ]))
             ->pipe(#[NoThrow] static fn (array $p): string => 'checked', 'Say so')
             ->pipeError($answerLong)
             ->pipeError(#[NoThrow] static fn (Empty_ $e): string => 'empty', 'Answer empty')
@@ -228,7 +299,10 @@ final class ExportTest extends TestCase
         // the inner handler may break: the nested pipeline does; the outer handler takes it, and may break itself
         self::assertTrue(self::at($exported, 'stages', 0, 'pipeline', 'stages', 1, 'breaks'));
         self::assertTrue(self::at($exported, 'stages', 0, 'breaks'));
-        self::assertSame(['BrokenPipe → string', true], [self::at($exported, 'stages', 1, 'title'), self::at($exported, 'stages', 1, 'breaks')]);
+        self::assertSame(
+            ['BrokenPipe → string', true],
+            [self::at($exported, 'stages', 1, 'title'), self::at($exported, 'stages', 1, 'breaks')],
+        );
         self::assertTrue(self::at($exported, 'broken'), 'a BrokenPipe of the last handler is left');
     }
 
@@ -243,22 +317,45 @@ final class ExportTest extends TestCase
             ->describe());
 
         // the handler gives back the error it took: it stays an error, and leaves the pipeline
-        self::assertSame(['handler', [], ['Long']], [self::at($exported, 'stages', 1, 'kind'), self::at($exported, 'stages', 1, 'value'), self::at($exported, 'stages', 1, 'errors')]);
+        self::assertSame(
+            ['handler', [], ['Long']],
+            [
+                self::at($exported, 'stages', 1, 'kind'),
+                self::at($exported, 'stages', 1, 'value'),
+                self::at($exported, 'stages', 1, 'errors'),
+            ],
+        );
         self::assertSame(['Long' => 'out'], self::at($exported, 'stages', 1, 'routes'));
         self::assertSame([['string'], ['Long']], [self::at($exported, 'value'), self::at($exported, 'errors')]);
 
         // the same, nested as a step: within a handler pipeline, where the value is the error
         $step = self::json(Pipeline::for(Long::class, 'Answer')->pipe($logAndKeep)->describe());
-        self::assertSame(['pipeline', [], ['Long']], [self::at($step, 'stages', 0, 'kind'), self::at($step, 'stages', 0, 'value'), self::at($step, 'stages', 0, 'errors')]);
+        self::assertSame(
+            ['pipeline', [], ['Long']],
+            [
+                self::at($step, 'stages', 0, 'kind'),
+                self::at($step, 'stages', 0, 'value'),
+                self::at($step, 'stages', 0, 'errors'),
+            ],
+        );
 
         // and as a choice of a construct used as a step, drawn as the construct itself
         $chosen = self::json(Pipeline::for(Long::class, 'Answer')->pipe(Pipeline::choose($logAndKeep))->describe());
-        self::assertSame(['choose', [], ['NoneAccepted', 'Long']], [self::at($chosen, 'stages', 0, 'kind'), self::at($chosen, 'stages', 0, 'value'), self::at($chosen, 'stages', 0, 'errors')]);
+        self::assertSame(
+            ['choose', [], ['NoneAccepted', 'Long']],
+            [
+                self::at($chosen, 'stages', 0, 'kind'),
+                self::at($chosen, 'stages', 0, 'value'),
+                self::at($chosen, 'stages', 0, 'errors'),
+            ],
+        );
     }
 
     public function testAPipelineAsATeeIsHeldByTheTee(): void
     {
-        $notify = Pipeline::for(Word::class, 'Notify')->pipe(static fn (Word $w): string|Long => strlen($w->value) > 10 ? new Long() : "mail: $w->value");
+        $notify = Pipeline::for(Word::class, 'Notify')->pipe(
+            static fn (Word $w): string|Long => strlen($w->value) > 10 ? new Long() : "mail: $w->value",
+        );
         $exported = self::json(Pipeline::for(Word::class, 'Greet')
             ->tee($notify)
             ->pipe(static fn (Word $w): string => "hi $w->value")
@@ -271,7 +368,13 @@ final class ExportTest extends TestCase
             self::at($exported, 'stages', 0, 'value'),
             self::at($exported, 'stages', 0, 'errors'),
         ]);
-        self::assertSame(['Notify', ['string']], [self::at($exported, 'stages', 0, 'pipeline', 'name'), self::at($exported, 'stages', 0, 'pipeline', 'value')]);
+        self::assertSame(
+            ['Notify', ['string']],
+            [
+                self::at($exported, 'stages', 0, 'pipeline', 'name'),
+                self::at($exported, 'stages', 0, 'pipeline', 'value'),
+            ],
+        );
         self::assertTrue(self::at($exported, 'stages', 0, 'breaks'), 'a BrokenPipe can leave the pipeline it holds');
     }
 
@@ -284,7 +387,11 @@ final class ExportTest extends TestCase
 
         self::assertSame(['Empty_'], self::at($exported, 'errors'));
         self::assertSame(['Empty_' => 'out'], self::at($exported, 'stages', 0, 'routes'));
-        self::assertSame('Word → Empty_|string', self::at($exported, 'stages', 0, 'title'), 'a closure is shown by its types');
+        self::assertSame(
+            'Word → Empty_|string',
+            self::at($exported, 'stages', 0, 'title'),
+            'a closure is shown by its types',
+        );
         self::assertNull(self::at($exported, 'throws'));
     }
 
@@ -293,27 +400,52 @@ final class ExportTest extends TestCase
         $exported = self::json(Pipeline::for(Word::class, 'Both')
             ->pipe(Pipeline::all([
                 'first' => Pipeline::for(Word::class)->pipe(static fn (Word $w): string => $w->value),
-                'second' => Pipeline::for(Word::class)->pipe(static fn (Word $w): string|Long => strlen($w->value) > 10 ? new Long() : $w->value),
+                'second' => Pipeline::for(Word::class)->pipe(
+                    static fn (Word $w): string|Long => strlen($w->value) > 10 ? new Long() : $w->value,
+                ),
             ]))
             ->describe());
 
         self::assertCount(1, self::list($exported, 'stages'));
-        self::assertSame(['all', ['Long']], [self::at($exported, 'stages', 0, 'kind'), self::at($exported, 'stages', 0, 'errors')]);
+        self::assertSame(
+            ['all', ['Long']],
+            [self::at($exported, 'stages', 0, 'kind'), self::at($exported, 'stages', 0, 'errors')],
+        );
         // only a step holding a construct alone is the construct: a tee holding one stays a tee, and
         // a pipeline starting with one and going on stays a pipeline
         $words = Pipeline::each(Pipeline::for(Word::class)->pipe(static fn (Word $w): string => $w->value));
         $tee = self::json(Pipeline::for(Type::listOf(Word::class))->tee($words)->describe());
-        $longer = self::json(Pipeline::for(Type::listOf(Word::class))->pipe($words->pipe(static fn (array $values): int => count($values)))->describe());
-        self::assertSame(['tee', 'pipeline'], [self::at($tee, 'stages', 0, 'kind'), self::at($longer, 'stages', 0, 'kind')]);
+        $longer = self::json(Pipeline::for(Type::listOf(Word::class))
+            ->pipe($words->pipe(static fn (array $values): int => count($values)))
+            ->describe());
+        self::assertSame(
+            ['tee', 'pipeline'],
+            [self::at($tee, 'stages', 0, 'kind'), self::at($longer, 'stages', 0, 'kind')],
+        );
     }
 
     public function testAPipelineTakingAnyTypeShowsItWithShortClassNames(): void
     {
-        $count = self::json(Pipeline::for(Type::listOf(Word::class))->pipe(static fn (array $words): int => count($words))->describe());
-        $check = self::json(Pipeline::for(Type::string(), 'Check')->pipe(static fn (string $s): string|Long => strlen($s) > 10 ? new Long() : $s)->describe());
+        $count = self::json(Pipeline::for(Type::listOf(Word::class))
+            ->pipe(static fn (array $words): int => count($words))
+            ->describe());
+        $check = self::json(Pipeline::for(Type::string(), 'Check')
+            ->pipe(static fn (string $s): string|Long => strlen($s) > 10 ? new Long() : $s)
+            ->describe());
 
-        self::assertSame(['list<Word>', 'list<Word>', ['int']], [self::at($count, 'name'), self::at($count, 'inputType'), self::at($count, 'value')]);
-        self::assertSame(['Check', 'string', ['string'], ['Long']], [self::at($check, 'name'), self::at($check, 'inputType'), self::at($check, 'value'), self::at($check, 'errors')]);
+        self::assertSame(
+            ['list<Word>', 'list<Word>', ['int']],
+            [self::at($count, 'name'), self::at($count, 'inputType'), self::at($count, 'value')],
+        );
+        self::assertSame(
+            ['Check', 'string', ['string'], ['Long']],
+            [
+                self::at($check, 'name'),
+                self::at($check, 'inputType'),
+                self::at($check, 'value'),
+                self::at($check, 'errors'),
+            ],
+        );
     }
 
     public function testTheDocumentSaysWhatItIsAndWhichVersion(): void
@@ -323,9 +455,21 @@ final class ExportTest extends TestCase
 
         self::assertSame(['turnout.pipeline/1', 'Check'], [$exported['format'], $exported['name']]);
         self::assertMatchesRegularExpression('/^[0-9a-f]{12}$/', $exported['version']);
-        self::assertSame($exported['version'], PipelineExport::of($check('Check')->describe())['version'], 'the same pipeline, the same version');
-        self::assertNotSame($exported['version'], PipelineExport::of($check('Check')->pipe(static fn (Word $w): string => $w->value)->describe())['version'], 'a step more, another version');
-        self::assertNotSame($exported['version'], PipelineExport::of($check('Check a word')->describe())['version'], 'another name, another version');
+        self::assertSame(
+            $exported['version'],
+            PipelineExport::of($check('Check')->describe())['version'],
+            'the same pipeline, the same version',
+        );
+        self::assertNotSame(
+            $exported['version'],
+            PipelineExport::of($check('Check')->pipe(static fn (Word $w): string => $w->value)->describe())['version'],
+            'a step more, another version',
+        );
+        self::assertNotSame(
+            $exported['version'],
+            PipelineExport::of($check('Check a word')->describe())['version'],
+            'another name, another version',
+        );
     }
 
     public function testAStageIsNamedByItsPosition(): void
@@ -341,16 +485,33 @@ final class ExportTest extends TestCase
             ->describe());
         $chosen = self::json(Pipeline::for(Word::class, 'Chosen')
             ->pipe(Pipeline::choose(
-                Pipeline::for(Word::class)->pipe(static fn (Word $w): Word|NotAccepted => $w->value === 'only' ? $w : new NotAccepted()),
+                Pipeline::for(Word::class)->pipe(
+                    static fn (Word $w): Word|NotAccepted => $w->value === 'only' ? $w : new NotAccepted(),
+                ),
                 Pipeline::for(Word::class)->pipe(static fn (Word $w): string => $w->value),
             ))
             ->describe());
 
-        self::assertSame(['0', '1', '2', '3'], array_map(static fn (mixed $stage): mixed => self::at($stage, 'id'), self::list($exported, 'stages')));
+        self::assertSame(
+            ['0', '1', '2', '3'],
+            array_map(static fn (mixed $stage): mixed => self::at($stage, 'id'), self::list($exported, 'stages')),
+        );
         // inside a construct used as a step (shown as the construct, under the step's id): a part by its name
-        self::assertSame(['1.length.0', '1.upper.0'], [self::at($exported, 'stages', 1, 'parts', 0, 'stages', 0, 'id'), self::at($exported, 'stages', 1, 'parts', 1, 'stages', 0, 'id')]);
+        self::assertSame(
+            ['1.length.0', '1.upper.0'],
+            [
+                self::at($exported, 'stages', 1, 'parts', 0, 'stages', 0, 'id'),
+                self::at($exported, 'stages', 1, 'parts', 1, 'stages', 0, 'id'),
+            ],
+        );
         // inside a handler that is a pipeline; inside a choice by its index
-        self::assertSame(['3.0.0', '0.1.0'], [self::at($exported, 'stages', 3, 'pipeline', 'stages', 0, 'id'), self::at($chosen, 'stages', 0, 'choices', 1, 'stages', 0, 'id')]);
+        self::assertSame(
+            ['3.0.0', '0.1.0'],
+            [
+                self::at($exported, 'stages', 3, 'pipeline', 'stages', 0, 'id'),
+                self::at($chosen, 'stages', 0, 'choices', 1, 'stages', 0, 'id'),
+            ],
+        );
     }
 
     public function testAPartsNameIsEncodedInIdsDotsToo(): void
@@ -362,7 +523,13 @@ final class ExportTest extends TestCase
             ]))
             ->describe());
 
-        self::assertSame(['0.a%2Eb.0', '0.c%20d.0'], [self::at($exported, 'stages', 0, 'parts', 0, 'stages', 0, 'id'), self::at($exported, 'stages', 0, 'parts', 1, 'stages', 0, 'id')]);
+        self::assertSame(
+            ['0.a%2Eb.0', '0.c%20d.0'],
+            [
+                self::at($exported, 'stages', 0, 'parts', 0, 'stages', 0, 'id'),
+                self::at($exported, 'stages', 0, 'parts', 1, 'stages', 0, 'id'),
+            ],
+        );
     }
 
     public function testAnObjectStepIsTitledByTheNameItGivesItselfUnlessNamed(): void
@@ -393,7 +560,12 @@ final class ExportTest extends TestCase
 
     public function testRoutesAreAnObjectInJson(): void
     {
-        $json = json_encode(PipelineExport::of(Pipeline::for(Word::class, 'Plain')->pipe(static fn (Word $w): string => $w->value)->describe()), JSON_THROW_ON_ERROR);
+        $json = json_encode(
+            PipelineExport::of(Pipeline::for(Word::class, 'Plain')
+                ->pipe(static fn (Word $w): string => $w->value)
+                ->describe()),
+            JSON_THROW_ON_ERROR,
+        );
 
         self::assertStringContainsString('"routes":{}', $json);
     }
@@ -410,20 +582,46 @@ final class ExportTest extends TestCase
         $inRoot = PipelineExport::of($pipeline, $root);
         Documents::assertValid($inRoot);
 
-        self::assertSame([substr($file, strlen($root) + 1), $line], [self::at($inRoot, 'stages', 0, 'file'), self::at($inRoot, 'stages', 0, 'line')]);
-        self::assertSame('tests/ExportTest.php', self::at($inRoot, 'stages', 1, 'pipeline', 'stages', 0, 'file'), 'a closure, nested');
-        self::assertArrayNotHasKey('file', (array) self::at($inRoot, 'stages', 1), 'a pipeline given as an object: no class wrote it');
+        self::assertSame(
+            [substr($file, strlen($root) + 1), $line],
+            [self::at($inRoot, 'stages', 0, 'file'), self::at($inRoot, 'stages', 0, 'line')],
+        );
+        self::assertSame(
+            'tests/ExportTest.php',
+            self::at($inRoot, 'stages', 1, 'pipeline', 'stages', 0, 'file'),
+            'a closure, nested',
+        );
+        self::assertArrayNotHasKey(
+            'file',
+            (array) self::at($inRoot, 'stages', 1),
+            'a pipeline given as an object: no class wrote it',
+        );
         // with no root: the file's name only; outside the root (and its installed packages): no
         // file, rather than a name a link would not find; never a path from the machine's root
         self::assertSame(basename($file), self::at(PipelineExport::of($pipeline), 'stages', 0, 'file'));
-        self::assertArrayNotHasKey('file', (array) self::at(PipelineExport::of($pipeline, '/somewhere/else'), 'stages', 0));
-        self::assertArrayNotHasKey('line', (array) self::at(PipelineExport::of($pipeline, '/somewhere/else'), 'stages', 0));
-        self::assertStringNotContainsString($root, (string) json_encode([$inRoot, PipelineExport::of($pipeline)], JSON_UNESCAPED_SLASHES));
+        self::assertArrayNotHasKey(
+            'file',
+            (array) self::at(PipelineExport::of($pipeline, '/somewhere/else'), 'stages', 0),
+        );
+        self::assertArrayNotHasKey(
+            'line',
+            (array) self::at(PipelineExport::of($pipeline, '/somewhere/else'), 'stages', 0),
+        );
+        self::assertStringNotContainsString(
+            $root,
+            (string) json_encode([$inRoot, PipelineExport::of($pipeline)], JSON_UNESCAPED_SLASHES),
+        );
     }
 
     public function testAPipelineAClassMadeSaysWhichAndWhere(): void
     {
-        $document = PipelineExport::of(Pipeline::for(Word::class, 'Words')->pipe(Pipeline::choose(new ShortWord(), ShortWord::class))->resolve(static fn (string $class): object => new $class())->describe(), dirname(__DIR__));
+        $document = PipelineExport::of(
+            Pipeline::for(Word::class, 'Words')
+                ->pipe(Pipeline::choose(new ShortWord(), ShortWord::class))
+                ->resolve(static fn (string $class): object => new $class())
+                ->describe(),
+            dirname(__DIR__),
+        );
         Documents::assertValid($document);
         $line = (new \ReflectionMethod(ShortWord::class, '__invoke'))->getStartLine();
 
@@ -445,10 +643,45 @@ final class ExportTest extends TestCase
         $plain = PipelineExport::of(Pipeline::for(Word::class)->pipe($choose)->describe(), $root);
         Documents::assertValid($plain);
 
-        self::assertSame(['choose', 'choose', 'tests/ExportTest.php', $line], [self::at($plain, 'stages', 0, 'kind'), self::at($plain, 'stages', 0, 'title'), self::at($plain, 'stages', 0, 'file'), self::at($plain, 'stages', 0, 'line')]);
-        self::assertSame('Endpoints', self::at(PipelineExport::of(Pipeline::for(Word::class)->pipe($choose, 'Endpoints')->describe()), 'stages', 0, 'title'), 'named by pipe()');
-        self::assertSame('Short ones', self::at(PipelineExport::of(Pipeline::for(Word::class)->pipe($choose->named('Short ones'))->describe()), 'stages', 0, 'title'), 'named by named()');
-        self::assertSame('choose', self::at(PipelineExport::of(Pipeline::for(Word::class)->pipe($choose, 'Endpoints')->describe()), 'stages', 0, 'kind'), 'still the construct, not a pipeline holding it');
+        self::assertSame(
+            ['choose', 'choose', 'tests/ExportTest.php', $line],
+            [
+                self::at($plain, 'stages', 0, 'kind'),
+                self::at($plain, 'stages', 0, 'title'),
+                self::at($plain, 'stages', 0, 'file'),
+                self::at($plain, 'stages', 0, 'line'),
+            ],
+        );
+        self::assertSame(
+            'Endpoints',
+            self::at(
+                PipelineExport::of(Pipeline::for(Word::class)->pipe($choose, 'Endpoints')->describe()),
+                'stages',
+                0,
+                'title',
+            ),
+            'named by pipe()',
+        );
+        self::assertSame(
+            'Short ones',
+            self::at(
+                PipelineExport::of(Pipeline::for(Word::class)->pipe($choose->named('Short ones'))->describe()),
+                'stages',
+                0,
+                'title',
+            ),
+            'named by named()',
+        );
+        self::assertSame(
+            'choose',
+            self::at(
+                PipelineExport::of(Pipeline::for(Word::class)->pipe($choose, 'Endpoints')->describe()),
+                'stages',
+                0,
+                'kind',
+            ),
+            'still the construct, not a pipeline holding it',
+        );
     }
 
     public function testAFileOfAPackageInstalledThroughASymlinkIsWhereTheProjectHasIt(): void
@@ -458,13 +691,25 @@ final class ExportTest extends TestCase
         mkdir("$project/vendor/composer", 0o777, true);
         mkdir("$project/vendor/tkotosz");
         symlink(dirname(__DIR__), "$project/vendor/tkotosz/turnout-pipeline");
-        file_put_contents("$project/vendor/composer/installed.json", (string) json_encode(['packages' => [['name' => 'tkotosz/turnout-pipeline', 'install-path' => '../tkotosz/turnout-pipeline']]]));
+        file_put_contents(
+            "$project/vendor/composer/installed.json",
+            (string) json_encode(['packages' => [[
+                'name' => 'tkotosz/turnout-pipeline',
+                'install-path' => '../tkotosz/turnout-pipeline',
+            ]]]),
+        );
         try {
             $document = PipelineExport::of(Pipeline::for(Word::class)->pipe(new CheckLength())->describe(), $project);
             Documents::assertValid($document);
 
-            self::assertSame('vendor/tkotosz/turnout-pipeline/tests/CheckLength.php', self::at($document, 'stages', 0, 'file'));
-            self::assertSame('vendor/tkotosz/turnout-pipeline/tests/Word.php', self::at($document, 'types', 'Word', 'file'));
+            self::assertSame(
+                'vendor/tkotosz/turnout-pipeline/tests/CheckLength.php',
+                self::at($document, 'stages', 0, 'file'),
+            );
+            self::assertSame(
+                'vendor/tkotosz/turnout-pipeline/tests/Word.php',
+                self::at($document, 'types', 'Word', 'file'),
+            );
         } finally {
             exec('rm -rf ' . escapeshellarg($project));
         }
@@ -472,14 +717,33 @@ final class ExportTest extends TestCase
 
     public function testTheTypesSayWhatTheTypeNamesStandFor(): void
     {
-        $document = PipelineExport::of(Pipeline::for(Word::class)->pipe(Pipeline::choose(new ShortWord()))->describe(), dirname(__DIR__));
+        $document = PipelineExport::of(
+            Pipeline::for(Word::class)->pipe(Pipeline::choose(new ShortWord()))->describe(),
+            dirname(__DIR__),
+        );
         Documents::assertValid($document);
 
-        self::assertSame(['name' => Word::class, 'kind' => 'class', 'file' => 'tests/Word.php', 'line' => 7, 'fields' => [['name' => 'value', 'type' => 'string']]], self::at($document, 'types', 'Word'));
+        self::assertSame(
+            [
+                'name' => Word::class,
+                'kind' => 'class',
+                'file' => 'tests/Word.php',
+                'line' => 7,
+                'fields' => [['name' => 'value', 'type' => 'string']],
+            ],
+            self::at($document, 'types', 'Word'),
+        );
         self::assertSame(NotAccepted::class, self::at($document, 'types', 'NotAccepted', 'name'));
-        self::assertSame('What a guard step returns when a pipeline does not take its input: `Pipeline::choose()` tries the next one.', self::at($document, 'types', 'NotAccepted', 'summary'), 'the first sentence of its doc comment');
+        self::assertSame(
+            'What a guard step returns when a pipeline does not take its input: '
+            . '`Pipeline::choose()` tries the next one.',
+            self::at($document, 'types', 'NotAccepted', 'summary'),
+            'the first sentence of its doc comment',
+        );
         self::assertArrayHasKey('NoneAccepted', (array) self::at($document, 'types'));
-        $version = PipelineExport::of(Pipeline::for(Word::class)->pipe(Pipeline::choose(new ShortWord()))->describe())['version'];
+        $version = PipelineExport::of(
+            Pipeline::for(Word::class)->pipe(Pipeline::choose(new ShortWord()))->describe(),
+        )['version'];
         self::assertSame($version, $document['version'], 'the types are not part of the version');
     }
 
@@ -487,12 +751,25 @@ final class ExportTest extends TestCase
     {
         $pipeline = Pipeline::for(Word::class, 'Check a word')->pipe(new CheckLength())->describe();
         $moved = new PipelineDescription($pipeline->name, $pipeline->inputType, array_map(
-            static fn ($step) => new \Turnout\Pipeline\Description\StepDescription($step->kind, $step->label, $step->inputType, $step->outputType, $step->holds, $step->noThrow, $step->name, '/elsewhere/CheckLength.php', 99),
+            static fn ($step) => new \Turnout\Pipeline\Description\StepDescription(
+                $step->kind,
+                $step->label,
+                $step->inputType,
+                $step->outputType,
+                $step->holds,
+                $step->noThrow,
+                $step->name,
+                '/elsewhere/CheckLength.php',
+                99,
+            ),
             $pipeline->steps,
         ));
 
         self::assertSame(PipelineExport::of($pipeline)['version'], PipelineExport::of($moved, '/elsewhere')['version']);
-        self::assertSame(PipelineExport::of($pipeline)['version'], PipelineExport::of($pipeline, dirname(__DIR__))['version']);
+        self::assertSame(
+            PipelineExport::of($pipeline)['version'],
+            PipelineExport::of($pipeline, dirname(__DIR__))['version'],
+        );
     }
 
     public function testAStepSayingWhatItGivesIsTypedSo(): void
@@ -510,7 +787,10 @@ final class ExportTest extends TestCase
             }
         };
 
-        self::assertSame(['array{word: non-empty-string}'], self::at(self::json(Pipeline::for(Word::class, 'Typed')->pipe($step)->describe()), 'stages', 0, 'value'));
+        self::assertSame(
+            ['array{word: non-empty-string}'],
+            self::at(self::json(Pipeline::for(Word::class, 'Typed')->pipe($step)->describe()), 'stages', 0, 'value'),
+        );
     }
 
     public function testAGenericStepsTemplatesAreBoundByWhatItIsGiven(): void
@@ -549,11 +829,20 @@ final class ExportTest extends TestCase
             }
         };
 
-        $stages = self::list(self::json(Pipeline::for(Word::class, 'Generic')->pipe($guard)->pipe($box)->pipe($open)->describe()), 'stages');
+        $stages = self::list(
+            self::json(Pipeline::for(Word::class, 'Generic')->pipe($guard)->pipe($box)->pipe($open)->describe()),
+            'stages',
+        );
 
-        self::assertSame(['Word', ['Word'], ['Taken']], [self::at($stages, 0, 'inputType'), self::at($stages, 0, 'value'), self::at($stages, 0, 'errors')]);
+        self::assertSame(
+            ['Word', ['Word'], ['Taken']],
+            [self::at($stages, 0, 'inputType'), self::at($stages, 0, 'value'), self::at($stages, 0, 'errors')],
+        );
         self::assertSame(['Word', ['Box<Word>']], [self::at($stages, 1, 'inputType'), self::at($stages, 1, 'value')]);
-        self::assertSame(['Box<Word>', ['list<Word>']], [self::at($stages, 2, 'inputType'), self::at($stages, 2, 'value')]);
+        self::assertSame(
+            ['Box<Word>', ['list<Word>']],
+            [self::at($stages, 2, 'inputType'), self::at($stages, 2, 'value')],
+        );
     }
 
     public function testATemplateBoundToAUnionGivesEachOfItsTypesAndOneUnboundStaysAsWritten(): void
@@ -582,17 +871,29 @@ final class ExportTest extends TestCase
             }
         };
 
-        $stages = self::list(self::json(Pipeline::for(Word::class, 'Union')->pipe($either)->pipe($guard)->pipe($unbound)->describe()), 'stages');
+        $stages = self::list(
+            self::json(Pipeline::for(Word::class, 'Union')->pipe($either)->pipe($guard)->pipe($unbound)->describe()),
+            'stages',
+        );
 
-        self::assertSame(['Word|Box', ['Word', 'Box']], [self::at($stages, 1, 'inputType'), self::at($stages, 1, 'value')]);
-        self::assertSame(['list<TContent>'], self::at($stages, 2, 'value'), 'a Word or a Box with no type argument binds nothing');
+        self::assertSame(
+            ['Word|Box', ['Word', 'Box']],
+            [self::at($stages, 1, 'inputType'), self::at($stages, 1, 'value')],
+        );
+        self::assertSame(
+            ['list<TContent>'],
+            self::at($stages, 2, 'value'),
+            'a Word or a Box with no type argument binds nothing',
+        );
     }
 
     /** The pipeline as the viewer gets it: its JSON, read back; valid by its schema. */
     public function testAPipelineHeldIsTitledByTheNameGivenAndItsStagesAreInsideTheHolder(): void
     {
         $check = Pipeline::for(Word::class, 'Check')->pipe(new CheckLength());
-        $answer = Pipeline::for(Long::class, 'Answer')->pipe(static fn (Long $e): Word => new Word('long'))->pipe(new CheckLength());
+        $answer = Pipeline::for(Long::class, 'Answer')
+            ->pipe(static fn (Long $e): Word => new Word('long'))
+            ->pipe(new CheckLength());
         $held = static fn (?string $name): array => self::list(self::json(Pipeline::for(Word::class)
             ->tee($check, $name)
             ->pipe($check, $name)
@@ -601,20 +902,41 @@ final class ExportTest extends TestCase
             ->describe()), 'stages');
 
         $named = $held('Given');
-        self::assertSame(['Given', 'Given', 'Given', 'Given'], array_map(static fn (mixed $stage): mixed => self::at($stage, 'title'), $named));
-        self::assertSame(['Check', 'Check', 'Answer', 'choose'], array_map(static fn (mixed $stage): mixed => self::at($stage, 'title'), $held(null)));
-        self::assertSame(['0.0.0', '1.0.0', '2.0.0'], [self::at($named, 0, 'pipeline', 'stages', 0, 'id'), self::at($named, 1, 'pipeline', 'stages', 0, 'id'), self::at($named, 2, 'pipeline', 'stages', 0, 'id')]);
+        self::assertSame(
+            ['Given', 'Given', 'Given', 'Given'],
+            array_map(static fn (mixed $stage): mixed => self::at($stage, 'title'), $named),
+        );
+        self::assertSame(
+            ['Check', 'Check', 'Answer', 'choose'],
+            array_map(static fn (mixed $stage): mixed => self::at($stage, 'title'), $held(null)),
+        );
+        self::assertSame(
+            ['0.0.0', '1.0.0', '2.0.0'],
+            [
+                self::at($named, 0, 'pipeline', 'stages', 0, 'id'),
+                self::at($named, 1, 'pipeline', 'stages', 0, 'id'),
+                self::at($named, 2, 'pipeline', 'stages', 0, 'id'),
+            ],
+        );
         // the errors leaving the pipeline held leave the stage holding it
         // (a BrokenPipe is not among them: `broken` says it can leave)
-        self::assertSame([['Long', 'Empty_'], ['Long', 'Empty_'], ['Long', 'Empty_']], [self::at($named, 0, 'errors'), self::at($named, 1, 'errors'), self::at($named, 2, 'errors')]);
-        self::assertSame([true, true, true], [self::at($named, 0, 'breaks'), self::at($named, 1, 'breaks'), self::at($named, 2, 'breaks')]);
+        self::assertSame(
+            [['Long', 'Empty_'], ['Long', 'Empty_'], ['Long', 'Empty_']],
+            [self::at($named, 0, 'errors'), self::at($named, 1, 'errors'), self::at($named, 2, 'errors')],
+        );
+        self::assertSame(
+            [true, true, true],
+            [self::at($named, 0, 'breaks'), self::at($named, 1, 'breaks'), self::at($named, 2, 'breaks')],
+        );
         self::assertSame(['Word'], self::at($named, 2, 'value'), 'a handler pipeline gives its value');
     }
 
     public function testConstructsAreTitledByWhatTheyDoAndGiveTheErrorsOfEveryChoiceAndPart(): void
     {
         $check = Pipeline::for(Word::class, 'Check')->pipe(new CheckLength());
-        $taken = Pipeline::for(Word::class, 'Taken')->pipe(static fn (Word $w): Word|Taken => $w->value === 'ada' ? new Taken() : $w);
+        $taken = Pipeline::for(Word::class, 'Taken')->pipe(
+            static fn (Word $w): Word|Taken => $w->value === 'ada' ? new Taken() : $w,
+        );
         $first = static fn (Pipeline $p): mixed => self::at(self::json($p->describe()), 'stages', 0);
 
         self::assertSame(['each Check', 'validate each Check', 'all', 'validate all'], [
@@ -623,8 +945,14 @@ final class ExportTest extends TestCase
             self::at($first(Pipeline::all(['check' => $check])), 'title'),
             self::at($first(Pipeline::validateAll(['check' => $check])), 'title'),
         ]);
-        self::assertSame(['Long', 'Empty_', 'Taken', 'NoneAccepted'], self::at($first(Pipeline::choose($check, $taken)), 'errors'));
-        self::assertSame(['Long', 'Empty_', 'Taken'], self::at($first(Pipeline::all(['check' => $check, 'taken' => $taken])), 'errors'));
+        self::assertSame(
+            ['Long', 'Empty_', 'Taken', 'NoneAccepted'],
+            self::at($first(Pipeline::choose($check, $taken)), 'errors'),
+        );
+        self::assertSame(
+            ['Long', 'Empty_', 'Taken'],
+            self::at($first(Pipeline::all(['check' => $check, 'taken' => $taken])), 'errors'),
+        );
     }
 
     public function testTheLibrarysErrorsLeavingAHeldPipelineGoToTheHandlerTakingThem(): void
@@ -635,7 +963,11 @@ final class ExportTest extends TestCase
         $inner = Pipeline::for(Word::class, 'Inner')
             ->pipe(Pipeline::choose($guard))
             ->pipe(Pipeline::validateAll(['word' => Pipeline::for(Word::class)->pipe(new CheckLength())]))
-            ->pipe(static fn (array $parts): Word|OwnInvalid => $parts['word']->value === '' ? new OwnInvalid() : $parts['word']);
+            ->pipe(
+                static fn (array $parts): Word|OwnInvalid => $parts['word']->value === ''
+                    ? new OwnInvalid()
+                    : $parts['word'],
+            );
         $exported = self::json(Pipeline::for(Word::class)
             ->pipe($inner)
             ->pipeError(#[NoThrow] static function (NoneAccepted $e): string {
@@ -678,7 +1010,9 @@ final class ExportTest extends TestCase
 
     public function testABrokenPipeLeavesUnlessAHandlerTakesIt(): void
     {
-        $breaks = Pipeline::for(Word::class)->pipe(static fn (Word $w): Word|Long => strlen($w->value) > 10 ? new Long() : $w);
+        $breaks = Pipeline::for(Word::class)->pipe(
+            static fn (Word $w): Word|Long => strlen($w->value) > 10 ? new Long() : $w,
+        );
         $handled = self::json($breaks->pipeError(#[NoThrow] static function (BrokenPipe $e): string {
             return 'broken';
         })->describe());
@@ -730,8 +1064,15 @@ final class ExportTest extends TestCase
         $title = self::at($stages, 1, 'title');
         self::assertIsString($title);
         self::assertStringStartsWith('class@anonymous', $title, 'a class keeps its title');
-        self::assertSame(['Box<Word>', 'Box<Word> → list<Box<Word>>', 'Wrapped'], [self::at($stages, 2, 'inputType'), self::at($stages, 2, 'title'), self::at($stages, 3, 'title')]);
-        self::assertSame('T', self::at($stages, 4, 'inputType'), 'a handler takes errors: its template is not bound by the value');
+        self::assertSame(
+            ['Box<Word>', 'Box<Word> → list<Box<Word>>', 'Wrapped'],
+            [self::at($stages, 2, 'inputType'), self::at($stages, 2, 'title'), self::at($stages, 3, 'title')],
+        );
+        self::assertSame(
+            'T',
+            self::at($stages, 4, 'inputType'),
+            'a handler takes errors: its template is not bound by the value',
+        );
     }
 
     public function testFilesAreRelativeToARootGivenWithASlashOrThroughALinkAndLeftOutOutsideIt(): void
@@ -740,17 +1081,42 @@ final class ExportTest extends TestCase
         $check = Pipeline::for(Word::class)->pipe(new CheckLength())->describe();
         self::assertSame('tests/CheckLength.php', self::at(PipelineExport::of($check, "$root/"), 'stages', 0, 'file'));
 
-        $step = static fn (string $file): PipelineDescription => new PipelineDescription('P', 'Word', [new StepDescription('step', 'Step', 'Word', 'Word', file: $file, line: 1)]);
-        self::assertArrayNotHasKey('file', (array) self::at(PipelineExport::of($step('/nowhere/Gone.php'), $root), 'stages', 0), 'a file outside the root (and gone)');
-        self::assertSame('Gone.php', self::at(PipelineExport::of($step('/nowhere/Gone.php'), '/nowhere/'), 'stages', 0, 'file'), 'a root that is not there, given with a slash');
+        $step = static fn (string $file): PipelineDescription => new PipelineDescription(
+            'P',
+            'Word',
+            [new StepDescription('step', 'Step', 'Word', 'Word', file: $file, line: 1)],
+        );
+        self::assertArrayNotHasKey(
+            'file',
+            (array) self::at(PipelineExport::of($step('/nowhere/Gone.php'), $root), 'stages', 0),
+            'a file outside the root (and gone)',
+        );
+        self::assertSame(
+            'Gone.php',
+            self::at(PipelineExport::of($step('/nowhere/Gone.php'), '/nowhere/'), 'stages', 0, 'file'),
+            'a root that is not there, given with a slash',
+        );
 
         $folder = sys_get_temp_dir() . '/turnout-link-' . bin2hex(random_bytes(4));
         mkdir("$folder/real/src", 0o777, true);
         symlink("$root/tests/CheckLength.php", "$folder/real/src/Step.php");
         symlink("$folder/real", "$folder/project");
         try {
-            self::assertSame('src/Step.php', self::at(PipelineExport::of($step("$folder/real/src/Step.php"), "$folder/real"), 'stages', 0, 'file'), 'a link in the root to a file elsewhere: where the project has it');
-            self::assertSame('src/Step.php', self::at(PipelineExport::of($step("$folder/project/src/Step.php"), "$folder/project"), 'stages', 0, 'file'), 'the root a link too');
+            self::assertSame(
+                'src/Step.php',
+                self::at(PipelineExport::of($step("$folder/real/src/Step.php"), "$folder/real"), 'stages', 0, 'file'),
+                'a link in the root to a file elsewhere: where the project has it',
+            );
+            self::assertSame(
+                'src/Step.php',
+                self::at(
+                    PipelineExport::of($step("$folder/project/src/Step.php"), "$folder/project"),
+                    'stages',
+                    0,
+                    'file',
+                ),
+                'the root a link too',
+            );
         } finally {
             exec('rm -rf ' . escapeshellarg($folder));
         }
@@ -770,7 +1136,10 @@ final class ExportTest extends TestCase
         ]]));
         try {
             $document = PipelineExport::of(Pipeline::for(Word::class)->pipe(new CheckLength())->describe(), $project);
-            self::assertSame('vendor/tkotosz/turnout-pipeline/tests/CheckLength.php', self::at($document, 'stages', 0, 'file'));
+            self::assertSame(
+                'vendor/tkotosz/turnout-pipeline/tests/CheckLength.php',
+                self::at($document, 'stages', 0, 'file'),
+            );
         } finally {
             exec('rm -rf ' . escapeshellarg($project));
         }
@@ -788,7 +1157,9 @@ final class ExportTest extends TestCase
     public function testTheVersionIsTheSameForTheSamePipeline(): void
     {
         // names with characters JSON may escape: the version is of the document as written
-        $document = PipelineExport::of(Pipeline::for(Word::class, 'Grüße/Größe')->pipe(new CheckLength(), 'Prüfe/Länge')->describe());
+        $document = PipelineExport::of(
+            Pipeline::for(Word::class, 'Grüße/Größe')->pipe(new CheckLength(), 'Prüfe/Länge')->describe(),
+        );
 
         self::assertSame('8979b8dd67c6', $document['version']);
     }

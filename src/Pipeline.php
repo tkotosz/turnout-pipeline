@@ -76,16 +76,50 @@ final readonly class Pipeline
      * the mark and the type agree).
      *
      * @template TStep
-     * @param (callable(TOut): TStep)|class-string $step a callable, another pipeline, or a class: a step or one that makes a pipeline (see resolve())
-     * @param string|null $name what people read for it (in a picture of the pipeline), instead of its class or its types
-     * @return Pipeline<TIn, Exclude<(TStep is \Generator<mixed, Effect<*>, mixed, mixed> ? template-type<TStep, \Generator, 'TReturn'> : TStep), DomainError>, TErr|Extract<(TStep is \Generator<mixed, Effect<*>, mixed, mixed> ? template-type<TStep, \Generator, 'TReturn'> : TStep), DomainError>|DeclaredThrows<'step', BrokenPipe>>
+     * @param (callable(TOut): TStep)|class-string $step a callable, another pipeline, or a class: a step or one
+     *     that makes a pipeline (see resolve())
+     * @param string|null $name what people read for it (in a picture of the pipeline), instead of its class or
+     *     its types
+     * @return Pipeline<
+     *     TIn,
+     *     Exclude<
+     *         (TStep is \Generator<mixed, Effect<*>, mixed, mixed>
+     *             ? template-type<TStep, \Generator, 'TReturn'>
+     *             : TStep),
+     *         DomainError
+     *     >,
+     *     TErr|Extract<
+     *         (TStep is \Generator<mixed, Effect<*>, mixed, mixed>
+     *             ? template-type<TStep, \Generator, 'TReturn'>
+     *             : TStep),
+     *         DomainError
+     *     >|DeclaredThrows<'step', BrokenPipe>
+     * >
      */
     public function pipe(callable|string $step, ?string $name = null): self
     {
         /** @var (callable(mixed): mixed)|class-string $step */
-        $stage = self::namedByClass('pipe', $step) ? new NamedStage('step', $step, $name) : new StepStage($step instanceof self ? $step->stages : $step, $name);
+        $stage = self::namedByClass('pipe', $step)
+            ? new NamedStage('step', $step, $name)
+            : new StepStage($step instanceof self ? $step->stages : $step, $name);
 
-        /** @var Pipeline<TIn, Exclude<(TStep is \Generator<mixed, Effect<*>, mixed, mixed> ? template-type<TStep, \Generator, 'TReturn'> : TStep), DomainError>, TErr|Extract<(TStep is \Generator<mixed, Effect<*>, mixed, mixed> ? template-type<TStep, \Generator, 'TReturn'> : TStep), DomainError>|DeclaredThrows<'step', BrokenPipe>> */
+        /**
+         * @var Pipeline<
+         *     TIn,
+         *     Exclude<
+         *         (TStep is \Generator<mixed, Effect<*>, mixed, mixed>
+         *             ? template-type<TStep, \Generator, 'TReturn'>
+         *             : TStep),
+         *         DomainError
+         *     >,
+         *     TErr|Extract<
+         *         (TStep is \Generator<mixed, Effect<*>, mixed, mixed>
+         *             ? template-type<TStep, \Generator, 'TReturn'>
+         *             : TStep),
+         *         DomainError
+         *     >|DeclaredThrows<'step', BrokenPipe>
+         * >
+         */
         return new self($this->stages->with($stage));
     }
 
@@ -95,16 +129,40 @@ final readonly class Pipeline
      * BrokenPipe, unless it declares it throws nothing.
      *
      * @template TResult
-     * @param (callable(TOut): TResult)|class-string $action a callable, another pipeline, or a class (as `pipe()` takes)
-     * @param string|null $name what people read for it (in a picture of the pipeline), instead of its class or its types
-     * @return Pipeline<TIn, TOut, TErr|Extract<(TResult is \Generator<mixed, Effect<*>, mixed, mixed> ? template-type<TResult, \Generator, 'TReturn'> : TResult), DomainError>|DeclaredThrows<'action', BrokenPipe>>
+     * @param (callable(TOut): TResult)|class-string $action a callable, another pipeline, or a class (as `pipe()`
+     *     takes)
+     * @param string|null $name what people read for it (in a picture of the pipeline), instead of its class or
+     *     its types
+     * @return Pipeline<
+     *     TIn,
+     *     TOut,
+     *     TErr|Extract<
+     *         (TResult is \Generator<mixed, Effect<*>, mixed, mixed>
+     *             ? template-type<TResult, \Generator, 'TReturn'>
+     *             : TResult),
+     *         DomainError
+     *     >|DeclaredThrows<'action', BrokenPipe>
+     * >
      */
     public function tee(callable|string $action, ?string $name = null): self
     {
         /** @var (callable(mixed): mixed)|class-string $action */
-        $stage = self::namedByClass('tee', $action) ? new NamedStage('tee', $action, $name) : new TeeStage($action instanceof self ? $action->stages : $action, $name);
+        $stage = self::namedByClass('tee', $action)
+            ? new NamedStage('tee', $action, $name)
+            : new TeeStage($action instanceof self ? $action->stages : $action, $name);
 
-        /** @var Pipeline<TIn, TOut, TErr|Extract<(TResult is \Generator<mixed, Effect<*>, mixed, mixed> ? template-type<TResult, \Generator, 'TReturn'> : TResult), DomainError>|DeclaredThrows<'action', BrokenPipe>> */
+        /**
+         * @var Pipeline<
+         *     TIn,
+         *     TOut,
+         *     TErr|Extract<
+         *         (TResult is \Generator<mixed, Effect<*>, mixed, mixed>
+         *             ? template-type<TResult, \Generator, 'TReturn'>
+         *             : TResult),
+         *         DomainError
+         *     >|DeclaredThrows<'action', BrokenPipe>
+         * >
+         */
         return new self($this->stages->with($stage));
     }
 
@@ -116,16 +174,50 @@ final readonly class Pipeline
      *
      * @template THandled of DomainError
      * @template TResult
-     * @param (callable(THandled): TResult)|class-string $handler its first parameter names the errors it takes; or a class (as `pipe()` takes)
-     * @param string|null $name what people read for it (in a picture of the pipeline), instead of its class or its types
-     * @return Pipeline<TIn, TOut|Exclude<(TResult is \Generator<mixed, Effect<*>, mixed, mixed> ? template-type<TResult, \Generator, 'TReturn'> : TResult), DomainError>, Exclude<TErr, THandled>|Extract<(TResult is \Generator<mixed, Effect<*>, mixed, mixed> ? template-type<TResult, \Generator, 'TReturn'> : TResult), DomainError>|DeclaredThrows<'handler', BrokenPipe>>
+     * @param (callable(THandled): TResult)|class-string $handler its first parameter names the errors it takes; or
+     *     a class (as `pipe()` takes)
+     * @param string|null $name what people read for it (in a picture of the pipeline), instead of its class or
+     *     its types
+     * @return Pipeline<
+     *     TIn,
+     *     TOut|Exclude<
+     *         (TResult is \Generator<mixed, Effect<*>, mixed, mixed>
+     *             ? template-type<TResult, \Generator, 'TReturn'>
+     *             : TResult),
+     *         DomainError
+     *     >,
+     *     Exclude<TErr, THandled>|Extract<
+     *         (TResult is \Generator<mixed, Effect<*>, mixed, mixed>
+     *             ? template-type<TResult, \Generator, 'TReturn'>
+     *             : TResult),
+     *         DomainError
+     *     >|DeclaredThrows<'handler', BrokenPipe>
+     * >
      */
     public function pipeError(callable|string $handler, ?string $name = null): self
     {
         /** @var (callable(DomainError): mixed)|class-string $handler */
-        $stage = self::namedByClass('pipeError', $handler) ? new NamedStage('handler', $handler, $name) : new HandlerStage($handler instanceof self ? $handler->stages : $handler, $name);
+        $stage = self::namedByClass('pipeError', $handler)
+            ? new NamedStage('handler', $handler, $name)
+            : new HandlerStage($handler instanceof self ? $handler->stages : $handler, $name);
 
-        /** @var Pipeline<TIn, TOut|Exclude<(TResult is \Generator<mixed, Effect<*>, mixed, mixed> ? template-type<TResult, \Generator, 'TReturn'> : TResult), DomainError>, Exclude<TErr, THandled>|Extract<(TResult is \Generator<mixed, Effect<*>, mixed, mixed> ? template-type<TResult, \Generator, 'TReturn'> : TResult), DomainError>|DeclaredThrows<'handler', BrokenPipe>> */
+        /**
+         * @var Pipeline<
+         *     TIn,
+         *     TOut|Exclude<
+         *         (TResult is \Generator<mixed, Effect<*>, mixed, mixed>
+         *             ? template-type<TResult, \Generator, 'TReturn'>
+         *             : TResult),
+         *         DomainError
+         *     >,
+         *     Exclude<TErr, THandled>|Extract<
+         *         (TResult is \Generator<mixed, Effect<*>, mixed, mixed>
+         *             ? template-type<TResult, \Generator, 'TReturn'>
+         *             : TResult),
+         *         DomainError
+         *     >|DeclaredThrows<'handler', BrokenPipe>
+         * >
+         */
         return new self($this->stages->with($stage));
     }
 
@@ -152,7 +244,8 @@ final readonly class Pipeline
      */
     public function __invoke(mixed $input): mixed
     {
-        // @phpstan-ignore noThrow.mayThrow (run() turns every exception into a BrokenPipe but for one from code that declared it throws nothing, which is meant to leave)
+        /* @phpstan-ignore noThrow.mayThrow (run() turns every exception into a BrokenPipe but for one from code that
+           declared it throws nothing, which is meant to leave) */
         return $this->run($input);
     }
 
@@ -160,8 +253,9 @@ final readonly class Pipeline
      * Runs it, telling the observer about every step and handler it goes through. Observing never
      * changes the run: an exception the observer throws is reported as a warning, and the observer
      * is told nothing more of this run. A step marked #[Effects] yields effects (progress reports,
-     * questions): the answers given answer them; with none, every answer is null. A pipeline naming classes not resolved yet does not run: a
-     * LogicException names them (a mistake, like a missing dependency; see resolve()).
+     * questions): the answers given answer them; with none, every answer is null. A pipeline naming classes not
+     * resolved yet does not run: a LogicException names them (a mistake, like a missing dependency; see
+     * resolve()).
      *
      * @param TIn $input
      * @return TOut|TErr
@@ -196,7 +290,8 @@ final readonly class Pipeline
      *
      * @param callable(class-string): object $resolver
      * @return Pipeline<TIn, TOut, TErr>
-     * @throws \InvalidArgumentException when the resolver gives an object of another class, or a class makes something else than a pipeline
+     * @throws \InvalidArgumentException when the resolver gives an object of another class, or a class makes
+     *     something else than a pipeline
      * @throws \LogicException when a class makes a pipeline naming that class again
      */
     public function resolve(callable $resolver): self
@@ -239,7 +334,9 @@ final readonly class Pipeline
      * @template TChoiceIn
      * @template TChoiceOut
      * @template TChoiceErr of DomainError
-     * @param Pipeline<TChoiceIn, TChoiceOut, TChoiceErr>|(callable(): Pipeline<TChoiceIn, TChoiceOut, TChoiceErr>)|class-string ...$choices
+     * @param Pipeline<TChoiceIn, TChoiceOut, TChoiceErr>
+     *     |(callable(): Pipeline<TChoiceIn, TChoiceOut, TChoiceErr>)
+     *     |class-string ...$choices
      * @return Pipeline<TChoiceIn, TChoiceOut, (TChoiceErr is NotAccepted ? never : TChoiceErr)|NoneAccepted>
      */
     public static function choose(self|callable|string ...$choices): self
@@ -247,7 +344,10 @@ final readonly class Pipeline
         if ($choices === []) {
             throw new \InvalidArgumentException('choose: give at least one pipeline');
         }
-        $choices = array_map(static fn (self|callable|string $choice): Stages => self::stagesOf('choose', $choice), array_values($choices));
+        $choices = array_map(
+            static fn (self|callable|string $choice): Stages => self::stagesOf('choose', $choice),
+            array_values($choices),
+        );
 
         /** @var Pipeline<TChoiceIn, TChoiceOut, (TChoiceErr is NotAccepted ? never : TChoiceErr)|NoneAccepted> */
         return self::of(new ChooseStage($choices, ...self::calledAt()));
@@ -261,7 +361,9 @@ final readonly class Pipeline
      * @template TItemIn
      * @template TItemOut
      * @template TItemErr of DomainError
-     * @param Pipeline<TItemIn, TItemOut, TItemErr>|(callable(): Pipeline<TItemIn, TItemOut, TItemErr>)|class-string $each the pipeline, or what makes it (as `choose()` takes)
+     * @param Pipeline<TItemIn, TItemOut, TItemErr>
+     *     |(callable(): Pipeline<TItemIn, TItemOut, TItemErr>)
+     *     |class-string $each the pipeline, or what makes it (as `choose()` takes)
      * @return Pipeline<iterable<TItemIn>, list<TItemOut>, TItemErr>
      */
     public static function each(self|callable|string $each): self
@@ -277,12 +379,23 @@ final readonly class Pipeline
      * every part takes: each part gets the same input.
      *
      * @template TParts of non-empty-array<string, Pipeline<never, mixed, DomainError>>
-     * @param TParts $parts by name: pipelines, or classes that make them (as `choose()` takes; PHPStan reads those with the library's extension)
-     * @return Pipeline<IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>, TemplateTypes<TParts, Pipeline, 'TOut'>, template-type<value-of<TParts>, Pipeline, 'TErr'>>
+     * @param TParts $parts by name: pipelines, or classes that make them (as `choose()` takes; PHPStan reads those
+     *     with the library's extension)
+     * @return Pipeline<
+     *     IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>,
+     *     TemplateTypes<TParts, Pipeline, 'TOut'>,
+     *     template-type<value-of<TParts>, Pipeline, 'TErr'>
+     * >
      */
     public static function all(array $parts): self
     {
-        /** @var Pipeline<IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>, TemplateTypes<TParts, Pipeline, 'TOut'>, template-type<value-of<TParts>, Pipeline, 'TErr'>> */
+        /**
+         * @var Pipeline<
+         *     IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>,
+         *     TemplateTypes<TParts, Pipeline, 'TOut'>,
+         *     template-type<value-of<TParts>, Pipeline, 'TErr'>
+         * >
+         */
         return self::of(new AllStage(self::partsByName('all', $parts), ...self::calledAt()));
     }
 
@@ -292,12 +405,29 @@ final readonly class Pipeline
      * validation). A BrokenPipe is given as it is; no Invalid when no part can give a domain error.
      *
      * @template TParts of non-empty-array<string, Pipeline<never, mixed, DomainError>>
-     * @param TParts $parts by name: pipelines, or classes that make them (as `choose()` takes; PHPStan reads those with the library's extension)
-     * @return Pipeline<IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>, TemplateTypes<TParts, Pipeline, 'TOut'>, (template-type<value-of<TParts>, Pipeline, 'TErr'> is BrokenPipe ? never : Invalid<Exclude<template-type<value-of<TParts>, Pipeline, 'TErr'>, BrokenPipe>>)|(BrokenPipe&template-type<value-of<TParts>, Pipeline, 'TErr'>)>
+     * @param TParts $parts by name: pipelines, or classes that make them (as `choose()` takes; PHPStan reads those
+     *     with the library's extension)
+     * @return Pipeline<
+     *     IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>,
+     *     TemplateTypes<TParts, Pipeline, 'TOut'>,
+     *     (template-type<value-of<TParts>, Pipeline, 'TErr'> is BrokenPipe
+     *         ? never
+     *         : Invalid<Exclude<template-type<value-of<TParts>, Pipeline, 'TErr'>, BrokenPipe>>)
+     *     |(BrokenPipe&template-type<value-of<TParts>, Pipeline, 'TErr'>)
+     * >
      */
     public static function validateAll(array $parts): self
     {
-        /** @var Pipeline<IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>, TemplateTypes<TParts, Pipeline, 'TOut'>, (template-type<value-of<TParts>, Pipeline, 'TErr'> is BrokenPipe ? never : Invalid<Exclude<template-type<value-of<TParts>, Pipeline, 'TErr'>, BrokenPipe>>)|(BrokenPipe&template-type<value-of<TParts>, Pipeline, 'TErr'>)> */
+        /**
+         * @var Pipeline<
+         *     IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>,
+         *     TemplateTypes<TParts, Pipeline, 'TOut'>,
+         *     (template-type<value-of<TParts>, Pipeline, 'TErr'> is BrokenPipe
+         *         ? never
+         *         : Invalid<Exclude<template-type<value-of<TParts>, Pipeline, 'TErr'>, BrokenPipe>>)
+         *     |(BrokenPipe&template-type<value-of<TParts>, Pipeline, 'TErr'>)
+         * >
+         */
         return self::of(new ValidateAllStage(self::partsByName('validateAll', $parts), ...self::calledAt()));
     }
 
@@ -309,12 +439,24 @@ final readonly class Pipeline
      * @template TItemIn
      * @template TItemOut
      * @template TItemErr of DomainError
-     * @param Pipeline<TItemIn, TItemOut, TItemErr>|(callable(): Pipeline<TItemIn, TItemOut, TItemErr>)|class-string $each the pipeline, or what makes it (as `choose()` takes)
-     * @return Pipeline<iterable<TItemIn>, list<TItemOut>, Invalid<(TItemErr is BrokenPipe ? never : TItemErr)>|BrokenPipe>
+     * @param Pipeline<TItemIn, TItemOut, TItemErr>
+     *     |(callable(): Pipeline<TItemIn, TItemOut, TItemErr>)
+     *     |class-string $each the pipeline, or what makes it (as `choose()` takes)
+     * @return Pipeline<
+     *     iterable<TItemIn>,
+     *     list<TItemOut>,
+     *     Invalid<(TItemErr is BrokenPipe ? never : TItemErr)>|BrokenPipe
+     * >
      */
     public static function validateEach(self|callable|string $each): self
     {
-        /** @var Pipeline<iterable<TItemIn>, list<TItemOut>, Invalid<(TItemErr is BrokenPipe ? never : TItemErr)>|BrokenPipe> */
+        /**
+         * @var Pipeline<
+         *     iterable<TItemIn>,
+         *     list<TItemOut>,
+         *     Invalid<(TItemErr is BrokenPipe ? never : TItemErr)>|BrokenPipe
+         * >
+         */
         return self::of(new ValidateEachStage(self::stagesOf('validateEach', $each), ...self::calledAt()));
     }
 
@@ -353,13 +495,19 @@ final readonly class Pipeline
     {
         if (Callables::isClass($given)) {
             if (!method_exists($given, '__invoke')) {
-                throw new \InvalidArgumentException(sprintf('%s: %s has no __invoke(): it is no step, and makes no pipeline', $method, ClassName::short($given)));
+                throw new \InvalidArgumentException(sprintf(
+                    '%s: %s has no __invoke(): it is no step, and makes no pipeline',
+                    $method,
+                    ClassName::short($given),
+                ));
             }
 
             return true;
         }
         if (!is_callable($given)) {
-            throw new \InvalidArgumentException(sprintf("%s: '%s' names no class, and is no callable", $method, $given));
+            throw new \InvalidArgumentException(
+                sprintf("%s: '%s' names no class, and is no callable", $method, $given),
+            );
         }
 
         return false;
@@ -375,13 +523,19 @@ final readonly class Pipeline
     {
         if (Callables::isClass($pipeline)) {
             if (!Callables::makesAPipeline($pipeline)) {
-                throw new \InvalidArgumentException(sprintf('%s: %s makes no pipeline: its __invoke() must take nothing and return a Pipeline', $construct, ClassName::short($pipeline)));
+                throw new \InvalidArgumentException(sprintf(
+                    '%s: %s makes no pipeline: its __invoke() must take nothing and return a Pipeline',
+                    $construct,
+                    ClassName::short($pipeline),
+                ));
             }
 
             return Stages::madeBy($pipeline);
         }
         if (is_string($pipeline) && !is_callable($pipeline)) {
-            throw new \InvalidArgumentException(sprintf("%s: '%s' names no class, and is no callable", $construct, $pipeline));
+            throw new \InvalidArgumentException(
+                sprintf("%s: '%s' names no class, and is no callable", $construct, $pipeline),
+            );
         }
 
         $stages = self::made($construct, $pipeline)->stages;
@@ -403,7 +557,12 @@ final readonly class Pipeline
         }
         $made = $pipeline();
         if (!$made instanceof self) {
-            throw new \InvalidArgumentException(sprintf('%s: %s makes %s, not a pipeline', $construct, ClassName::short(get_debug_type($pipeline)), get_debug_type($made)));
+            throw new \InvalidArgumentException(sprintf(
+                '%s: %s makes %s, not a pipeline',
+                $construct,
+                ClassName::short(get_debug_type($pipeline)),
+                get_debug_type($made),
+            ));
         }
 
         return $made;
@@ -420,7 +579,10 @@ final readonly class Pipeline
         $named = [];
         foreach ($parts as $name => $part) {
             if (!is_string($name) || !($part instanceof self || Callables::isClass($part))) {
-                throw new \InvalidArgumentException("$construct: give the parts by name, as in $construct(['user' => \$findUser, 'orders' => \$findOrders])");
+                throw new \InvalidArgumentException(
+                    "$construct: give the parts by name, "
+                    . "as in $construct(['user' => \$findUser, 'orders' => \$findOrders])",
+                );
             }
             $named[$name] = self::stagesOf($construct, $part);
         }

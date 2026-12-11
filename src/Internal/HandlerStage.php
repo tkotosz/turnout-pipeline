@@ -40,10 +40,30 @@ final readonly class HandlerStage implements Stage
         $this->marked = !$handler instanceof Stages && Callables::marked($handler);
         if ($handler instanceof Stages) {
             $pipeline = $handler->describe();
-            $this->description = new StepDescription('handler', $madeBy ?? $pipeline->name, $pipeline->inputType, 'mixed', [$pipeline], false, $name, ...Callables::madeAt($madeBy));
+            $this->description = new StepDescription(
+                'handler',
+                $madeBy ?? $pipeline->name,
+                $pipeline->inputType,
+                'mixed',
+                [$pipeline],
+                false,
+                $name,
+                ...Callables::madeAt($madeBy),
+            );
             $this->takes = $handler->inputType;
         } else {
-            $this->description = new StepDescription('handler', Callables::label($handler), Callables::input($handler), Callables::output($handler), [], Callables::noThrow($handler), $name ?? Callables::name($handler), ...Callables::location($handler), templates: Callables::templates($handler), effects: Callables::effects($handler));
+            $this->description = new StepDescription(
+                'handler',
+                Callables::label($handler),
+                Callables::input($handler),
+                Callables::output($handler),
+                [],
+                Callables::noThrow($handler),
+                $name ?? Callables::name($handler),
+                ...Callables::location($handler),
+                templates: Callables::templates($handler),
+                effects: Callables::effects($handler),
+            );
             $this->takes = Callables::takes($handler);
         }
     }
@@ -58,8 +78,12 @@ final readonly class HandlerStage implements Stage
         // what it gives is sorted by type, a pipeline's too: giving back the error it took keeps it an error
         $description = $this->description;
         $call = match (true) {
-            $handler instanceof Stages => static fn (): mixed => Failed::ifError($handler->run($error, $observer, $answers)),
-            $this->marked => static fn (): mixed => Failed::ifError(Driven::run($handler($error), $description, $observer, $answers)),
+            $handler instanceof Stages => static fn (): mixed => Failed::ifError(
+                $handler->run($error, $observer, $answers),
+            ),
+            $this->marked => static fn (): mixed => Failed::ifError(
+                Driven::run($handler($error), $description, $observer, $answers),
+            ),
             default => static fn (): mixed => Failed::ifError($handler($error)),
         };
 
@@ -79,7 +103,9 @@ final readonly class HandlerStage implements Stage
 
     public function resolve(Resolving $resolving): Stage
     {
-        return $this->handler instanceof Stages && $this->handler->unresolved() !== [] ? new self($this->handler->resolve($resolving), $this->name) : $this;
+        return $this->handler instanceof Stages && $this->handler->unresolved() !== []
+            ? new self($this->handler->resolve($resolving), $this->name)
+            : $this;
     }
 
     public function unresolved(): array

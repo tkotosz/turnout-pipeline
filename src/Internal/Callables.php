@@ -41,7 +41,11 @@ final class Callables
             return ($class === null ? '' : $class->getName() . '::') . $function->getName();
         }
 
-        return sprintf('closure at %s:%d', basename((string) $function->getFileName()), (int) $function->getStartLine());
+        return sprintf(
+            'closure at %s:%d',
+            basename((string) $function->getFileName()),
+            (int) $function->getStartLine(),
+        );
     }
 
     /**
@@ -160,7 +164,9 @@ final class Callables
         $function = self::declared($callable);
         $parameter = $function->getParameters()[0] ?? null;
         $native = self::native($parameter?->getType(), $function);
-        $doc = $parameter === null ? null : self::docType((string) $function->getDocComment(), 'param', $parameter->getName());
+        $doc = $parameter === null
+            ? null
+            : self::docType((string) $function->getDocComment(), 'param', $parameter->getName());
 
         return $doc === null ? $native : self::refined($native, $doc);
     }
@@ -201,7 +207,11 @@ final class Callables
         if ($function instanceof \ReflectionMethod) {
             $docs .= "\n" . $function->getDeclaringClass()->getDocComment();
         }
-        preg_match_all('~(?:^|\n)\s*(?:/\*\*|\*)\s*@(?:phpstan-|psalm-)?template(?:-covariant|-contravariant)?\s+(\w+)~', $docs, $found);
+        preg_match_all(
+            '~(?:^|\n)\s*(?:/\*\*|\*)\s*@(?:phpstan-|psalm-)?template(?:-covariant|-contravariant)?\s+(\w+)~',
+            $docs,
+            $found,
+        );
 
         return array_values(array_unique($found[1]));
     }
@@ -322,7 +332,11 @@ final class Callables
         // PHP accepts `parent` only in a class that has one
         $parent = $class->getParentClass() ?: $class;
 
-        return (string) preg_replace_callback('/\b(?:self|static|parent)\b/', static fn (array $word): string => ($word[0] === 'parent' ? $parent : $class)->getName(), $native);
+        return (string) preg_replace_callback(
+            '/\b(?:self|static|parent)\b/',
+            static fn (array $word): string => ($word[0] === 'parent' ? $parent : $class)->getName(),
+            $native,
+        );
     }
 
     /**
@@ -387,7 +401,11 @@ final class Callables
             }
 
             // two at a time: Type::allOf() takes two to four
-            return array_reduce(array_slice($all, 1), static fn (Type $both, Type $one): Type => Type::allOf($both, $one), $all[0]);
+            return array_reduce(
+                array_slice($all, 1),
+                static fn (Type $both, Type $one): Type => Type::allOf($both, $one),
+                $all[0],
+            );
         }
         if ($type instanceof \ReflectionUnionType) {
             $any = [];
@@ -434,6 +452,8 @@ final class Callables
         $invoke = new \ReflectionMethod($class, '__invoke');
         $returns = $invoke->getReturnType();
 
-        return $invoke->getNumberOfParameters() === 0 && $returns instanceof \ReflectionNamedType && $returns->getName() === Pipeline::class;
+        return $invoke->getNumberOfParameters() === 0
+            && $returns instanceof \ReflectionNamedType
+            && $returns->getName() === Pipeline::class;
     }
 }

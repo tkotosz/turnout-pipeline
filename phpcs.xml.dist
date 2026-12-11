@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<!--
+    Code style: full PSR-12. `vendor/bin/phpcs` reports, `vendor/bin/phpcbf` fixes, except the
+    120-character line length (a warning, but phpcs still exits non-zero): wrap those by hand.
+    Style rules only: checks that aren't about style belong in PHPStan.
+-->
+<ruleset name="turnout-pipeline">
+    <file>src</file>
+    <file>tests</file>
+
+    <!-- PHPStan fixtures with asserted line numbers, and deliberately malformed input for the import parser -->
+    <exclude-pattern>tests/Fixtures/*</exclude-pattern>
+    <exclude-pattern>tests/Names/Imports.php</exclude-pattern>
+
+    <arg name="colors"/>
+    <arg value="sp"/>
+
+    <rule ref="PSR12"/>
+
+    <!-- tests: helper classes declared next to the tests that use them -->
+    <rule ref="PSR1.Classes.ClassDeclaration.MultipleClasses">
+        <exclude-pattern>tests/*</exclude-pattern>
+    </rule>
+    <!-- tests: Empty_ and Private_ (Empty is reserved) -->
+    <rule ref="Squiz.Classes.ValidClassName">
+        <exclude-pattern>tests/*</exclude-pattern>
+    </rule>
+</ruleset>

@@ -22,8 +22,23 @@ final class NamesTest extends TestCase
         $method = new \ReflectionMethod(Imports::class, '__invoke');
 
         self::assertSame(
-            implode('|', [Word::class, BrokenPipe::class, Invalid::class, PipelineExport::class, Progress::class, Stop::class, Imports::class, Pipeline::class]),
-            Names::resolved('Word|BrokenPipe|Problems|Exporting\PipelineExport|Progress|Stop|Imports|\Turnout\Pipeline\Pipeline', $method),
+            implode(
+                '|',
+                [
+                    Word::class,
+                    BrokenPipe::class,
+                    Invalid::class,
+                    PipelineExport::class,
+                    Progress::class,
+                    Stop::class,
+                    Imports::class,
+                    Pipeline::class,
+                ],
+            ),
+            Names::resolved(
+                'Word|BrokenPipe|Problems|Exporting\PipelineExport|Progress|Stop|Imports|\Turnout\Pipeline\Pipeline',
+                $method,
+            ),
         );
     }
 
@@ -32,6 +47,9 @@ final class NamesTest extends TestCase
         $method = new \ReflectionMethod(Imports::class, '__invoke');
 
         // a function and a constant imported, a name no class has, a built-in type
-        self::assertSame('Importing|IMPORTED|Nothing|int|list<' . Word::class . '>', Names::resolved('Importing|IMPORTED|Nothing|int|list<Word>', $method));
+        self::assertSame(
+            'Importing|IMPORTED|Nothing|int|list<' . Word::class . '>',
+            Names::resolved('Importing|IMPORTED|Nothing|int|list<Word>', $method),
+        );
     }
 }

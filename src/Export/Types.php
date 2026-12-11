@@ -32,28 +32,43 @@ final class Types
     /** @return list<string> the domain error classes in a type as written */
     public static function errorsOf(string $type): array
     {
-        return array_values(array_filter(self::classes($type), static fn (string $class): bool => is_a($class, DomainError::class, true)));
+        return array_values(array_filter(
+            self::classes($type),
+            static fn (string $class): bool => is_a($class, DomainError::class, true),
+        ));
     }
 
     /** @return list<string> the parts of a type as written that are not domain errors */
     public static function valuesOf(string $type): array
     {
-        return array_values(array_filter(self::parts($type), static fn (string $part): bool => !is_a($part, DomainError::class, true)));
+        return array_values(array_filter(
+            self::parts($type),
+            static fn (string $part): bool => !is_a($part, DomainError::class, true),
+        ));
     }
 
     /** @return list<string> the classes named in a type as written */
     public static function classes(string $type): array
     {
         // a generic class (`Invalid<InvalidField>`) is its class
-        $classes = array_map(static fn (string $part): string => (string) preg_replace('/<.*$/s', '', $part), self::parts($type));
+        $classes = array_map(
+            static fn (string $part): string => (string) preg_replace('/<.*$/s', '', $part),
+            self::parts($type),
+        );
 
-        return array_values(array_filter($classes, static fn (string $part): bool => class_exists($part) || interface_exists($part)));
+        return array_values(array_filter(
+            $classes,
+            static fn (string $part): bool => class_exists($part) || interface_exists($part),
+        ));
     }
 
     /** @return list<string> the parts of a type as written: not null, no `?`, no parentheses */
     private static function parts(string $type): array
     {
-        return array_values(array_filter(array_map(static fn (string $part): string => ltrim(trim($part, ' ()'), '?\\'), TypeString::split($type)), static fn (string $part): bool => $part !== '' && $part !== 'null'));
+        return array_values(array_filter(
+            array_map(static fn (string $part): string => ltrim(trim($part, ' ()'), '?\\'), TypeString::split($type)),
+            static fn (string $part): bool => $part !== '' && $part !== 'null',
+        ));
     }
 
     /** A type as written, with short class names. */
@@ -78,7 +93,8 @@ final class Types
 
     public static function short(string $class): string
     {
-        // a label (`closure at …`) or a type; every class named, also inside a generic type: list<App\User> → list<User>
+        // a label (`closure at …`) or a type; every class named, also inside a generic type:
+        // list<App\User> → list<User>
         return ClassName::shortIn(preg_replace('/^closure at /', '', $class) ?? $class);
     }
 }

@@ -25,9 +25,20 @@ final class StaticAnalysisTest extends TestCase
         $errors = $this->analyse('tests/Fixtures/Rules/all.php');
 
         self::assertSame([20, 20, 21, 21, 29], array_column($errors, 0));
-        self::assertStringStartsWith('Parameter #1 $parts of static method Turnout\Pipeline\Pipeline<mixed,mixed,Turnout\Pipeline\DomainError>::all() expects non-empty-array<string, ', $errors[0][1] ?? '');
-        self::assertSame("Missing parameter \$orders ($class\\Orders) in call to $class\\UserWithOrders constructor.", $errors[2][1] ?? '');
-        self::assertSame("Unknown parameter \$order in call to $class\\UserWithOrders constructor.", $errors[3][1] ?? '');
+        self::assertStringStartsWith(
+            'Parameter #1 $parts of static method '
+            . 'Turnout\Pipeline\Pipeline<mixed,mixed,Turnout\Pipeline\DomainError>::all() '
+            . 'expects non-empty-array<string, ',
+            $errors[0][1] ?? '',
+        );
+        self::assertSame(
+            "Missing parameter \$orders ($class\\Orders) in call to $class\\UserWithOrders constructor.",
+            $errors[2][1] ?? '',
+        );
+        self::assertSame(
+            "Unknown parameter \$order in call to $class\\UserWithOrders constructor.",
+            $errors[3][1] ?? '',
+        );
         // every part gets the same input: the all takes what every part takes
         self::assertStringEndsWith("expects $class\\Ask, $class\\Job given.", $errors[4][1] ?? '');
     }
@@ -38,7 +49,11 @@ final class StaticAnalysisTest extends TestCase
 
         self::assertSame([16, 17], array_column($errors, 0));
         // an answer of another type than the effect's
-        self::assertStringContainsString('expects Closure(Turnout\\Pipeline\\Tests\\Fixtures\\Rules\\Answers\\Confirm): (bool|null), Closure(Turnout\\Pipeline\\Tests\\Fixtures\\Rules\\Answers\\Confirm): \'yes\' given.', $errors[0][1] ?? '');
+        self::assertStringContainsString(
+            'expects Closure(Turnout\\Pipeline\\Tests\\Fixtures\\Rules\\Answers\\Confirm): (bool|null), '
+            . 'Closure(Turnout\\Pipeline\\Tests\\Fixtures\\Rules\\Answers\\Confirm): \'yes\' given.',
+            $errors[0][1] ?? '',
+        );
         // a function for another effect
         self::assertStringContainsString('Closure(Turnout\\Pipeline\\Progress): true given.', $errors[1][1] ?? '');
     }
@@ -50,15 +65,24 @@ final class StaticAnalysisTest extends TestCase
 
         self::assertSame([16, 22, 25], array_column($errors, 0));
         // a step must take what the pipeline takes
-        self::assertStringEndsWith('expects (callable(string): int)|class-string, Closure(int): int given.', $errors[0][1] ?? '');
+        self::assertStringEndsWith(
+            'expects (callable(string): int)|class-string, Closure(int): int given.',
+            $errors[0][1] ?? '',
+        );
         // a class that does not exist, by PHPStan itself
         self::assertSame("Class $class\\Usr not found.", $errors[1][1] ?? '');
         // a type is not written as a string
-        self::assertStringEndsWith("::for() expects class-string<list<Response>>|Tkotosz\\Types\\Type<list<Response>>, string given.", $errors[2][1] ?? '');
+        self::assertStringEndsWith(
+            "::for() expects class-string<list<Response>>|Tkotosz\\Types\\Type<list<Response>>, string given.",
+            $errors[2][1] ?? '',
+        );
         // all of it: a step taking part of a union, from level 7 (PHPStan's partially wrong union types)
         $atSeven = $this->analyse('tests/Fixtures/Rules/input.php', 7);
         self::assertSame([16, 19, 22, 25], array_column($atSeven, 0));
-        self::assertStringContainsString("expects (callable($class\\Down|$class\\Taken): $class\\Response)|class-string, Closure($class\\Taken)", $atSeven[1][1] ?? '');
+        self::assertStringContainsString(
+            "expects (callable($class\\Down|$class\\Taken): $class\\Response)|class-string, Closure($class\\Taken)",
+            $atSeven[1][1] ?? '',
+        );
     }
 
     public function testEachTakesAnIterableOfWhatItsPipelineTakes(): void
@@ -87,7 +111,11 @@ final class StaticAnalysisTest extends TestCase
             [44, "$class\\Reported::__invoke() is #[NoThrow] but throws DivisionByZeroError."],
             [49, 'The closure is #[NoThrow] but throws RuntimeException.'],
             [55, "The arrow function is #[NoThrow] but calls a function. $arrow"],
-            [65, "$class\\CallsAClosure::__invoke() is #[NoThrow] but calls a closure: what the closure calls cannot be checked from where it is called; use a method declaring it throws nothing."],
+            [
+                65,
+                "$class\\CallsAClosure::__invoke() is #[NoThrow] but calls a closure: what the closure calls cannot be "
+                . 'checked from where it is called; use a method declaring it throws nothing.',
+            ],
             // @throws void is a claim like the attribute
             [73, "$class\\declaredQuiet() is @throws void but calls helper(), $says"],
             [76, "The arrow function is @throws void but calls a function. $arrow"],
@@ -97,30 +125,46 @@ final class StaticAnalysisTest extends TestCase
     public function testAnApplicationThatLeavesAnErrorUnhandledIsReported(): void
     {
         $errors = $this->analyse('tests/Fixtures/Edge');
-        $edge = 'Turnout\Pipeline\Pipeline<Turnout\Pipeline\Tests\Fixtures\Edge\Request, Turnout\Pipeline\Tests\Fixtures\Edge\Response, never>';
+        $edge = 'Turnout\Pipeline\Pipeline<Turnout\Pipeline\Tests\Fixtures\Edge\Request, '
+            . 'Turnout\Pipeline\Tests\Fixtures\Edge\Response, never>';
 
         self::assertSame([23, 24], array_column($errors, 0));
         // a domain error left
         self::assertStringContainsString("expects $edge", $errors[0][1] ?? '');
-        self::assertStringContainsString('Turnout\Pipeline\BrokenPipe|Turnout\Pipeline\Tests\Fixtures\Edge\Missing> given', $errors[0][1] ?? '');
+        self::assertStringContainsString(
+            'Turnout\Pipeline\BrokenPipe|Turnout\Pipeline\Tests\Fixtures\Edge\Missing> given',
+            $errors[0][1] ?? '',
+        );
         // every error handled, but by a handler that may throw: a BrokenPipe of its own is left
-        self::assertStringContainsString('Turnout\Pipeline\Pipeline<Turnout\Pipeline\Tests\Fixtures\Edge\Request, Turnout\Pipeline\Tests\Fixtures\Edge\Response, Turnout\Pipeline\BrokenPipe> given', $errors[1][1] ?? '');
+        self::assertStringContainsString(
+            'Turnout\Pipeline\Pipeline<Turnout\Pipeline\Tests\Fixtures\Edge\Request, '
+            . 'Turnout\Pipeline\Tests\Fixtures\Edge\Response, Turnout\Pipeline\BrokenPipe> given',
+            $errors[1][1] ?? '',
+        );
     }
 
-    /** @return list<array{int, string}> the errors PHPStan reports, line and message (at the level tests/types.neon sets, or the one given) */
+    /**
+     * @return list<array{int, string}> the errors PHPStan reports, line and message (at the level tests/types.neon
+     *     sets, or the one given)
+     */
     private function analyse(string $path, ?int $level = null): array
     {
         $root = dirname(__DIR__);
         // the result cache does not see changes to the extension: analysed afresh every time
         $command = sprintf(
-            'cd %1$s && vendor/bin/phpstan clear-result-cache -c tests/types.neon >/dev/null 2>&1; vendor/bin/phpstan analyse --no-progress --error-format=json -c tests/types.neon %3$s %2$s 2>/dev/null',
+            'cd %1$s && vendor/bin/phpstan clear-result-cache -c tests/types.neon >/dev/null 2>&1; '
+            . 'vendor/bin/phpstan analyse --no-progress --error-format=json -c tests/types.neon %3$s %2$s 2>/dev/null',
             escapeshellarg($root),
             escapeshellarg($path),
             $level === null ? '' : '--level=' . $level,
         );
         $output = json_decode((string) shell_exec($command), true);
         self::assertIsArray($output, 'PHPStan ran');
-        self::assertSame([], $output['errors'] ?? null, 'PHPStan itself had no errors (an extension that crashes reports nothing on the files)');
+        self::assertSame(
+            [],
+            $output['errors'] ?? null,
+            'PHPStan itself had no errors (an extension that crashes reports nothing on the files)',
+        );
         self::assertIsArray($output['files']);
         $errors = [];
         foreach ($output['files'] as $file) {

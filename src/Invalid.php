@@ -17,7 +17,10 @@ use Tkotosz\NoThrow\NoThrow;
  */
 final readonly class Invalid implements DomainError
 {
-    /** @param non-empty-array<array-key, TErr> $errors by the part's name (validateAll) or the item's position (validateEach) */
+    /**
+     * @param non-empty-array<array-key, TErr> $errors by the part's name (validateAll) or the item's position
+     *     (validateEach)
+     */
     #[NoThrow]
     public function __construct(public array $errors)
     {

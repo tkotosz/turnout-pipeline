@@ -64,7 +64,14 @@ final readonly class Stages
     /** The same stages, and one more at the end. */
     public function with(Stage $stage): self
     {
-        return new self($this->name, $this->inputType, [...$this->stages, $stage], $this->named, $this->maker, $this->by);
+        return new self(
+            $this->name,
+            $this->inputType,
+            [...$this->stages, $stage],
+            $this->named,
+            $this->maker,
+            $this->by,
+        );
     }
 
     /** The same stages under another name. */
@@ -103,7 +110,13 @@ final readonly class Stages
     /** What it is: its name, what it takes, its steps and handlers in order. */
     public function describe(): PipelineDescription
     {
-        return new PipelineDescription($this->name, $this->inputType->toString(), array_map(static fn (Stage $stage) => $stage->describe(), $this->stages), $this->by, ...Callables::madeAt($this->by));
+        return new PipelineDescription(
+            $this->name,
+            $this->inputType->toString(),
+            array_map(static fn (Stage $stage) => $stage->describe(), $this->stages),
+            $this->by,
+            ...Callables::madeAt($this->by),
+        );
     }
 
     /** @return list<class-string> the classes it names, still to be resolved, nested ones included */
@@ -130,7 +143,13 @@ final readonly class Stages
         $stages = array_map(static fn (Stage $stage): Stage => $stage->resolve($resolving), $this->stages);
         $first = $stages[0] ?? null;
         if ($first instanceof Construct) {
-            return new self($this->named ? $this->name : $first->name(), $first->inputType(), $stages, $this->named, by: $this->by);
+            return new self(
+                $this->named ? $this->name : $first->name(),
+                $first->inputType(),
+                $stages,
+                $this->named,
+                by: $this->by,
+            );
         }
 
         return new self($this->name, $this->inputType, $stages, $this->named, by: $this->by);

@@ -86,21 +86,38 @@ final class SummaryTest extends TestCase
     {
         $text = static fn (mixed $value): mixed => new Summary(true)->of($value)['text'] ?? 'none';
 
-        self::assertSame(['true', 'false', '3', '1.5', 'null', 'list(2)', 'down'], [$text(true), $text(false), $text(3), $text(1.5), $text(null), $text([1, 2]), $text(new \RuntimeException('down'))]);
+        self::assertSame(
+            ['true', 'false', '3', '1.5', 'null', 'list(2)', 'down'],
+            [
+                $text(true),
+                $text(false),
+                $text(3),
+                $text(1.5),
+                $text(null),
+                $text([1, 2]),
+                $text(new \RuntimeException('down')),
+            ],
+        );
         $resource = fopen('php://memory', 'r');
         self::assertSame('none', $text($resource), 'a value with no text: its type only');
     }
 
     public function testObjectsInsideAreShownTwoLevelsDown(): void
     {
-        self::assertSame('Outer(middle: Middle(inner: Inner))', new Summary(true)->of(new Outer(new Middle(new Inner(7))))['text'] ?? null);
+        self::assertSame(
+            'Outer(middle: Middle(inner: Inner))',
+            new Summary(true)->of(new Outer(new Middle(new Inner(7))))['text'] ?? null,
+        );
     }
 
     public function testAnObjectShowsItsFirstThreeFields(): void
     {
         $text = static fn (object $value): mixed => new Summary(true)->of($value)['text'] ?? null;
 
-        self::assertSame(['Three(a: 1, b: 2, c: 3)', 'Four(a: 1, b: 2, c: 3, …)'], [$text(new Three()), $text(new Four())]);
+        self::assertSame(
+            ['Three(a: 1, b: 2, c: 3)', 'Four(a: 1, b: 2, c: 3, …)'],
+            [$text(new Three()), $text(new Four())],
+        );
     }
 
     public function testLongTextIsCutCountingCharactersNotBytes(): void
@@ -121,7 +138,10 @@ final class SummaryTest extends TestCase
 
         self::assertSame(str_repeat('é', 1000), $full(str_repeat('é', 1000)));
         self::assertSame(str_repeat('é', 999) . '…', $full(str_repeat('é', 1001)));
-        self::assertSame(['@' => \RuntimeException::class, 'message' => str_repeat('é', 999) . '…'], $full(new \RuntimeException(str_repeat('é', 1001))));
+        self::assertSame(
+            ['@' => \RuntimeException::class, 'message' => str_repeat('é', 999) . '…'],
+            $full(new \RuntimeException(str_repeat('é', 1001))),
+        );
 
         self::assertSame(range(1, 50), $full(range(1, 50)));
         self::assertSame([...range(1, 50), '…' => '1 more'], $full(range(1, 51)));
@@ -130,7 +150,10 @@ final class SummaryTest extends TestCase
         self::assertSame([[[[[1]]]]], $full([[[[[1]]]]]));
         self::assertSame([[[[['list(1)']]]]], $full([[[[[[1]]]]]]));
         self::assertSame([[[[[['@' => 'Inner', '…' => true]]]]]], $full([[[[[new Inner(1)]]]]]));
-        self::assertSame(['@' => 'Outer', 'middle' => ['@' => 'Middle', 'inner' => ['@' => 'Inner', 'value' => 7]]], $full(new Outer(new Middle(new Inner(7)))));
+        self::assertSame(
+            ['@' => 'Outer', 'middle' => ['@' => 'Middle', 'inner' => ['@' => 'Inner', 'value' => 7]]],
+            $full(new Outer(new Middle(new Inner(7)))),
+        );
     }
 
     public function testSecretWordsAreMatchedWhateverTheirCaseAndSeparators(): void
@@ -140,7 +163,10 @@ final class SummaryTest extends TestCase
         self::assertTrue($summary->isSecret('X-Api-Key'));
         self::assertTrue($summary->isSecret('apikey'));
         self::assertFalse($summary->isSecret('name'), 'an empty word is no secret word');
-        self::assertSame(['@' => 'Three', 'a' => 1, 'b' => '***', 'c' => 3], new Summary(true, [], ['b'])->of(new Three())['full'] ?? null);
+        self::assertSame(
+            ['@' => 'Three', 'a' => 1, 'b' => '***', 'c' => 3],
+            new Summary(true, [], ['b'])->of(new Three())['full'] ?? null,
+        );
         self::assertSame('Three(a: 1, b: ***, c: 3)', new Summary(true, [], ['b'])->of(new Three())['text'] ?? null);
     }
 
@@ -149,6 +175,10 @@ final class SummaryTest extends TestCase
         $summary = new Summary(true, [new Broken(), new Knows()]);
 
         self::assertSame(['@' => 'Private_', 'kept' => 'inside'], $summary->of(new Private_())['full'] ?? null);
-        self::assertSame(['@' => 'Private_', 'shown' => 1], new Summary(true, [new Broken()])->of(new Private_())['full'] ?? null, 'none knows it: its public fields');
+        self::assertSame(
+            ['@' => 'Private_', 'shown' => 1],
+            new Summary(true, [new Broken()])->of(new Private_())['full'] ?? null,
+            'none knows it: its public fields',
+        );
     }
 }

@@ -94,6 +94,10 @@ final class Templates
         $names = implode('|', array_keys($bound));
 
         // a name alone: not part of a longer name, a class's namespace, a variable or a shape's key
-        return (string) preg_replace_callback("~(?<![\\w\\\\$])(?:$names)(?![\\w\\\\]|\\s*:)~", static fn (array $m): string => $bound[$m[0]], $type);
+        return (string) preg_replace_callback(
+            "~(?<![\\w\\\\$])(?:$names)(?![\\w\\\\]|\\s*:)~",
+            static fn (array $m): string => $bound[$m[0]],
+            $type,
+        );
     }
 }

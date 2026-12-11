@@ -80,20 +80,64 @@ final class TypeTableTest extends TestCase
     {
         $types = self::types(
             new StepDescription('step', 'A', Sentences::class, Paragraphs::class . '|' . Tagged::class),
-            new StepDescription('step', 'B', 'list<' . Named::class . '>', '\\' . Colour::class . '|' . Colour::class, effects: [Asked::class]),
-            new StepDescription('pipeline', 'C', 'mixed', 'mixed', [new PipelineDescription('Held', Fields::class, [new StepDescription('step', 'D', 'mixed', Undocumented::class)])]),
+            new StepDescription(
+                'step',
+                'B',
+                'list<' . Named::class . '>',
+                '\\' . Colour::class . '|' . Colour::class,
+                effects: [Asked::class],
+            ),
+            new StepDescription(
+                'pipeline',
+                'C',
+                'mixed',
+                'mixed',
+                [new PipelineDescription(
+                    'Held',
+                    Fields::class,
+                    [new StepDescription('step', 'D', 'mixed', Undocumented::class)],
+                )],
+            ),
         );
 
-        self::assertSame(['Asked', 'BrokenPipe', 'Colour', 'Fields', 'Invalid', 'Named', 'NoneAccepted', 'NotAccepted', 'Paragraphs', 'Sentences', 'Tagged', 'Undocumented'], array_keys($types));
+        self::assertSame(
+            [
+                'Asked',
+                'BrokenPipe',
+                'Colour',
+                'Fields',
+                'Invalid',
+                'Named',
+                'NoneAccepted',
+                'NotAccepted',
+                'Paragraphs',
+                'Sentences',
+                'Tagged',
+                'Undocumented',
+            ],
+            array_keys($types),
+        );
         self::assertSame(['interface', 'enum'], [$types['Named']['kind'] ?? null, $types['Colour']['kind'] ?? null]);
         self::assertSame(['Red', 'Green'], $types['Colour']['cases'] ?? null);
     }
 
     public function testAClassIsSummedUpByTheFirstSentenceOfItsDocComment(): void
     {
-        $types = self::types(new StepDescription('step', 'A', Sentences::class, Paragraphs::class . '|' . Tagged::class . '|' . Undocumented::class));
+        $types = self::types(new StepDescription(
+            'step',
+            'A',
+            Sentences::class,
+            Paragraphs::class . '|' . Tagged::class . '|' . Undocumented::class,
+        ));
 
-        self::assertSame(['First sentence.', 'A summary that runs on two lines', 'A summary before a tag'], [$types['Sentences']['summary'] ?? null, $types['Paragraphs']['summary'] ?? null, $types['Tagged']['summary'] ?? null]);
+        self::assertSame(
+            ['First sentence.', 'A summary that runs on two lines', 'A summary before a tag'],
+            [
+                $types['Sentences']['summary'] ?? null,
+                $types['Paragraphs']['summary'] ?? null,
+                $types['Tagged']['summary'] ?? null,
+            ],
+        );
         self::assertArrayNotHasKey('summary', $types['Undocumented'] ?? []);
     }
 
