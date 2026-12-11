@@ -139,7 +139,7 @@ final class PipelineExport
             }
             foreach (['choices', 'parts'] as $key) {
                 if (isset($stage[$key]) && is_array($stage[$key])) {
-                    /** @var list<Exported&array{name?: string}> $held */
+                    /** @var list<Exported> $held */
                     $held = $stage[$key];
                     $stage[$key] = array_map(static fn (array $one): array => self::located($one, $root), $held);
                 }
@@ -340,12 +340,13 @@ final class PipelineExport
     /**
      * One stage, with `classes`: the full classes of the errors it gives (for routing; not exported).
      *
-     * @return array<string, mixed>&array{
+     * @return array{
      *     id: string,
      *     classes: list<string>,
      *     routes: array<string, string>,
      *     value: list<string>,
      *     breaks: bool,
+     *     ...<string, mixed>
      * }
      */
     private static function stage(StepDescription $step, string $id): array
@@ -358,6 +359,7 @@ final class PipelineExport
             'detail' => $step->label,
             'inputType' => Types::types($step->inputType),
             'value' => array_map(Types::short(...), Types::valuesOf($step->outputType)),
+            // here for its place in the JSON (the version hashes it): set at the end
             'errors' => [],
             'routes' => [],
             'classes' => Types::errorsOf($step->outputType),

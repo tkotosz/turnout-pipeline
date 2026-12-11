@@ -1,0 +1,48 @@
+name: Bleeding edge
+
+# PHPStan's next major, previewed (bleedingEdge), weekly: a finding beyond those known today
+# (phpstan-bleeding-edge-baseline.neon) fails it, so a PHPStan change that affects the library or
+# its users is seen before it is released. Not a pull request check.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  phpstan:
+    name: PHPStan, bleedingEdge
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # the library and, beside it, the packages composer.json's path repositories name
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: pipeline
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/turnout-phpstan
+          path: phpstan-extension
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/turnout-schemas
+          path: schemas
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer update --no-interaction --no-progress
+
+      - name: Run PHPStan with bleedingEdge
+        run: vendor/bin/phpstan analyse -c phpstan-bleeding-edge.neon --no-progress

@@ -1,0 +1,157 @@
+parameters:
+	ignoreErrors:
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<Turnout\Pipeline\Tests\Effects\Matches,Turnout\Pipeline\Tests\Effects\Deleted,Turnout\Pipeline\BrokenPipe>::pipe() expects (callable(Turnout\Pipeline\Tests\Effects\Deleted): (list<mixed>|Turnout\Pipeline\DomainError))|class-string, Turnout\Pipeline\Pipeline<iterable, list<mixed>, Turnout\Pipeline\DomainError> given.'
+			identifier: argument.type
+			count: 1
+			path: tests/EffectsTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::pipe() expects (callable(mixed): Generator<int, Turnout\Pipeline\Tests\Effects\ConfirmDeletion, mixed, non-falsy-string>)|class-string, static-Closure(string): Generator<int, Turnout\Pipeline\Tests\Effects\ConfirmDeletion, mixed, non-falsy-string> given.'
+			identifier: argument.type
+			count: 1
+			path: tests/EffectsTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::pipe() expects (callable(mixed): uppercase-string)|class-string, Closure(string): uppercase-string given.'
+			identifier: argument.type
+			count: 1
+			path: tests/EffectsTest.php
+
+		-
+			rawMessage: 'Parameter #1 $action of method Turnout\Pipeline\Pipeline<list<Turnout\Pipeline\Tests\Word>,mixed,*NEVER*>::tee() expects (callable(mixed): void)|class-string, Closure(array): void given.'
+			identifier: argument.type
+			count: 1
+			path: tests/ExportTest.php
+
+		-
+			rawMessage: 'Parameter #1 $action of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::tee() expects (callable(mixed): void)|class-string, Closure(Turnout\Pipeline\Tests\Long): void given.'
+			identifier: argument.type
+			count: 1
+			path: tests/ExportTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<Turnout\Pipeline\Tests\Word,mixed,*NEVER*>::pipe() expects (callable(mixed): (array{word: Turnout\Pipeline\Tests\Word}|Turnout\Pipeline\BrokenPipe|Turnout\Pipeline\Invalid<Turnout\Pipeline\Tests\Empty_|Turnout\Pipeline\Tests\Long>))|class-string, Turnout\Pipeline\Pipeline<Turnout\Pipeline\Tests\Word, array{word: Turnout\Pipeline\Tests\Word}, Turnout\Pipeline\BrokenPipe|Turnout\Pipeline\Invalid<Turnout\Pipeline\Tests\Empty_|Turnout\Pipeline\Tests\Long>> given.'
+			identifier: argument.type
+			count: 1
+			path: tests/ExportTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<Turnout\Pipeline\Tests\Word,mixed,Turnout\Pipeline\BrokenPipe>::pipe() expects (callable(mixed): string)|class-string, Closure(Turnout\Pipeline\Tests\Word): string given.'
+			identifier: argument.type
+			count: 1
+			path: tests/ExportTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::pipe() expects (callable(mixed): (Turnout\Pipeline\NotAccepted|Turnout\Pipeline\Tests\Word))|class-string, Closure(Turnout\Pipeline\Tests\Word): (Turnout\Pipeline\NotAccepted|Turnout\Pipeline\Tests\Word) given.'
+			identifier: argument.type
+			count: 6
+			path: tests/ExportTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::pipe() expects (callable(mixed): (Turnout\Pipeline\Tests\Empty_|Turnout\Pipeline\Tests\Long|Turnout\Pipeline\Tests\Word))|class-string, Turnout\Pipeline\Tests\CheckLength given.'
+			identifier: argument.type
+			count: 3
+			path: tests/ExportTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::pipe() expects (callable(mixed): (Turnout\Pipeline\Tests\Taken|Turnout\Pipeline\Tests\Word))|class-string, Closure(Turnout\Pipeline\Tests\Word): (Turnout\Pipeline\Tests\Taken|Turnout\Pipeline\Tests\Word) given.'
+			identifier: argument.type
+			count: 1
+			path: tests/ExportTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::pipe() expects (callable(mixed): (string|Turnout\Pipeline\Tests\Taken))|class-string, Closure(Turnout\Pipeline\Tests\Word): (string|Turnout\Pipeline\Tests\Taken) given.'
+			identifier: argument.type
+			count: 1
+			path: tests/ExportTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::pipe() expects (callable(mixed): non-falsy-string)|class-string, Closure(Turnout\Pipeline\Tests\Word): non-falsy-string given.'
+			identifier: argument.type
+			count: 1
+			path: tests/ExportTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::pipe() expects (callable(mixed): string)|class-string, Closure(Turnout\Pipeline\Tests\Word): string given.'
+			identifier: argument.type
+			count: 2
+			path: tests/ExportTest.php
+
+		-
+			rawMessage: 'Unable to resolve the template type THandled in call to method Turnout\Pipeline\Pipeline<Turnout\Pipeline\Tests\Word,Turnout\Pipeline\Tests\Word,Turnout\Pipeline\BrokenPipe|Turnout\Pipeline\Tests\Long>::pipeError()'
+			identifier: argument.templateType
+			count: 1
+			path: tests/ExportTest.php
+
+		-
+			rawMessage: 'Parameter #1 $action of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::tee() expects (callable(mixed): void)|class-string, Closure(Turnout\Pipeline\Tests\TooShort): void given.'
+			identifier: argument.type
+			count: 1
+			path: tests/PipelineTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<Turnout\Pipeline\Tests\TooShort,mixed,*NEVER*>::pipe() expects (callable(mixed): ''answered'')|class-string, Closure(Turnout\Pipeline\Tests\TooShort): ''answered'' given.'
+			identifier: argument.type
+			count: 2
+			path: tests/PipelineTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::pipe() expects (callable(mixed): (Turnout\Pipeline\NotAccepted|Turnout\Pipeline\Tests\Text))|class-string, Closure(Turnout\Pipeline\Tests\Text): (Turnout\Pipeline\NotAccepted|Turnout\Pipeline\Tests\Text) given.'
+			identifier: argument.type
+			count: 3
+			path: tests/PipelineTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::pipe() expects (callable(mixed): (int<1, max>|Turnout\Pipeline\Tests\TooShort))|class-string, Closure(Turnout\Pipeline\Tests\Text): (int<1, max>|Turnout\Pipeline\Tests\TooShort) given.'
+			identifier: argument.type
+			count: 3
+			path: tests/PipelineTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::pipe() expects (callable(mixed): (non-falsy-string|Turnout\Pipeline\Tests\TooShort))|class-string, Closure(string): (non-falsy-string|Turnout\Pipeline\Tests\TooShort) given.'
+			identifier: argument.type
+			count: 1
+			path: tests/PipelineTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::pipe() expects (callable(mixed): Turnout\Pipeline\NotAccepted)|class-string, Closure(Turnout\Pipeline\Tests\Text): Turnout\Pipeline\NotAccepted given.'
+			identifier: argument.type
+			count: 3
+			path: tests/PipelineTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::pipe() expects (callable(mixed): int<0, max>)|class-string, Closure(Turnout\Pipeline\Tests\Text): int<0, max> given.'
+			identifier: argument.type
+			count: 3
+			path: tests/PipelineTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::pipe() expects (callable(mixed): never)|class-string, Closure(Turnout\Pipeline\Tests\Text): never given.'
+			identifier: argument.type
+			count: 1
+			path: tests/PipelineTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,Turnout\Pipeline\BrokenPipe|Turnout\Pipeline\NotAccepted>::pipe() expects (callable(mixed): (lowercase-string&non-falsy-string))|class-string, static-Closure(array): (lowercase-string&non-falsy-string) given.'
+			identifier: argument.type
+			count: 1
+			path: tests/TraceTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::pipe() expects (callable(mixed): (Turnout\Pipeline\NotAccepted|Turnout\Pipeline\Tests\Word))|class-string, Closure(Turnout\Pipeline\Tests\Word): (Turnout\Pipeline\NotAccepted|Turnout\Pipeline\Tests\Word) given.'
+			identifier: argument.type
+			count: 2
+			path: tests/TraceTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::pipe() expects (callable(mixed): (Turnout\Pipeline\Tests\Empty_|Turnout\Pipeline\Tests\Long|Turnout\Pipeline\Tests\Word))|class-string, Turnout\Pipeline\Tests\CheckLength given.'
+			identifier: argument.type
+			count: 1
+			path: tests/TraceTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::pipe() expects (callable(mixed): string)|class-string, Closure(Turnout\Pipeline\Tests\Word): string given.'
+			identifier: argument.type
+			count: 1
+			path: tests/TraceTest.php
