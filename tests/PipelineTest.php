@@ -4,7 +4,21 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Tests;
 
+use ArrayIterator;
+use ArrayObject;
+use Closure;
+use ErrorException;
+use Generator;
+use InvalidArgumentException;
+use IteratorAggregate;
+use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
+use ReflectionMethod;
+use RuntimeException;
+use Stringable;
+use Throwable;
 use Tkotosz\NoThrow\NoThrow;
 use Tkotosz\Types\Type;
 use Turnout\Pipeline\BrokenPipe;
@@ -49,7 +63,7 @@ final readonly class Refusing
 {
     public function __construct(public int $length)
     {
-        throw new \RuntimeException("refused $length");
+        throw new RuntimeException("refused $length");
     }
 }
 
@@ -61,18 +75,18 @@ final readonly class TimedOut implements DomainError, Retryable
 {
 }
 
-/** @implements \IteratorAggregate<int, Text> */
-final readonly class Texts implements \IteratorAggregate
+/** @implements IteratorAggregate<int, Text> */
+final readonly class Texts implements IteratorAggregate
 {
     /** @param list<Text> $texts */
     public function __construct(private array $texts)
     {
     }
 
-    /** @return \ArrayIterator<int, Text> */
-    public function getIterator(): \ArrayIterator
+    /** @return ArrayIterator<int, Text> */
+    public function getIterator(): ArrayIterator
     {
-        return new \ArrayIterator($this->texts);
+        return new ArrayIterator($this->texts);
     }
 }
 
@@ -252,7 +266,7 @@ final class PipelineTest extends TestCase
         self::assertSame(
             ['Answer too short'],
             array_map(
-                static fn (\Turnout\Pipeline\Description\PipelineDescription $held): string => $held->name,
+                static fn (PipelineDescription $held): string => $held->name,
                 array_values($handled->holds),
             ),
         );
@@ -304,7 +318,7 @@ final class PipelineTest extends TestCase
     public function testABrokenPipeCarriesTheNameTheStepWasGiven(): void
     {
         $broken = Pipeline::for(Text::class)->pipe(
-            static fn (Text $t): string => throw new \RuntimeException('no'),
+            static fn (Text $t): string => throw new RuntimeException('no'),
             'Shout it',
         )(new Text('x'));
 
@@ -316,7 +330,7 @@ final class PipelineTest extends TestCase
     public function testAnExceptionInAStepBecomesABrokenPipeNamingTheStep(): void
     {
         $pipeline = Pipeline::for(Text::class)
-            ->pipe(static fn (Text $t): string => throw new \RuntimeException('boom'));
+            ->pipe(static fn (Text $t): string => throw new RuntimeException('boom'));
 
         $result = $pipeline(new Text('x'));
 
@@ -327,10 +341,10 @@ final class PipelineTest extends TestCase
 
     /**
      * @return iterable<string, array{
-     *     \Closure(Pipeline<Text, mixed, \Turnout\Pipeline\DomainError>): Pipeline<
+     *     Closure(Pipeline<Text, mixed, DomainError>): Pipeline<
      *         Text,
      *         mixed,
-     *         \Turnout\Pipeline\DomainError
+     *         DomainError
      *     >
      * }>
      */
@@ -346,14 +360,14 @@ final class PipelineTest extends TestCase
         yield 'in a part of an all' => [
             static function (Pipeline $failing): Pipeline {
                 // a pipeline given untyped: the types a part needs, said
-                /** @var Pipeline<Text, mixed, \Turnout\Pipeline\DomainError> $failing */
+                /** @var Pipeline<Text, mixed, DomainError> $failing */
                 return Pipeline::for(Text::class)->pipe(Pipeline::all(['part' => $failing]));
             },
         ];
         yield 'in a part of a validateAll' => [
             static function (Pipeline $failing): Pipeline {
                 // a pipeline given untyped: the types a part needs, said
-                /** @var Pipeline<Text, mixed, \Turnout\Pipeline\DomainError> $failing */
+                /** @var Pipeline<Text, mixed, DomainError> $failing */
                 return Pipeline::for(Text::class)->pipe(Pipeline::validateAll(['part' => $failing]));
             },
         ];
@@ -370,16 +384,16 @@ final class PipelineTest extends TestCase
     }
 
     /**
-     * @param \Closure(Pipeline<Text, mixed, \Turnout\Pipeline\DomainError>): Pipeline<
+     * @param Closure(Pipeline<Text, mixed, DomainError>): Pipeline<
      *     Text,
      *     mixed,
-     *     \Turnout\Pipeline\DomainError
+     *     DomainError
      * > $nest
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('nestings')]
-    public function testAnExceptionInAHandlerBecomesABrokenPipeHoweverDeepItIs(\Closure $nest): void
+    #[DataProvider('nestings')]
+    public function testAnExceptionInAHandlerBecomesABrokenPipeHoweverDeepItIs(Closure $nest): void
     {
-        $exception = new \LogicException('handling failed');
+        $exception = new LogicException('handling failed');
         $failing = Pipeline::for(Text::class)
             ->pipe(static fn (Text $t): TooShort => new TooShort())
             ->pipeError(static fn (TooShort $e): string => throw $exception);
@@ -393,16 +407,16 @@ final class PipelineTest extends TestCase
     }
 
     /**
-     * @param \Closure(Pipeline<Text, mixed, \Turnout\Pipeline\DomainError>): Pipeline<
+     * @param Closure(Pipeline<Text, mixed, DomainError>): Pipeline<
      *     Text,
      *     mixed,
-     *     \Turnout\Pipeline\DomainError
+     *     DomainError
      * > $nest
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('nestings')]
-    public function testAHandlerMarkedNoThrowThatThrowsStopsTheRunHoweverDeepItIs(\Closure $nest): void
+    #[DataProvider('nestings')]
+    public function testAHandlerMarkedNoThrowThatThrowsStopsTheRunHoweverDeepItIs(Closure $nest): void
     {
-        $exception = new \LogicException('the claim was wrong');
+        $exception = new LogicException('the claim was wrong');
         $failing = Pipeline::for(Text::class)
             ->pipe(static fn (Text $t): TooShort => new TooShort())
             // a wrong claim, on purpose: the library's PHPStan rule reports it, the runtime must not hide it
@@ -414,14 +428,14 @@ final class PipelineTest extends TestCase
         try {
             $pipeline(new Text('x'));
             self::fail('the exception was not thrown');
-        } catch (\LogicException $thrown) {
+        } catch (LogicException $thrown) {
             self::assertSame($exception, $thrown);
         }
     }
 
     public function testAStepMarkedNoThrowThatThrowsStopsTheRun(): void
     {
-        $exception = new \RuntimeException('the claim was wrong');
+        $exception = new RuntimeException('the claim was wrong');
         $marked = Pipeline::for(Text::class)
             // a wrong claim, on purpose: the library's PHPStan rule reports it, the runtime must not hide it
             // @phpstan-ignore noThrow.arrowFunction
@@ -439,12 +453,12 @@ final class PipelineTest extends TestCase
     public function testAStepDeclaringThrowsVoidThatThrowsStopsTheRun(): void
     {
         // @throws void declares it as #[NoThrow] does: the types add no BrokenPipe, so the runtime may not make one
-        $exception = new \RuntimeException('the claim was wrong');
+        $exception = new RuntimeException('the claim was wrong');
         $declared = Pipeline::for(Text::class)
             // a wrong claim, on purpose: the library's PHPStan rule reports it, the runtime must not hide it
             // @phpstan-ignore noThrow.arrowFunction
             ->pipe(/** @throws void */ static fn (Text $t): string => throw $exception)
-            ->pipeError(static fn (\Turnout\Pipeline\DomainError $e): string => 'turned into an error');
+            ->pipeError(static fn (DomainError $e): string => 'turned into an error');
 
         $this->expectExceptionObject($exception);
         $declared(new Text('x'));
@@ -485,7 +499,7 @@ final class PipelineTest extends TestCase
 
     public function testNoneAcceptedKeepsWhatEachChoiceGaveAndWhy(): void
     {
-        $why = new \ArrayObject(['too short']);
+        $why = new ArrayObject(['too short']);
         $first = Pipeline::for(Text::class, 'first')->pipe(
             static fn (Text $t): NotAccepted => new NotAccepted('not the first'),
         );
@@ -528,7 +542,7 @@ final class PipelineTest extends TestCase
 
     public function testWhatMakesSomethingElseThanAPipelineIsAnError(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('choose: Closure makes string, not a pipeline');
 
         /* @phpstan-ignore argument.type, argument.templateType, argument.templateType, argument.templateType (the
@@ -551,7 +565,7 @@ final class PipelineTest extends TestCase
     {
         $length = Pipeline::for(Text::class)->pipe(static fn (Text $t): int => strlen($t->value));
         $each = Pipeline::each($length);
-        $generator = (static function (): \Generator {
+        $generator = (static function (): Generator {
             yield 'x' => new Text('a');
             yield 'x' => new Text('bb');
         })();
@@ -628,7 +642,7 @@ final class PipelineTest extends TestCase
     public function testIntoAClassThereIsNotIsRefusedWhenThePipelineIsBuilt(): void
     {
         $this->expectExceptionObject(
-            new \InvalidArgumentException('validateAll(into: Nowhere\\Measured): no such class'),
+            new InvalidArgumentException('validateAll(into: Nowhere\\Measured): no such class'),
         );
 
         // @phpstan-ignore argument.type (the class not there on purpose)
@@ -650,7 +664,7 @@ final class PipelineTest extends TestCase
             try {
                 $wrong();
                 self::fail('a part without a name, or no part, is refused');
-            } catch (\InvalidArgumentException $e) {
+            } catch (InvalidArgumentException $e) {
                 self::assertMatchesRegularExpression(
                     '/^(all|validateAll): (give the parts by name|give at least one part)/',
                     $e->getMessage(),
@@ -678,7 +692,7 @@ final class PipelineTest extends TestCase
             static fn (Text $t): ?TooShort => $t->value === '' ? new TooShort() : null,
         );
         $throws = Pipeline::for(Text::class)->tee(
-            static fn (Text $t): never => throw new \RuntimeException('mail down'),
+            static fn (Text $t): never => throw new RuntimeException('mail down'),
         );
 
         self::assertInstanceOf(TooShort::class, $returns(new Text('')));
@@ -702,7 +716,7 @@ final class PipelineTest extends TestCase
                 $this->seen[] = 'gave ' . ($step->name ?? $step->kind);
             }
 
-            public function failed(StepDescription $step, \Throwable $exception): void
+            public function failed(StepDescription $step, Throwable $exception): void
             {
                 $this->seen[] = 'failed ' . ($step->name ?? $step->kind);
             }
@@ -714,7 +728,7 @@ final class PipelineTest extends TestCase
             )
             ->pipe(
                 static fn (string $mail): string => $mail === 'mail: down'
-                    ? throw new \RuntimeException('mail down')
+                    ? throw new RuntimeException('mail down')
                     : 'sent',
                 'Send it',
             );
@@ -748,7 +762,7 @@ final class PipelineTest extends TestCase
         self::assertSame(
             ['Notify'],
             array_map(
-                static fn (\Turnout\Pipeline\Description\PipelineDescription $held): string => $held->name,
+                static fn (PipelineDescription $held): string => $held->name,
                 array_values($tee->holds),
             ),
         );
@@ -811,7 +825,7 @@ final class PipelineTest extends TestCase
             $validate(['ada' => new Text('a'), 'bob' => new Text('')]),
             'by position, not by name',
         );
-        self::assertEquals(new Invalid([0 => new TooShort()]), $validate((static function (): \Generator {
+        self::assertEquals(new Invalid([0 => new TooShort()]), $validate((static function (): Generator {
             yield new Text('');
             yield new Text('a');
         })()));
@@ -821,7 +835,7 @@ final class PipelineTest extends TestCase
 
     public function testABrokenPipeIsNotAValidationProblem(): void
     {
-        $breaks = Pipeline::for(Text::class)->pipe(static fn (Text $t): int => throw new \RuntimeException('db down'));
+        $breaks = Pipeline::for(Text::class)->pipe(static fn (Text $t): int => throw new RuntimeException('db down'));
         $short = Pipeline::for(Text::class)->pipe(static fn (Text $t): TooShort => new TooShort());
 
         self::assertInstanceOf(
@@ -885,8 +899,8 @@ final class PipelineTest extends TestCase
     public function testPipelineHasOnlyItsDocumentedPublicMethods(): void
     {
         $methods = array_map(
-            static fn (\ReflectionMethod $method): string => $method->getName(),
-            new \ReflectionClass(Pipeline::class)->getMethods(\ReflectionMethod::IS_PUBLIC),
+            static fn (ReflectionMethod $method): string => $method->getName(),
+            new ReflectionClass(Pipeline::class)->getMethods(ReflectionMethod::IS_PUBLIC),
         );
         sort($methods);
 
@@ -940,7 +954,7 @@ final class PipelineTest extends TestCase
 
     public function testAClassThatDoesNotExistIsRefused(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
 
         // @phpstan-ignore argument.type (the mistake checked here)
         Pipeline::for('App\\Nope');
@@ -1038,14 +1052,14 @@ final class PipelineTest extends TestCase
                 $this->seen[] = "gave $step->kind";
             }
 
-            public function failed(StepDescription $step, \Throwable $exception): void
+            public function failed(StepDescription $step, Throwable $exception): void
             {
                 $this->seen[] = "failed $step->kind";
             }
         };
         $pipeline = Pipeline::for(Text::class)
             ->pipe(Pipeline::for(Text::class)->pipe(new Upper()))
-            ->pipe(static fn (string $s): int => throw new \RuntimeException('no'))
+            ->pipe(static fn (string $s): int => throw new RuntimeException('no'))
             ->pipeError(static fn (BrokenPipe $e): int => -1);
 
         self::assertSame(-1, $pipeline->run(new Text('a'), $observer));
@@ -1078,12 +1092,12 @@ final class PipelineTest extends TestCase
             {
             }
 
-            public function failed(StepDescription $step, \Throwable $exception): void
+            public function failed(StepDescription $step, Throwable $exception): void
             {
                 $this->seen[] = "failed $step->kind: {$exception->getMessage()}";
             }
         };
-        $exception = new \LogicException('handling failed');
+        $exception = new LogicException('handling failed');
         $pipeline = Pipeline::for(Text::class)->pipe(Pipeline::for(Text::class)
             ->pipe(static fn (Text $t): TooShort => new TooShort())
             // @phpstan-ignore noThrow.arrowFunction (a wrong claim, on purpose)
@@ -1091,7 +1105,7 @@ final class PipelineTest extends TestCase
 
         try {
             $pipeline->run(new Text('x'), $observer);
-        } catch (\LogicException) {
+        } catch (LogicException) {
         }
         self::assertSame(['failed handler: handling failed', 'failed pipeline: handling failed'], $observer->seen);
     }
@@ -1105,7 +1119,7 @@ final class PipelineTest extends TestCase
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('observerFailures')]
+    #[DataProvider('observerFailures')]
     public function testAnObserverThatThrowsNeverChangesTheRun(string $when, bool $nested): void
     {
         // the observer throws when told $when about ThrowsOnEmpty (which throws itself on an empty text)
@@ -1128,7 +1142,7 @@ final class PipelineTest extends TestCase
                 $this->tell('gave', $step);
             }
 
-            public function failed(StepDescription $step, \Throwable $exception): void
+            public function failed(StepDescription $step, Throwable $exception): void
             {
                 $this->tell('failed', $step);
             }
@@ -1138,7 +1152,7 @@ final class PipelineTest extends TestCase
                 ++$this->told;
                 if ($what === $this->when && $step->label === ThrowsOnEmpty::class) {
                     $this->toldWhenItBroke = $this->told;
-                    throw new \LogicException('the observer broke');
+                    throw new LogicException('the observer broke');
                 }
             }
         };
@@ -1181,21 +1195,21 @@ final class PipelineTest extends TestCase
         $observer = new class implements Observer {
             public function started(StepDescription $step, mixed $input): void
             {
-                throw new \LogicException('the observer broke');
+                throw new LogicException('the observer broke');
             }
 
             public function gave(StepDescription $step, mixed $output): void
             {
             }
 
-            public function failed(StepDescription $step, \Throwable $exception): void
+            public function failed(StepDescription $step, Throwable $exception): void
             {
             }
         };
         $log = (string) tempnam(sys_get_temp_dir(), 'pipeline-log-');
         $before = ini_set('error_log', $log);
         set_error_handler(
-            static fn (int $level, string $message): never => throw new \ErrorException($message, 0, $level),
+            static fn (int $level, string $message): never => throw new ErrorException($message, 0, $level),
         );
         try {
             $result = Pipeline::for(Text::class)->pipe(new Upper())->run(new Text('abc'), $observer);
@@ -1211,7 +1225,7 @@ final class PipelineTest extends TestCase
 }
 
 /** An action naming itself. */
-final class Announce implements \Stringable
+final class Announce implements Stringable
 {
     public function __invoke(Text $text): void
     {
@@ -1224,7 +1238,7 @@ final class Announce implements \Stringable
 }
 
 /** A handler naming itself. */
-final class Recover implements \Stringable
+final class Recover implements Stringable
 {
     public function __invoke(TooShort $error): Text
     {
@@ -1241,7 +1255,7 @@ final class ThrowsOnEmpty
 {
     public function __invoke(Text $text): string
     {
-        return $text->value === '' ? throw new \RuntimeException('empty') : strtoupper($text->value);
+        return $text->value === '' ? throw new RuntimeException('empty') : strtoupper($text->value);
     }
 }
 

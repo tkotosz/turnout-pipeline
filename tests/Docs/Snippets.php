@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Tests\Docs;
 
+use RuntimeException;
+
 /**
  * The code of the documentation: every ```php block of README.md and docs/*.md, written as files
  * (each in a namespace of its own) to var/docs/, with the output a ```text block right after it
@@ -101,6 +103,9 @@ final class Snippets
 
             declare(strict_types=1);
 
+            use Turnout\\Pipeline\\Export\\PipelineExport;
+            use Turnout\\Pipeline\\Pipeline;
+
             // Writes the pipelines the docs draw as documents, each named after its picture, from the
             // snippet it sits under, run as the snippet runs (what it prints is dropped). Written and
             // run by the docs test.
@@ -118,11 +123,11 @@ final class Snippets
 
                     return get_defined_vars()[\$variable] ?? null;
                 })();
-                if (!\$pipeline instanceof \\Turnout\\Pipeline\\Pipeline) {
+                if (!\$pipeline instanceof Pipeline) {
                     fwrite(STDERR, "\$file: no pipeline in \$\$variable\\n");
                     exit(1);
                 }
-                \$document = \\Turnout\\Pipeline\\Export\\PipelineExport::of(\$pipeline->named(\$image)->describe());
+                \$document = PipelineExport::of(\$pipeline->named(\$image)->describe());
                 file_put_contents(
                     __DIR__ . "/pipelines/\$image.json",
                     json_encode(
@@ -134,7 +139,7 @@ final class Snippets
             PHP);
         exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg("$folder/documents.php") . ' 2>&1', $output, $code);
         if ($code !== 0) {
-            throw new \RuntimeException(
+            throw new RuntimeException(
                 'The docs pictures\' pipelines could not be written: ' . implode("\n", $output),
             );
         }

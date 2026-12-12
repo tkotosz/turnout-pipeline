@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Trace;
 
+use Throwable;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Internal\ClassName;
@@ -97,7 +98,7 @@ final readonly class Summary
     {
         return match (true) {
             $value instanceof BrokenPipe => $value->exception->getMessage(),
-            $value instanceof \Throwable => $value->getMessage(),
+            $value instanceof Throwable => $value->getMessage(),
             is_string($value) => '"' . self::cut($value, self::QUOTED) . '"',
             is_int($value), is_float($value) => (string) $value,
             is_bool($value) => $value ? 'true' : 'false',
@@ -122,7 +123,7 @@ final readonly class Summary
         if ($value === null || is_scalar($value)) {
             return $value;
         }
-        if ($value instanceof \Throwable) {
+        if ($value instanceof Throwable) {
             return ['@' => $value::class, 'message' => self::cut($value->getMessage(), self::CHARACTERS)];
         }
         if ($depth === 0) {
@@ -185,7 +186,7 @@ final readonly class Summary
         foreach ($this->describers as $describer) {
             try {
                 $described = $describer->describe($value);
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 // a describer failing leaves the value to the next one, or its public fields
                 continue;
             }

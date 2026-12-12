@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Internal;
 
+use LogicException;
 use Tkotosz\Types\Type;
 use Turnout\Pipeline\Answer;
 use Turnout\Pipeline\Answers;
@@ -51,7 +52,7 @@ final readonly class AnsweringStage implements Construct
         $pipeline = $this->pipeline;
         $make = $this->answers;
         if (!is_callable($make)) {
-            throw new \LogicException(sprintf('%s is named by class: resolve() the pipeline first', $make));
+            throw new LogicException(sprintf('%s is named by class: resolve() the pipeline first', $make));
         }
 
         return Call::through(
@@ -61,7 +62,7 @@ final readonly class AnsweringStage implements Construct
             static function () use ($pipeline, $make, $value, $observer, $answers): mixed {
                 $made = $make($value);
                 if (!is_array($made) || !array_is_list($made) || !self::onlyAnswers($made)) {
-                    throw new \LogicException(sprintf(
+                    throw new LogicException(sprintf(
                         'answering: %s gave %s, not a list of Answer',
                         ClassName::short(Callables::label($make)),
                         get_debug_type($made),

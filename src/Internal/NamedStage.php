@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Internal;
 
+use LogicException;
 use Turnout\Pipeline\Answers;
 use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\Observer;
@@ -53,7 +54,7 @@ final readonly class NamedStage implements Stage
 
     public function run(mixed $value, ?Observer $observer, ?Answers $answers): never
     {
-        throw new \LogicException(sprintf('%s is named by class: resolve() the pipeline first', $this->class));
+        throw new LogicException(sprintf('%s is named by class: resolve() the pipeline first', $this->class));
     }
 
     public function describe(): StepDescription

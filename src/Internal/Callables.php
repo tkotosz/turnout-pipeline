@@ -4,6 +4,17 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Internal;
 
+use Closure;
+use ReflectionClass;
+use ReflectionFunction;
+use ReflectionFunctionAbstract;
+use ReflectionIntersectionType;
+use ReflectionMethod;
+use ReflectionNamedType;
+use ReflectionType;
+use ReflectionUnionType;
+use Stringable;
+use Throwable;
 use Tkotosz\NoThrow\NoThrow;
 use Tkotosz\Types\Type;
 use Turnout\Pipeline\Description\TypedOutput;
@@ -15,9 +26,9 @@ use Turnout\Pipeline\Pipeline;
 /** @internal What a step or handler is, read by reflection: its name and its types as written. */
 final class Callables
 {
-    private static function reflect(callable $callable): \ReflectionFunction
+    private static function reflect(callable $callable): ReflectionFunction
     {
-        return new \ReflectionFunction(\Closure::fromCallable($callable));
+        return new ReflectionFunction(Closure::fromCallable($callable));
     }
 
     /**
@@ -31,7 +42,7 @@ final class Callables
         if (self::isClass($callable)) {
             return $callable;
         }
-        if (is_object($callable) && !$callable instanceof \Closure) {
+        if (is_object($callable) && !$callable instanceof Closure) {
             return $callable::class;
         }
         $function = self::reflect($callable);
@@ -56,12 +67,12 @@ final class Callables
      */
     public static function name(callable|string $callable): ?string
     {
-        if (!$callable instanceof \Stringable) {
+        if (!$callable instanceof Stringable) {
             return null;
         }
         try {
             $name = (string) $callable;
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return null;
         }
 
@@ -76,8 +87,8 @@ final class Callables
      */
     public static function noThrow(callable|string $callable): bool
     {
-        if (self::isClass($callable) || (is_object($callable) && !$callable instanceof \Closure)) {
-            $class = new \ReflectionClass($callable);
+        if (self::isClass($callable) || (is_object($callable) && !$callable instanceof Closure)) {
+            $class = new ReflectionClass($callable);
             $invoke = $class->hasMethod('__invoke') ? $class->getMethod('__invoke') : null;
 
             return $class->getAttributes(NoThrow::class) !== []
@@ -89,7 +100,7 @@ final class Callables
     }
 
     /** `@throws void` in its PHPDoc: it declares it throws nothing (as PHPStan reads it). */
-    private static function throwsVoid(\ReflectionFunctionAbstract $function): bool
+    private static function throwsVoid(ReflectionFunctionAbstract $function): bool
     {
         // the tag at the start of a PHPDoc line (after `/**` or `*`), not a mention of it in prose
         return preg_match('~(?:^|\n)\s*(?:/\*\*|\*)\s*@throws\s+void\b~', (string) $function->getDocComment()) === 1;
@@ -206,7 +217,7 @@ final class Callables
     {
         $function = self::declared($callable);
         $docs = (string) $function->getDocComment();
-        if ($function instanceof \ReflectionMethod) {
+        if ($function instanceof ReflectionMethod) {
             $docs .= "\n" . $function->getDeclaringClass()->getDocComment();
         }
         preg_match_all(
@@ -251,16 +262,16 @@ final class Callables
      *
      * @param callable|class-string $callable
      */
-    private static function declared(callable|string $callable): \ReflectionFunctionAbstract
+    private static function declared(callable|string $callable): ReflectionFunctionAbstract
     {
-        if (self::isClass($callable) || (is_object($callable) && !$callable instanceof \Closure)) {
-            return new \ReflectionMethod($callable, '__invoke');
+        if (self::isClass($callable) || (is_object($callable) && !$callable instanceof Closure)) {
+            return new ReflectionMethod($callable, '__invoke');
         }
         if (is_array($callable)) {
-            return new \ReflectionMethod($callable[0], $callable[1]);
+            return new ReflectionMethod($callable[0], $callable[1]);
         }
         if (is_string($callable) && str_contains($callable, '::')) {
-            return \ReflectionMethod::createFromMethodName($callable);
+            return ReflectionMethod::createFromMethodName($callable);
         }
 
         return self::reflect($callable);
@@ -355,13 +366,13 @@ final class Callables
      * A native type as written, `self`, `static` and `parent` as the classes they stand for (PHP
      * 8.4 gives the words, later versions the classes); `mixed` for none.
      */
-    private static function native(?\ReflectionType $type, \ReflectionFunctionAbstract $function): string
+    private static function native(?ReflectionType $type, ReflectionFunctionAbstract $function): string
     {
         $native = (string) $type;
         if ($native === '') {
             return 'mixed';
         }
-        if (!$function instanceof \ReflectionMethod) {
+        if (!$function instanceof ReflectionMethod) {
             return $native;
         }
         $class = $function->getDeclaringClass();
@@ -422,15 +433,15 @@ final class Callables
      *
      * @return Type<mixed>|null
      */
-    private static function errors(\ReflectionType $type): ?Type
+    private static function errors(ReflectionType $type): ?Type
     {
-        if ($type instanceof \ReflectionNamedType) {
+        if ($type instanceof ReflectionNamedType) {
             /** @var class-string $class a class PHP accepted as a parameter's type */
             $class = $type->getName();
 
             return $type->isBuiltin() ? null : Type::of($class);
         }
-        if ($type instanceof \ReflectionIntersectionType) {
+        if ($type instanceof ReflectionIntersectionType) {
             $all = array_map(self::errors(...), $type->getTypes());
             if (in_array(null, $all, true)) {
                 return null;
@@ -443,11 +454,11 @@ final class Callables
                 $all[0],
             );
         }
-        if ($type instanceof \ReflectionUnionType) {
+        if ($type instanceof ReflectionUnionType) {
             $any = [];
             foreach ($type->getTypes() as $part) {
                 // a scalar, an array or null in a union is never an error; object is any
-                if ($part instanceof \ReflectionNamedType && $part->isBuiltin() && $part->getName() !== 'object') {
+                if ($part instanceof ReflectionNamedType && $part->isBuiltin() && $part->getName() !== 'object') {
                     continue;
                 }
                 $one = self::errors($part);
@@ -485,11 +496,11 @@ final class Callables
         if (!method_exists($class, '__invoke')) {
             return false;
         }
-        $invoke = new \ReflectionMethod($class, '__invoke');
+        $invoke = new ReflectionMethod($class, '__invoke');
         $returns = $invoke->getReturnType();
 
         return $invoke->getNumberOfParameters() === 0
-            && $returns instanceof \ReflectionNamedType
+            && $returns instanceof ReflectionNamedType
             && $returns->getName() === Pipeline::class;
     }
 }

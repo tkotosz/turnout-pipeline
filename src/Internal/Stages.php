@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Internal;
 
+use Closure;
 use Tkotosz\Types\Type;
 use Turnout\Pipeline\Answers;
 use Turnout\Pipeline\Description\PipelineDescription;
@@ -86,7 +87,7 @@ final readonly class Stages
      */
     public function by(callable $maker): self
     {
-        if ($this->by !== null || !is_object($maker) || $maker instanceof \Closure) {
+        if ($this->by !== null || !is_object($maker) || $maker instanceof Closure) {
             return $this;
         }
 

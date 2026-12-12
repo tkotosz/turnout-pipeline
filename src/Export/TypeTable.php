@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Export;
 
+use Closure;
+use ReflectionClass;
+use ReflectionClassConstant;
+use ReflectionProperty;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Description\PipelineDescription;
 use Turnout\Pipeline\Internal\Callables;
@@ -36,10 +40,10 @@ final class TypeTable
     }
 
     /**
-     * @param \Closure(string): ?string $file where a file is given (relative to the project), or null
+     * @param Closure(string): ?string $file where a file is given (relative to the project), or null
      * @return array<string, array<string, mixed>>
      */
-    public static function of(PipelineDescription $pipeline, \Closure $file): array
+    public static function of(PipelineDescription $pipeline, Closure $file): array
     {
         $byShort = [];
         $classes = [
@@ -110,12 +114,12 @@ final class TypeTable
 
     /**
      * @param class-string $class
-     * @param \Closure(string): ?string $file
+     * @param Closure(string): ?string $file
      * @return array<string, mixed>
      */
-    private static function entry(string $class, \Closure $file): array
+    private static function entry(string $class, Closure $file): array
     {
-        $reflection = new \ReflectionClass($class);
+        $reflection = new ReflectionClass($class);
         $entry = [
             'name' => $reflection->getName(),
             'kind' => $reflection->isInterface() ? 'interface' : ($reflection->isEnum() ? 'enum' : 'class'),
@@ -132,10 +136,10 @@ final class TypeTable
         }
         if ($reflection->isEnum()) {
             $entry['cases'] = array_map(
-                static fn (\ReflectionClassConstant $case): string => $case->getName(),
+                static fn (ReflectionClassConstant $case): string => $case->getName(),
                 array_values(array_filter(
                     $reflection->getReflectionConstants(),
-                    static fn (\ReflectionClassConstant $c): bool => $c->isEnumCase(),
+                    static fn (ReflectionClassConstant $c): bool => $c->isEnumCase(),
                 )),
             );
         } elseif (!$reflection->isInterface()) {
@@ -179,14 +183,14 @@ final class TypeTable
      * A class's public properties and their types: the doc comment's (`@var`, or the constructor's
      * `@param` for a promoted one) when it has one, else the declared type.
      *
-     * @param \ReflectionClass<object> $class
+     * @param ReflectionClass<object> $class
      * @return list<array{name: string, type: string}>
      */
-    private static function fields(\ReflectionClass $class): array
+    private static function fields(ReflectionClass $class): array
     {
         $constructor = (string) $class->getConstructor()?->getDocComment();
         $fields = [];
-        foreach ($class->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {
+        foreach ($class->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
             if ($property->isStatic()) {
                 continue;
             }

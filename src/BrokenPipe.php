@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline;
 
+use Throwable;
 use Tkotosz\NoThrow\NoThrow;
 
 /**
@@ -18,7 +19,7 @@ final readonly class BrokenPipe implements DomainError
 {
     #[NoThrow]
     public function __construct(
-        public \Throwable $exception,
+        public Throwable $exception,
         public string $step,
         public ?string $name = null,
         public ?string $hint = null,

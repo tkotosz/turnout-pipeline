@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Internal;
 
+use Closure;
+use InvalidArgumentException;
+use LogicException;
 use Turnout\Pipeline\Pipeline;
 
 /**
@@ -26,10 +29,10 @@ final class Resolving
     private array $making = [];
 
     /**
-     * @param \Closure(class-string): mixed $resolver what resolve() was given
-     * @param \Closure(callable): Stages $make calls a maker: the stages of the pipeline it makes
+     * @param Closure(class-string): mixed $resolver what resolve() was given
+     * @param Closure(callable): Stages $make calls a maker: the stages of the pipeline it makes
      */
-    public function __construct(private readonly \Closure $resolver, private readonly \Closure $make)
+    public function __construct(private readonly Closure $resolver, private readonly Closure $make)
     {
     }
 
@@ -42,7 +45,7 @@ final class Resolving
     {
         $object = $this->object($class);
         if (!is_callable($object)) {
-            throw new \LogicException(sprintf('resolve: %s has no __invoke()', $class));
+            throw new LogicException(sprintf('resolve: %s has no __invoke()', $class));
         }
 
         return $object;
@@ -61,7 +64,7 @@ final class Resolving
             return $this->made[$class];
         }
         if (in_array($class, $this->making, true)) {
-            throw new \LogicException(sprintf(
+            throw new LogicException(sprintf(
                 'resolve: %s makes a pipeline that names %s itself',
                 ClassName::short($class),
                 ClassName::short($class),
@@ -79,7 +82,7 @@ final class Resolving
     {
         $object = $this->given($class);
         if (!$object instanceof $class) {
-            throw new \InvalidArgumentException(
+            throw new InvalidArgumentException(
                 sprintf('resolve: the resolver gives %s for %s', get_debug_type($object), $class),
             );
         }
@@ -99,7 +102,7 @@ final class Resolving
         }
         $given = ($this->resolver)($class);
         if (!is_object($given)) {
-            throw new \InvalidArgumentException(
+            throw new InvalidArgumentException(
                 sprintf('resolve: the resolver gives %s for %s', get_debug_type($given), $class),
             );
         }

@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline;
 
+use Closure;
+use Generator;
+use InvalidArgumentException;
+use LogicException;
 use Tkotosz\Types\Type;
 use Turnout\Pipeline\Description\PipelineDescription;
 use Turnout\Pipeline\Internal\AllStage;
@@ -59,7 +63,7 @@ final readonly class Pipeline
      * @param class-string<T>|Type<T> $type
      * @param string|null $name what people read; the type with short class names when not given
      * @return Pipeline<T, T, never>
-     * @throws \InvalidArgumentException when a class string names no class
+     * @throws InvalidArgumentException when a class string names no class
      */
     public static function for(string|Type $type, ?string $name = null): self
     {
@@ -85,14 +89,14 @@ final readonly class Pipeline
      * @return Pipeline<
      *     TIn,
      *     Exclude<
-     *         (TStep is \Generator<mixed, Effect<*>, mixed, mixed>
-     *             ? template-type<TStep, \Generator, 'TReturn'>
+     *         (TStep is Generator<mixed, Effect<*>, mixed, mixed>
+     *             ? template-type<TStep, Generator, 'TReturn'>
      *             : TStep),
      *         DomainError
      *     >,
      *     TErr|Extract<
-     *         (TStep is \Generator<mixed, Effect<*>, mixed, mixed>
-     *             ? template-type<TStep, \Generator, 'TReturn'>
+     *         (TStep is Generator<mixed, Effect<*>, mixed, mixed>
+     *             ? template-type<TStep, Generator, 'TReturn'>
      *             : TStep),
      *         DomainError
      *     >|DeclaredThrows<'step', BrokenPipe>
@@ -109,14 +113,14 @@ final readonly class Pipeline
          * @var Pipeline<
          *     TIn,
          *     Exclude<
-         *         (TStep is \Generator<mixed, Effect<*>, mixed, mixed>
-         *             ? template-type<TStep, \Generator, 'TReturn'>
+         *         (TStep is Generator<mixed, Effect<*>, mixed, mixed>
+         *             ? template-type<TStep, Generator, 'TReturn'>
          *             : TStep),
          *         DomainError
          *     >,
          *     TErr|Extract<
-         *         (TStep is \Generator<mixed, Effect<*>, mixed, mixed>
-         *             ? template-type<TStep, \Generator, 'TReturn'>
+         *         (TStep is Generator<mixed, Effect<*>, mixed, mixed>
+         *             ? template-type<TStep, Generator, 'TReturn'>
          *             : TStep),
          *         DomainError
          *     >|DeclaredThrows<'step', BrokenPipe>
@@ -139,8 +143,8 @@ final readonly class Pipeline
      *     TIn,
      *     TOut,
      *     TErr|Extract<
-     *         (TResult is \Generator<mixed, Effect<*>, mixed, mixed>
-     *             ? template-type<TResult, \Generator, 'TReturn'>
+     *         (TResult is Generator<mixed, Effect<*>, mixed, mixed>
+     *             ? template-type<TResult, Generator, 'TReturn'>
      *             : TResult),
      *         DomainError
      *     >|DeclaredThrows<'action', BrokenPipe>
@@ -158,8 +162,8 @@ final readonly class Pipeline
          *     TIn,
          *     TOut,
          *     TErr|Extract<
-         *         (TResult is \Generator<mixed, Effect<*>, mixed, mixed>
-         *             ? template-type<TResult, \Generator, 'TReturn'>
+         *         (TResult is Generator<mixed, Effect<*>, mixed, mixed>
+         *             ? template-type<TResult, Generator, 'TReturn'>
          *             : TResult),
          *         DomainError
          *     >|DeclaredThrows<'action', BrokenPipe>
@@ -183,14 +187,14 @@ final readonly class Pipeline
      * @return Pipeline<
      *     TIn,
      *     TOut|Exclude<
-     *         (TResult is \Generator<mixed, Effect<*>, mixed, mixed>
-     *             ? template-type<TResult, \Generator, 'TReturn'>
+     *         (TResult is Generator<mixed, Effect<*>, mixed, mixed>
+     *             ? template-type<TResult, Generator, 'TReturn'>
      *             : TResult),
      *         DomainError
      *     >,
      *     Exclude<TErr, THandled>|Extract<
-     *         (TResult is \Generator<mixed, Effect<*>, mixed, mixed>
-     *             ? template-type<TResult, \Generator, 'TReturn'>
+     *         (TResult is Generator<mixed, Effect<*>, mixed, mixed>
+     *             ? template-type<TResult, Generator, 'TReturn'>
      *             : TResult),
      *         DomainError
      *     >|DeclaredThrows<'handler', BrokenPipe>
@@ -207,14 +211,14 @@ final readonly class Pipeline
          * @var Pipeline<
          *     TIn,
          *     TOut|Exclude<
-         *         (TResult is \Generator<mixed, Effect<*>, mixed, mixed>
-         *             ? template-type<TResult, \Generator, 'TReturn'>
+         *         (TResult is Generator<mixed, Effect<*>, mixed, mixed>
+         *             ? template-type<TResult, Generator, 'TReturn'>
          *             : TResult),
          *         DomainError
          *     >,
          *     Exclude<TErr, THandled>|Extract<
-         *         (TResult is \Generator<mixed, Effect<*>, mixed, mixed>
-         *             ? template-type<TResult, \Generator, 'TReturn'>
+         *         (TResult is Generator<mixed, Effect<*>, mixed, mixed>
+         *             ? template-type<TResult, Generator, 'TReturn'>
          *             : TResult),
          *         DomainError
          *     >|DeclaredThrows<'handler', BrokenPipe>
@@ -266,7 +270,7 @@ final readonly class Pipeline
     {
         $unresolved = $this->stages->unresolved();
         if ($unresolved !== []) {
-            throw new \LogicException(sprintf(
+            throw new LogicException(sprintf(
                 '%s: %s %s named by class: resolve() the pipeline first',
                 $this->stages->name,
                 implode(', ', array_map(ClassName::short(...), $unresolved)),
@@ -292,9 +296,9 @@ final readonly class Pipeline
      *
      * @param callable(class-string): object $resolver
      * @return Pipeline<TIn, TOut, TErr>
-     * @throws \InvalidArgumentException when the resolver gives an object of another class, or a class makes
+     * @throws InvalidArgumentException when the resolver gives an object of another class, or a class makes
      *     something else than a pipeline
-     * @throws \LogicException when a class makes a pipeline naming that class again
+     * @throws LogicException when a class makes a pipeline naming that class again
      */
     public function resolve(callable $resolver): self
     {
@@ -302,7 +306,7 @@ final readonly class Pipeline
             return $this;
         }
         $resolving = new Resolving(
-            \Closure::fromCallable($resolver),
+            Closure::fromCallable($resolver),
             static fn (callable $maker): Stages => self::made('resolve', $maker)->stages->by($maker),
         );
 
@@ -344,7 +348,7 @@ final readonly class Pipeline
     public static function choose(self|callable|string ...$choices): self
     {
         if ($choices === []) {
-            throw new \InvalidArgumentException('choose: give at least one pipeline');
+            throw new InvalidArgumentException('choose: give at least one pipeline');
         }
         $choices = array_map(
             static fn (self|callable|string $choice): Stages => self::stagesOf('choose', $choice),
@@ -569,7 +573,7 @@ final readonly class Pipeline
     {
         if (Callables::isClass($given)) {
             if (!method_exists($given, '__invoke')) {
-                throw new \InvalidArgumentException(sprintf(
+                throw new InvalidArgumentException(sprintf(
                     '%s: %s has no __invoke(): it is no step, and makes no pipeline',
                     $method,
                     ClassName::short($given),
@@ -579,7 +583,7 @@ final readonly class Pipeline
             return true;
         }
         if (!is_callable($given)) {
-            throw new \InvalidArgumentException(
+            throw new InvalidArgumentException(
                 sprintf("%s: '%s' names no class, and is no callable", $method, $given),
             );
         }
@@ -595,7 +599,7 @@ final readonly class Pipeline
     {
         if (Callables::isClass($answers)) {
             if (!method_exists($answers, '__invoke')) {
-                throw new \InvalidArgumentException(sprintf(
+                throw new InvalidArgumentException(sprintf(
                     'answering: %s has no __invoke(): it makes no answers',
                     ClassName::short($answers),
                 ));
@@ -604,7 +608,7 @@ final readonly class Pipeline
             return;
         }
         if (!is_callable($answers)) {
-            throw new \InvalidArgumentException(
+            throw new InvalidArgumentException(
                 sprintf("answering: '%s' names no class, and is no callable", $answers),
             );
         }
@@ -620,7 +624,7 @@ final readonly class Pipeline
     {
         if (Callables::isClass($pipeline)) {
             if (!Callables::makesAPipeline($pipeline)) {
-                throw new \InvalidArgumentException(sprintf(
+                throw new InvalidArgumentException(sprintf(
                     '%s: %s makes no pipeline: its __invoke() must take nothing and return a Pipeline',
                     $construct,
                     ClassName::short($pipeline),
@@ -630,7 +634,7 @@ final readonly class Pipeline
             return Stages::madeBy($pipeline);
         }
         if (is_string($pipeline) && !is_callable($pipeline)) {
-            throw new \InvalidArgumentException(
+            throw new InvalidArgumentException(
                 sprintf("%s: '%s' names no class, and is no callable", $construct, $pipeline),
             );
         }
@@ -654,7 +658,7 @@ final readonly class Pipeline
         }
         $made = $pipeline();
         if (!$made instanceof self) {
-            throw new \InvalidArgumentException(sprintf(
+            throw new InvalidArgumentException(sprintf(
                 '%s: %s makes %s, not a pipeline',
                 $construct,
                 ClassName::short(get_debug_type($pipeline)),
@@ -675,7 +679,7 @@ final readonly class Pipeline
     private static function into(string $construct, ?string $into): ?string
     {
         if ($into !== null && !class_exists($into)) {
-            throw new \InvalidArgumentException("$construct(into: $into): no such class");
+            throw new InvalidArgumentException("$construct(into: $into): no such class");
         }
 
         return $into;
@@ -692,7 +696,7 @@ final readonly class Pipeline
         $named = [];
         foreach ($parts as $name => $part) {
             if (!is_string($name) || !($part instanceof self || Callables::isClass($part))) {
-                throw new \InvalidArgumentException(
+                throw new InvalidArgumentException(
                     "$construct: give the parts by name, "
                     . "as in $construct(['user' => \$findUser, 'orders' => \$findOrders])",
                 );
@@ -700,7 +704,7 @@ final readonly class Pipeline
             $named[$name] = self::stagesOf($construct, $part);
         }
         if ($named === []) {
-            throw new \InvalidArgumentException("$construct: give at least one part");
+            throw new InvalidArgumentException("$construct: give at least one part");
         }
 
         return $named;

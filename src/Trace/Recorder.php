@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Trace;
 
+use DateTimeImmutable;
+use Throwable;
 use Turnout\Pipeline\Description\PipelineDescription;
 use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\DomainError;
@@ -136,7 +138,7 @@ final class Recorder implements ObservesEffects
         $this->end('out', $output);
     }
 
-    public function failed(StepDescription $step, \Throwable $exception): void
+    public function failed(StepDescription $step, Throwable $exception): void
     {
         $this->end('failed', $exception);
     }
@@ -183,7 +185,7 @@ final class Recorder implements ObservesEffects
      *
      * @return Trace
      */
-    public function thrown(mixed $input, \Throwable $exception, ?string $label = null): array
+    public function thrown(mixed $input, Throwable $exception, ?string $label = null): array
     {
         return $this->document($input, 'thrown', $exception, $label);
     }
@@ -194,7 +196,7 @@ final class Recorder implements ObservesEffects
      */
     private function document(mixed $input, string $outcome, mixed $result, ?string $label): array
     {
-        $now = new \DateTimeImmutable();
+        $now = new DateTimeImmutable();
         // something broke (a step threw), or the run did not end with a value; a domain error
         // handled on the way is the flow working (a route not taken, a 404 answered)
         $failed = $outcome !== 'value' || array_any(
