@@ -14,6 +14,9 @@ final class Names
     /** @var array<string, array<string, string>> by file: its imports, alias in lower case → full name */
     private static array $imports = [];
 
+    /** @var array<string, list<array{int, string}>> by file: its namespace declarations, line → name */
+    private static array $namespaces = [];
+
     public static function resolved(string $type, \ReflectionFunctionAbstract $function): string
     {
         $file = $function->getFileName();
@@ -21,9 +24,13 @@ final class Names
             return $type;
         }
         $imports = self::$imports[$file] ??= self::imports($file);
-        $namespace = $function instanceof \ReflectionMethod
-            ? $function->getDeclaringClass()->getNamespaceName()
-            : $function->getNamespaceName();
+        // PHP gives no namespace for a closure or an anonymous class's method: the file's, where it is written
+        $namespace = match (true) {
+            $function instanceof \ReflectionMethod && !$function->getDeclaringClass()->isAnonymous()
+                => $function->getDeclaringClass()->getNamespaceName(),
+            !$function instanceof \ReflectionMethod && !$function->isClosure() => $function->getNamespaceName(),
+            default => self::namespaceAt($file, (int) $function->getStartLine()),
+        };
 
         return (string) preg_replace_callback(
             '/(?<![\w\\\\-])\\\\?[A-Za-z_]\w*(?:\\\\[A-Za-z_]\w*)*(?![\w\\\\-])/',
@@ -114,6 +121,52 @@ final class Names
         }
 
         return $imports;
+    }
+
+    /** The namespace a file declares at a line: the last declaration before it, or none. */
+    private static function namespaceAt(string $file, int $line): string
+    {
+        $namespace = '';
+        foreach (self::$namespaces[$file] ??= self::namespaces($file) as [$at, $name]) {
+            if ($at > $line) {
+                break;
+            }
+            $namespace = $name;
+        }
+
+        return $namespace;
+    }
+
+    /**
+     * The namespace declarations of a file (`namespace A\B;`, `namespace A\B { ... }`; `namespace {`
+     * for the global one), in order.
+     *
+     * @return list<array{int, string}>
+     */
+    private static function namespaces(string $file): array
+    {
+        $code = @file_get_contents($file);
+        if ($code === false) {
+            return [];
+        }
+        $tokens = array_values(array_filter(
+            \PhpToken::tokenize($code),
+            static fn (\PhpToken $t): bool => !$t->is([T_WHITESPACE, T_COMMENT, T_DOC_COMMENT]),
+        ));
+        $namespaces = [];
+        foreach ($tokens as $i => $token) {
+            if (!$token->is(T_NAMESPACE)) {
+                continue;
+            }
+            $next = $tokens[$i + 1] ?? null;
+            if ($next?->is([T_NAME_QUALIFIED, T_STRING]) === true) {
+                $namespaces[] = [$token->line, $next->text];
+            } elseif ($next?->text === '{') {
+                $namespaces[] = [$token->line, ''];
+            }
+        }
+
+        return $namespaces;
     }
 
     private static function last(string $name): string

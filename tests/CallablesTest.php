@@ -248,6 +248,19 @@ final class OnOneLine
     }
 }
 
+final class GenericGuard
+{
+    /**
+     * @template T
+     * @param T $in
+     * @return T|Taken
+     */
+    public function __invoke(mixed $in): mixed
+    {
+        return $in;
+    }
+}
+
 final class Fluent
 {
     /** @return $this */
@@ -399,8 +412,19 @@ final class CallablesTest extends TestCase
             'a type wrapped over lines, inside brackets and before | and &, reads as written on one',
         );
         self::assertSame(
-            ['list<int>|array{first: int, rest: list<int>}', 'Traversable<string, int>'],
+            ['list<int>|array{first: int, rest: list<int>}', 'Countable&Traversable<string, int>'],
             [Callables::input(Wrapped::class), Callables::output(Wrapped::class)],
+            'each member of an intersection written with backslashes',
+        );
+        self::assertSame(
+            'T|' . Taken::class,
+            Callables::output(GenericGuard::class),
+            'a class the native type does not name, by its full name; a template type as written',
+        );
+        self::assertSame(
+            'list<' . Taken::class . '>',
+            Callables::output(/** @return list<Taken> */ static fn (): array => []),
+            'in a closure too, which PHP gives no namespace: the namespace of its file',
         );
         self::assertSame(Fluent::class, Callables::output(Fluent::class), '$this: the native type, self as its class');
         self::assertSame(

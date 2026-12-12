@@ -12,7 +12,11 @@ use Turnout\Pipeline\Invalid;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Pipeline\Progress;
 use Turnout\Pipeline\Stop;
+use Turnout\Pipeline\Tests\Names\First\Closures as FirstClosures;
+use Turnout\Pipeline\Tests\Names\First\Here as FirstHere;
 use Turnout\Pipeline\Tests\Names\Imports;
+use Turnout\Pipeline\Tests\Names\Second\Closures as SecondClosures;
+use Turnout\Pipeline\Tests\Names\Second\Here as SecondHere;
 
 /** The class names a PHPDoc type uses, in full: by the imports of the file it is written in. */
 final class NamesTest extends TestCase
@@ -39,6 +43,21 @@ final class NamesTest extends TestCase
                 'Word|BrokenPipe|Problems|Exporting\PipelineExport|Progress|Stop|Imports|\Turnout\Pipeline\Pipeline',
                 $method,
             ),
+        );
+    }
+
+    public function testAClosureIsInTheNamespaceItsFileDeclaresAboveIt(): void
+    {
+        require_once __DIR__ . '/Names/Namespaces.php';
+
+        self::assertSame(
+            [FirstHere::class, SecondHere::class, 'Here'],
+            [
+                Names::resolved('Here', new \ReflectionFunction(FirstClosures::made())),
+                Names::resolved('Here', new \ReflectionFunction(SecondClosures::made())),
+                Names::resolved('Here', new \ReflectionFunction(\TurnoutNamesGlobalClosures::made())),
+            ],
+            'PHP gives a closure no namespace: each the one declared above it, the global one none',
         );
     }
 
