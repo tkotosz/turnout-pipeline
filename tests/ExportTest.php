@@ -822,7 +822,7 @@ final class ExportTest extends TestCase
             /**
              * @template T
              * @param T $in
-             * @return T|\Turnout\Pipeline\Tests\Taken
+             * @return T|Taken
              */
             public function __invoke(mixed $in): mixed
             {
@@ -874,7 +874,7 @@ final class ExportTest extends TestCase
             /**
              * @template T
              * @param T $in
-             * @return T|\Turnout\Pipeline\Tests\Taken
+             * @return T|Taken
              */
             public function __invoke(mixed $in): mixed
             {

@@ -8,9 +8,11 @@
     <file>src</file>
     <file>tests</file>
 
-    <!-- PHPStan fixtures with asserted line numbers, and deliberately malformed input for the import parser -->
+    <!-- PHPStan fixtures with asserted line numbers, deliberately malformed input for the import parser,
+         and several namespaces in one file for the namespace reader -->
     <exclude-pattern>tests/Fixtures/*</exclude-pattern>
     <exclude-pattern>tests/Names/Imports.php</exclude-pattern>
+    <exclude-pattern>tests/Names/Namespaces.php</exclude-pattern>
 
     <arg name="colors"/>
     <arg value="sp"/>

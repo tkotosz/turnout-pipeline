@@ -189,7 +189,9 @@ final class Callables
         $native = self::native($function->getReturnType(), $function);
         $doc = self::docType((string) $function->getDocComment(), 'return');
 
-        return $doc === null ? $native : self::refined($native, $doc);
+        // a class the native type doesn't name (`T|Taken` of a generic step returning `mixed`),
+        // resolved as PHP resolves it: the file's imports, else its namespace
+        return $doc === null ? $native : self::refined($native, Names::resolved($doc, $function));
     }
 
     /**
