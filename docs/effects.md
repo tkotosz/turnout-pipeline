@@ -15,6 +15,7 @@ every case.
 
 declare(strict_types=1);
 
+use Generator;
 use Turnout\Pipeline\Answer;
 use Turnout\Pipeline\AnswersBy;
 use Turnout\Pipeline\Ask;
@@ -61,9 +62,9 @@ final readonly class ConfirmDeletion implements Effect
 
 final readonly class DeleteMatches
 {
-    /** @return \Generator<int, ConfirmDeletion|Progress, mixed, Deleted|NotConfirmed> */
+    /** @return Generator<int, ConfirmDeletion|Progress, mixed, Deleted|NotConfirmed> */
     #[Effects]
-    public function __invoke(Matches $matches): \Generator
+    public function __invoke(Matches $matches): Generator
     {
         $confirmed = yield from Ask::for(new ConfirmDeletion($matches->names));
         if ($confirmed !== true) {
@@ -107,7 +108,7 @@ no answers: not confirmed
   effects. The run drives it: each effect is answered, the answer is sent back in, and what the
   generator returns is what the step gives. Steps, actions (`tee()`) and handlers (`pipeError()`)
   may all yield effects.
-- **Its type** says what it yields and what it gives: `@return \Generator<int, ConfirmDeletion|Progress,
+- **Its type** says what it yields and what it gives: `@return Generator<int, ConfirmDeletion|Progress,
   mixed, Deleted|NotConfirmed>`. PHPStan reads the step as giving `Deleted`, with `NotConfirmed` on
   the error track, as for any step. The PHPStan extension checks the mark and the type agree.
 - **`yield from Ask::for($question)`** asks and gives the answer, typed by the question:
@@ -159,6 +160,7 @@ while nothing comes. A step that cannot stop early yields its reports and ignore
 
 declare(strict_types=1);
 
+use Generator;
 use Turnout\Pipeline\Answer;
 use Turnout\Pipeline\AnswersBy;
 use Turnout\Pipeline\Ask;
@@ -195,9 +197,9 @@ final readonly class Followed
 
 final readonly class FollowFeed
 {
-    /** @return \Generator<int, FeedLine|Waiting, mixed, Followed> */
+    /** @return Generator<int, FeedLine|Waiting, mixed, Followed> */
     #[Effects]
-    public function __invoke(Feed $feed): \Generator
+    public function __invoke(Feed $feed): Generator
     {
         $read = 0;
         foreach ($feed->lines as $line) {
@@ -263,6 +265,7 @@ rest of the input, and the part of the pipeline that runs on it answers from it.
 
 declare(strict_types=1);
 
+use Generator;
 use Turnout\Pipeline\Answer;
 use Turnout\Pipeline\Ask;
 use Turnout\Pipeline\DomainError;
@@ -300,9 +303,9 @@ final readonly class DeleteRequest
 
 final readonly class DeleteMatches
 {
-    /** @return \Generator<int, ConfirmDeletion, mixed, string|NotConfirmed> */
+    /** @return Generator<int, ConfirmDeletion, mixed, string|NotConfirmed> */
     #[Effects]
-    public function __invoke(DeleteRequest $request): \Generator
+    public function __invoke(DeleteRequest $request): Generator
     {
         $names = array_values(array_filter(
             ['ada', 'alan', 'grace'],

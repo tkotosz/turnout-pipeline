@@ -33,6 +33,7 @@ Each step is a `StepDescription`:
 
 declare(strict_types=1);
 
+use Turnout\Pipeline\Description\PipelineDescription;
 use Turnout\Pipeline\NotAccepted;
 use Turnout\Pipeline\Pipeline;
 
@@ -50,7 +51,7 @@ $home = Pipeline::for(Request::class, 'Home')
     ->pipe(static fn (Request $r): string => 'welcome', 'Welcome');
 $app = Pipeline::for(Request::class, 'App')->pipe(Pipeline::choose($home));
 
-function show(\Turnout\Pipeline\Description\PipelineDescription $pipeline, string $indent = ''): void
+function show(PipelineDescription $pipeline, string $indent = ''): void
 {
     foreach ($pipeline->steps as $step) {
         echo $indent, $step->kind, ': ', $step->name ?? $step->label, "\n";

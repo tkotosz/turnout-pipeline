@@ -178,6 +178,7 @@ another method, and the application answers 405.
 
 declare(strict_types=1);
 
+use Closure;
 use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\NoneAccepted;
@@ -193,7 +194,7 @@ final readonly class Command
     }
 }
 
-$only = static fn (string $name): \Closure => static fn (Command $c): Command|NotAccepted => $c->name === $name ? $c : new NotAccepted("not $name");
+$only = static fn (string $name): Closure => static fn (Command $c): Command|NotAccepted => $c->name === $name ? $c : new NotAccepted("not $name");
 
 $cli = Pipeline::for(Command::class)
     ->pipe(Pipeline::choose(

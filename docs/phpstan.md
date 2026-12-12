@@ -39,7 +39,7 @@ includes:
 | `Pipeline::validateAll(['a' => $p, 'b' => $q])` | value: the same; errors: `Invalid<the parts' errors>` (none when no part gives a domain error), a part's `BrokenPipe` as it is |
 | `Pipeline::validateEach($p)` | `Pipeline<iterable<In>, list<Out>, Invalid<Err>\|BrokenPipe>` |
 | a class named (`->pipe(SaveUser::class)`, `Pipeline::choose(Greet::class)`) | as its object; a class making a pipeline as that pipeline (see [Steps named by class](by-class.md#phpstan)) |
-| a step, tee or handler declaring a generator yielding effects (`\Generator<int, Confirm\|Progress, mixed, B\|E>`) | as one returning `B\|E`: what the run gives for a step marked `#[Effects]` (see [Steps that yield effects](effects.md)) |
+| a step, tee or handler declaring a generator yielding effects (`Generator<int, Confirm\|Progress, mixed, B\|E>`) | as one returning `B\|E`: what the run gives for a step marked `#[Effects]` (see [Steps that yield effects](effects.md)) |
 
 A step's return type is the source of everything: write it (`User|UserNotFound`). A step without
 one is `mixed`, and the pipeline knows nothing after it.
@@ -104,7 +104,7 @@ nothing:
 - a call into code that is neither `#[NoThrow]` nor `@throws void` is reported (a function, a
   method, a constructor, an invokable object);
 - PHP's built-in functions are trusted: their stubs name what they really throw;
-- an exception caught in the body (`catch (\Throwable)`) is not thrown.
+- an exception caught in the body (`catch (Throwable)`) is not thrown.
 
 ```php
 <?php
