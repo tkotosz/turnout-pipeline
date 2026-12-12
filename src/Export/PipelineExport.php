@@ -472,7 +472,10 @@ final class PipelineExport
                     $inside[] = $stage['parts'][] = $exported;
                     $shape[] = "$name: " . (implode('|', $exported['value']) ?: 'mixed');
                 }
-                $stage['value'] = ['array{' . implode(', ', $shape) . '}'];
+                // their values by name, or, made into a class (`into`), that class
+                $stage['value'] = $step->outputType === 'array'
+                    ? ['array{' . implode(', ', $shape) . '}']
+                    : [Types::short($step->outputType)];
                 $errors = [];
                 foreach ($step->holds as $part) {
                     $errors = [...$errors, ...self::left($part)];
@@ -486,8 +489,11 @@ final class PipelineExport
             foreach ($inside as $held) {
                 $stage['breaks'] = $stage['breaks'] || $held['broken'];
             }
-            // and what makes the answers of an `answering`, run as a step is
-            $stage['breaks'] = $stage['breaks'] || $step->kind === 'answering';
+            // and what makes the answers of an `answering`, run as a step is; and the constructor
+            // of the class an `all` or `validateAll` makes its values into
+            $stage['breaks'] = $stage['breaks']
+                || $step->kind === 'answering'
+                || (in_array($step->kind, ['all', 'validateAll'], true) && $step->outputType !== 'array');
         }
         $stage['errors'] = array_map(Types::short(...), $stage['classes']);
 

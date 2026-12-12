@@ -249,6 +249,27 @@ final class ExportTest extends TestCase
         );
     }
 
+    public function testAllMadeIntoAClassGivesTheClassAndCanBreak(): void
+    {
+        $find = static fn (string $name): Pipeline => Pipeline::for(Word::class, $name)->pipe(
+            #[NoThrow] static fn (Word $w): Word|Taken => $w->value === 'ada' ? new Taken() : $w,
+        );
+        $parts = ['first' => $find('Find the first'), 'second' => $find('Find the second')];
+        $made = self::at(self::json(Pipeline::for(Word::class, 'Pair')
+            ->pipe(Pipeline::all($parts, into: WordPair::class))
+            ->describe()), 'stages', 0);
+        $byName = self::at(self::json(Pipeline::for(Word::class, 'Pair')
+            ->pipe(Pipeline::validateAll($parts))
+            ->describe()), 'stages', 0);
+
+        self::assertSame([['WordPair'], true], [self::at($made, 'value'), self::at($made, 'breaks')]);
+        self::assertSame(
+            [['array{first: Word, second: Word}'], false],
+            [self::at($byName, 'value'), self::at($byName, 'breaks')],
+            'without into: the values by name, and only what the parts break',
+        );
+    }
+
     public function testExceptionsAreTracedToWhereTheyCanHappen(): void
     {
         // a handler pipeline: its log's failure is a domain error, answered inside it
