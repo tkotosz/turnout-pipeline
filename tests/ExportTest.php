@@ -252,7 +252,9 @@ final class ExportTest extends TestCase
     public function testAllMadeIntoAClassGivesTheClassAndCanBreak(): void
     {
         $find = static fn (string $name): Pipeline => Pipeline::for(Word::class, $name)->pipe(
-            #[NoThrow] static fn (Word $w): Word|Taken => $w->value === 'ada' ? new Taken() : $w,
+            #[NoThrow] static function (Word $w): Word|Taken {
+                return $w->value === 'ada' ? new Taken() : $w;
+            },
         );
         $parts = ['first' => $find('Find the first'), 'second' => $find('Find the second')];
         $made = self::at(self::json(Pipeline::for(Word::class, 'Pair')
