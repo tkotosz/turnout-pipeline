@@ -377,48 +377,75 @@ final readonly class Pipeline
     /**
      * Several pipelines on the same input, each under a name (`all(['user' => $findUser, 'orders' =>
      * $findOrders])`), run in order: their values by name (`array{user: User, orders: Orders}`), for
-     * the next step to use. The first part that ends with an error gives that error. It takes what
-     * every part takes: each part gets the same input.
+     * the next step to use; or, with `into`, an object of that class made of them, each value given
+     * to the constructor's parameter of its name (`into: UserWithOrders::class`). The first part that
+     * ends with an error gives that error; an exception from the constructor is a BrokenPipe. It
+     * takes what every part takes: each part gets the same input.
      *
      * @template TParts of non-empty-array<string, Pipeline<never, mixed, DomainError>>
+     * @template TInto of object
      * @param TParts $parts by name: pipelines, or classes that make them (as `choose()` takes; PHPStan reads those
      *     with the library's extension)
-     * @return Pipeline<
-     *     IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>,
-     *     TemplateTypes<TParts, Pipeline, 'TOut'>,
-     *     template-type<value-of<TParts>, Pipeline, 'TErr'>
-     * >
+     * @param class-string<TInto>|null $into the class their values are made into, by name
+     * @return ($into is null
+     *     ? Pipeline<
+     *         IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>,
+     *         TemplateTypes<TParts, Pipeline, 'TOut'>,
+     *         template-type<value-of<TParts>, Pipeline, 'TErr'>
+     *     >
+     *     : Pipeline<
+     *         IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>,
+     *         TInto,
+     *         template-type<value-of<TParts>, Pipeline, 'TErr'>|BrokenPipe
+     *     >)
      */
-    public static function all(array $parts): self
+    public static function all(array $parts, ?string $into = null): self
     {
         /**
          * @var Pipeline<
          *     IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>,
          *     TemplateTypes<TParts, Pipeline, 'TOut'>,
          *     template-type<value-of<TParts>, Pipeline, 'TErr'>
+         * >|Pipeline<
+         *     IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>,
+         *     TInto,
+         *     template-type<value-of<TParts>, Pipeline, 'TErr'>|BrokenPipe
          * >
          */
-        return self::of(new AllStage(self::partsByName('all', $parts), ...self::calledAt()));
+        return self::of(new AllStage(self::partsByName('all', $parts), self::into('all', $into), ...self::calledAt()));
     }
 
     /**
-     * Like `all()`, but every part runs whatever fails: their values by name when all succeed;
+     * Like `all()`, but every part runs whatever fails: their values by name when all succeed (or,
+     * with `into`, an object of that class made of them, by name: `into: ValidSignUp::class`);
      * otherwise an Invalid holding every part's error by the part's name (applicative
      * validation). A BrokenPipe is given as it is; no Invalid when no part can give a domain error.
+     * An exception from the constructor is a BrokenPipe.
      *
      * @template TParts of non-empty-array<string, Pipeline<never, mixed, DomainError>>
+     * @template TInto of object
      * @param TParts $parts by name: pipelines, or classes that make them (as `choose()` takes; PHPStan reads those
      *     with the library's extension)
-     * @return Pipeline<
-     *     IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>,
-     *     TemplateTypes<TParts, Pipeline, 'TOut'>,
-     *     (template-type<value-of<TParts>, Pipeline, 'TErr'> is BrokenPipe
-     *         ? never
-     *         : Invalid<Exclude<template-type<value-of<TParts>, Pipeline, 'TErr'>, BrokenPipe>>)
-     *     |(BrokenPipe&template-type<value-of<TParts>, Pipeline, 'TErr'>)
-     * >
+     * @param class-string<TInto>|null $into the class their values are made into, by name
+     * @return ($into is null
+     *     ? Pipeline<
+     *         IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>,
+     *         TemplateTypes<TParts, Pipeline, 'TOut'>,
+     *         (template-type<value-of<TParts>, Pipeline, 'TErr'> is BrokenPipe
+     *             ? never
+     *             : Invalid<Exclude<template-type<value-of<TParts>, Pipeline, 'TErr'>, BrokenPipe>>)
+     *         |(BrokenPipe&template-type<value-of<TParts>, Pipeline, 'TErr'>)
+     *     >
+     *     : Pipeline<
+     *         IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>,
+     *         TInto,
+     *         (template-type<value-of<TParts>, Pipeline, 'TErr'> is BrokenPipe
+     *             ? never
+     *             : Invalid<Exclude<template-type<value-of<TParts>, Pipeline, 'TErr'>, BrokenPipe>>)
+     *         |BrokenPipe
+     *     >)
      */
-    public static function validateAll(array $parts): self
+    public static function validateAll(array $parts, ?string $into = null): self
     {
         /**
          * @var Pipeline<
@@ -428,9 +455,20 @@ final readonly class Pipeline
          *         ? never
          *         : Invalid<Exclude<template-type<value-of<TParts>, Pipeline, 'TErr'>, BrokenPipe>>)
          *     |(BrokenPipe&template-type<value-of<TParts>, Pipeline, 'TErr'>)
+         * >|Pipeline<
+         *     IntersectionOf<TemplateTypes<TParts, Pipeline, 'TIn'>>,
+         *     TInto,
+         *     (template-type<value-of<TParts>, Pipeline, 'TErr'> is BrokenPipe
+         *         ? never
+         *         : Invalid<Exclude<template-type<value-of<TParts>, Pipeline, 'TErr'>, BrokenPipe>>)
+         *     |BrokenPipe
          * >
          */
-        return self::of(new ValidateAllStage(self::partsByName('validateAll', $parts), ...self::calledAt()));
+        return self::of(new ValidateAllStage(
+            self::partsByName('validateAll', $parts),
+            self::into('validateAll', $into),
+            ...self::calledAt(),
+        ));
     }
 
     /**
@@ -625,6 +663,22 @@ final readonly class Pipeline
         }
 
         return $made;
+    }
+
+    /**
+     * The class a construct's values are made into, checked when the pipeline is built: a class
+     * that does not exist is refused there, not at the first run.
+     *
+     * @param class-string|null $into
+     * @return class-string|null
+     */
+    private static function into(string $construct, ?string $into): ?string
+    {
+        if ($into !== null && !class_exists($into)) {
+            throw new \InvalidArgumentException("$construct(into: $into): no such class");
+        }
+
+        return $into;
     }
 
     /**

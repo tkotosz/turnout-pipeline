@@ -85,6 +85,19 @@ final class ResolveTest extends TestCase
             ['length' => 2],
             Pipeline::validateAll(['length' => LengthOf::class])->resolve($resolve)($text),
         );
+        // made into an object, resolved: the class kept
+        self::assertEquals(
+            new LengthAndShout(2, 'HI!'),
+            Pipeline::all(['length' => LengthOf::class, 'shout' => ShoutText::class], into: LengthAndShout::class)
+                ->resolve($resolve)($text),
+        );
+        self::assertEquals(
+            new LengthAndShout(2, 'HI!'),
+            Pipeline::validateAll(
+                ['length' => LengthOf::class, 'shout' => ShoutText::class],
+                into: LengthAndShout::class,
+            )->resolve($resolve)($text),
+        );
     }
 
     public function testAResolvedPipelineIsTheOneBuiltFromObjects(): void
@@ -503,6 +516,14 @@ final class Counted
 }
 
 /** Makes a pipeline: shouting, by class. */
+/** What the parts of an all are made into, resolved. */
+final readonly class LengthAndShout
+{
+    public function __construct(public int $length, public string $shout)
+    {
+    }
+}
+
 final class ShoutText
 {
     /** @return Pipeline<Text, string, BrokenPipe> */
