@@ -36,6 +36,23 @@ final readonly class Unreadable implements DomainError
 {
 }
 
+/** What all/validateAll make their values into, by name. */
+final readonly class Measured
+{
+    public function __construct(public int $length, public string $upper)
+    {
+    }
+}
+
+/** A class whose constructor refuses: made into, it is a BrokenPipe. */
+final readonly class Refusing
+{
+    public function __construct(public int $length)
+    {
+        throw new \RuntimeException("refused $length");
+    }
+}
+
 interface Retryable
 {
 }
@@ -562,6 +579,60 @@ final class PipelineTest extends TestCase
 
         self::assertSame(['length' => 2, 'upper' => 'HI'], $all(new Text('hi')));
         self::assertInstanceOf(TooShort::class, $all(new Text('')), 'the first part that fails gives its error');
+    }
+
+    public function testAllMakesThePartsValuesIntoAnObjectByName(): void
+    {
+        $length = Pipeline::for(Text::class)->pipe(
+            static fn (Text $t): int|TooShort => $t->value === '' ? new TooShort() : strlen($t->value),
+        );
+        $upper = Pipeline::for(Text::class)->pipe(new Upper());
+        $all = Pipeline::all(['upper' => $upper, 'length' => $length], into: Measured::class);
+
+        self::assertEquals(new Measured(2, 'HI'), $all(new Text('hi')), 'by name, whatever the order');
+        self::assertInstanceOf(TooShort::class, $all(new Text('')), 'a part failing: its error, no object');
+        self::assertSame(Measured::class, $all->describe()->steps[0]->outputType);
+    }
+
+    public function testValidateAllMakesItsValuesIntoAnObjectWhenEveryPartPasses(): void
+    {
+        $length = Pipeline::for(Text::class)->pipe(
+            static fn (Text $t): int|TooShort => $t->value === '' ? new TooShort() : strlen($t->value),
+        );
+        $upper = Pipeline::for(Text::class)->pipe(
+            static fn (Text $t): string|TooLong => strlen($t->value) > 3 ? new TooLong() : strtoupper($t->value),
+        );
+        $validate = Pipeline::validateAll(['length' => $length, 'upper' => $upper], into: Measured::class);
+
+        self::assertEquals(new Measured(2, 'HI'), $validate(new Text('hi')));
+        self::assertEquals(new Invalid(['length' => new TooShort()]), $validate(new Text('')));
+        self::assertEquals(new Invalid(['upper' => new TooLong()]), $validate(new Text('toolong')));
+    }
+
+    public function testAConstructorThatThrowsIsABrokenPipe(): void
+    {
+        $length = Pipeline::for(Text::class)->pipe(static fn (Text $t): int => strlen($t->value));
+
+        $made = [
+            Pipeline::all(['length' => $length], into: Refusing::class),
+            Pipeline::validateAll(['length' => $length], into: Refusing::class),
+        ];
+        foreach ($made as $pipeline) {
+            $broken = $pipeline(new Text('hi'));
+
+            self::assertInstanceOf(BrokenPipe::class, $broken);
+            self::assertSame('refused 2', $broken->exception->getMessage());
+        }
+    }
+
+    public function testIntoAClassThereIsNotIsRefusedWhenThePipelineIsBuilt(): void
+    {
+        $this->expectExceptionObject(
+            new \InvalidArgumentException('validateAll(into: Nowhere\\Measured): no such class'),
+        );
+
+        // @phpstan-ignore argument.type (the class not there on purpose)
+        Pipeline::validateAll(['length' => Pipeline::for(Text::class)], into: 'Nowhere\\Measured');
     }
 
     public function testThePartsOfAllAreNamed(): void

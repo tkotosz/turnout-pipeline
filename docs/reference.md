@@ -44,8 +44,8 @@ writes it as PHPDoc does. The package's README has the rest.
 | --- | --- | --- |
 | `Pipeline::choose(Pipeline ...$choices)`, or what makes each (a class named, too) | the first pipeline that accepts the input (does not give `NotAccepted`); `NoneAccepted` when none does | [Constructs](constructs.md#choose-the-first-pipeline-that-accepts-the-input) |
 | `Pipeline::each(Pipeline $each)`, or what makes it | the pipeline run for every item of an iterable, a list of their values out; the first error stops it | [Constructs](constructs.md#each-a-pipeline-for-every-item) |
-| `Pipeline::all(array $parts)`, the parts by name (pipelines, or classes making them) | the parts run on one input, their values by name; the first error stops it | [Constructs](constructs.md#all-several-pipelines-on-one-input-their-values-by-name) |
-| `Pipeline::validateAll(array $parts)`, the parts by name (as for `all`) | every part runs; their values by name, or one `Invalid` with every error by the part's name | [Constructs](constructs.md#validateall-every-check-every-problem-at-once) |
+| `Pipeline::all(array $parts, ?string $into = null)`, the parts by name (pipelines, or classes making them) | the parts run on one input, their values by name (or, with `into`, an object of that class made of them by name); the first error stops it | [Constructs](constructs.md#all-several-pipelines-on-one-input-their-values-by-name) |
+| `Pipeline::validateAll(array $parts, ?string $into = null)`, the parts by name (as for `all`) | every part runs; their values by name (or, with `into`, an object of that class), or one `Invalid` with every error by the part's name | [Constructs](constructs.md#validateall-every-check-every-problem-at-once) |
 | `Pipeline::validateEach(Pipeline $each)`, or what makes it | every item of an iterable runs; a list of their values, or one `Invalid` with every item's error by position | [Constructs](constructs.md#validateeach-every-item-every-problem-at-once) |
 
 ## Errors

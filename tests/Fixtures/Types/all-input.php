@@ -24,3 +24,8 @@ assertType('Turnout\Pipeline\Pipeline<Turnout\Pipeline\Tests\Fixtures\Types\AllI
 assertType('Turnout\Pipeline\Pipeline<Turnout\Pipeline\Tests\Fixtures\Types\AllInput\Request, array{orders: Turnout\Pipeline\Tests\Fixtures\Types\AllInput\Orders, user: Turnout\Pipeline\Tests\Fixtures\Types\AllInput\User}, Turnout\Pipeline\BrokenPipe>', Pipeline::validateAll(['orders' => $orders, 'user' => $user]));
 // a part alone: its own input
 assertType('Turnout\Pipeline\Pipeline<Turnout\Pipeline\Tests\Fixtures\Types\AllInput\HasId, array{orders: Turnout\Pipeline\Tests\Fixtures\Types\AllInput\Orders}, Turnout\Pipeline\BrokenPipe>', Pipeline::all(['orders' => $orders]));
+// made into an object of the class named: its type, the errors and BrokenPipe (the constructor may throw)
+final class UserWithOrders { public function __construct(public User $user, public Orders $orders) {} }
+assertType('Turnout\Pipeline\Pipeline<Turnout\Pipeline\Tests\Fixtures\Types\AllInput\Request, Turnout\Pipeline\Tests\Fixtures\Types\AllInput\UserWithOrders, Turnout\Pipeline\BrokenPipe>', Pipeline::all(['user' => $user, 'orders' => $orders], into: UserWithOrders::class));
+assertType('Turnout\Pipeline\Pipeline<Turnout\Pipeline\Tests\Fixtures\Types\AllInput\Request, Turnout\Pipeline\Tests\Fixtures\Types\AllInput\UserWithOrders, Turnout\Pipeline\BrokenPipe>', Pipeline::validateAll(['user' => $user, 'orders' => $orders], into: UserWithOrders::class));
+assertType('Turnout\Pipeline\Pipeline<Turnout\Pipeline\Tests\Fixtures\Types\AllInput\Request, array{user: Turnout\Pipeline\Tests\Fixtures\Types\AllInput\User, orders: Turnout\Pipeline\Tests\Fixtures\Types\AllInput\Orders}, Turnout\Pipeline\BrokenPipe>', Pipeline::all(['user' => $user, 'orders' => $orders], into: null));

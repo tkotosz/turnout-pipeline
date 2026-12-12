@@ -399,8 +399,10 @@ reported, and so is a value of the wrong type.
 
 ![Inside the all above](images/constructs-all.png)
 
-To make an object of the values, spread them into its constructor: the names match its
-parameters, and PHPStan checks they do.
+To make an object of the values, name its class: `into: Profile::class` gives each value to the
+constructor's parameter of its name. PHPStan types the result as the class. An exception from the
+constructor is a `BrokenPipe`, as a step's is; a class that does not exist is refused when the
+pipeline is built. Without `into`, the values by name, as above.
 
 ```php
 <?php
@@ -429,8 +431,7 @@ $profile = Pipeline::for(Request::class)
     ->pipe(Pipeline::all([
         'user' => Pipeline::for(Request::class)->pipe(static fn (Request $r): string => "user $r->id"),
         'orders' => Pipeline::for(Request::class)->pipe(static fn (Request $r): int => 3),
-    ]))
-    ->pipe(static fn (array $values): Profile => new Profile(...$values));
+    ], into: Profile::class));
 
 $made = $profile(new Request('7'));
 echo $made instanceof Profile ? "$made->user, $made->orders orders" : 'an error', "\n";
@@ -443,7 +444,9 @@ user 7, 3 orders
 ## validateAll: every check, every problem at once
 
 `Pipeline::validateAll(['name' => $a, 'email' => $b, …])` is `all` for validation: **every** part
-runs, whatever fails. When all succeed, it gives their values by name. Otherwise the result is one
+runs, whatever fails. When all succeed, it gives their values by name, or, with `into`, an object
+of that class made of them (`into: ValidSignUp::class`: what the checks gave, typed, not the raw
+input again). Otherwise the result is one
 `Invalid` error holding every failing part's error, by the part's name: a form shows all its
 problems at once, each by its field. PHPStan knows what an `Invalid` holds (`Invalid<Problem>`); a
 handler reading it says so in its PHPDoc, on a function or a method (PHPStan does not read PHPDoc
