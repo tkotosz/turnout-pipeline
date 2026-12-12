@@ -5,7 +5,7 @@
 
 - `started(StepDescription $step, mixed $input)`: before it runs;
 - `gave(StepDescription $step, mixed $output)`: it gave a value, or a domain error;
-- `failed(StepDescription $step, \Throwable $exception)`: it threw (the exception becomes a
+- `failed(StepDescription $step, Throwable $exception)`: it threw (the exception becomes a
   `BrokenPipe`, unless the code was marked `#[NoThrow]`).
 
 An observer that also implements `ObservesEffects` is told `effect(StepDescription $step, Effect
@@ -19,6 +19,8 @@ Steps on the error track's way are not run, and not reported: only what ran is.
 
 declare(strict_types=1);
 
+use RuntimeException;
+use Throwable;
 use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Description\StepDescription;
@@ -46,7 +48,7 @@ final class Printed implements Observer
         echo "gave $step->kind: ", is_string($output) ? "'$output'" : get_debug_type($output), "\n";
     }
 
-    public function failed(StepDescription $step, \Throwable $exception): void
+    public function failed(StepDescription $step, Throwable $exception): void
     {
         echo "failed $step->kind: {$exception->getMessage()}\n";
     }
@@ -54,7 +56,7 @@ final class Printed implements Observer
 
 $shout = Pipeline::for(Text::class)
     ->pipe(static fn (Text $t): string => strtoupper($t->value))
-    ->pipe(static fn (string $s): string => $s === '' ? throw new \RuntimeException('nothing to shout') : "$s!")
+    ->pipe(static fn (string $s): string => $s === '' ? throw new RuntimeException('nothing to shout') : "$s!")
     ->pipeError(#[NoThrow] static fn (BrokenPipe $e): string => 'broken');
 
 $shout->run(new Text('hi'), new Printed());

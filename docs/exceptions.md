@@ -17,6 +17,7 @@ edge (an HTTP 500, a failed job).
 
 declare(strict_types=1);
 
+use RuntimeException;
 use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Pipeline;
@@ -33,7 +34,7 @@ final readonly class Upload
 $store = Pipeline::for(Upload::class)
     ->pipe(static function (Upload $u): string {
         if (!str_starts_with($u->path, '/tmp/')) {
-            throw new \RuntimeException("cannot write $u->path");
+            throw new RuntimeException("cannot write $u->path");
         }
 
         return "stored $u->path";
@@ -84,6 +85,8 @@ What can go wrong is part of the domain: return it as a domain error, and mark t
 
 declare(strict_types=1);
 
+use RuntimeException;
+use Throwable;
 use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\DomainError;
@@ -116,7 +119,7 @@ final class Log
     public function write(string $line): void
     {
         if (!$this->working) {
-            throw new \RuntimeException('disk full');
+            throw new RuntimeException('disk full');
         }
     }
 }
@@ -133,7 +136,7 @@ final readonly class LogEvent
     {
         try {
             $this->log->write($event->what);
-        } catch (\Throwable $failure) {
+        } catch (Throwable $failure) {
             return new LogUnavailable($event, $failure->getMessage());
         }
 
@@ -156,6 +159,6 @@ recorded sign-up, not logged (disk full)
 ```
 
 `LogEvent` catches its log's failure and returns it: PHPStan accepts its `#[NoThrow]` (a
-`catch (\Throwable)` clears what the `try` could throw), `LogUnavailable` is in the types, and the
+`catch (Throwable)` clears what the `try` could throw), `LogUnavailable` is in the types, and the
 flow decides what it means (here: carry on). In a viewer it is a named error on
 the rail, not a `⚡ BrokenPipe`.

@@ -53,7 +53,7 @@ writes it as PHPDoc does. The package's README has the rest.
 | Class | What it is |
 | --- | --- |
 | `DomainError` | the interface every domain error implements: returned, never thrown |
-| `BrokenPipe` | what an exception becomes: `$exception` (the `\Throwable`), `$step` (where it was thrown), `$name` (the step's name, if it was given one), `$hint` (what is likely missing, when the library can tell: a step yielding effects not marked) |
+| `BrokenPipe` | what an exception becomes: `$exception` (the `Throwable`), `$step` (where it was thrown), `$name` (the step's name, if it was given one), `$hint` (what is likely missing, when the library can tell: a step yielding effects not marked) |
 | `NotAccepted` | what a guard returns when the input is not for its pipeline: `$reason` (for people), and `$because` (an object saying why, for whoever answers `NoneAccepted`; the library gives it no meaning) |
 | `NoneAccepted` | what `choose` gives when no pipeline accepted the input: `$declined`, each choice's `NotAccepted` in order |
 | `Invalid<TErr>` | every problem found by `validateAll` or `validateEach`: `$errors`, by the part's name or the item's position |
@@ -78,7 +78,7 @@ writes it as PHPDoc does. The package's README has the rest.
 | `Progress(int $done, ?int $total = null, ?string $label = null)` | a report of how far a step is; a trace keeps a step's last one |
 | `Waiting()` | a report of nothing new yet, from a step waiting for input, so a `Stop` reaches it |
 | `Stop()` | the answer to a report when the step is to end ([Stopping a step](effects.md#stopping-a-step)) |
-| `Answer::to(string $effectClass, \Closure $answer)` | how one kind of effect is answered; PHPStan checks the answer's type |
+| `Answer::to(string $effectClass, Closure $answer)` | how one kind of effect is answered; PHPStan checks the answer's type |
 | `AnswersBy(Answer ...$answers)` | `Answers` from a list: the first for the effect's class answers; `asked()` lists the questions asked |
 
 ## Descriptions
@@ -96,7 +96,7 @@ writes it as PHPDoc does. The package's README has the rest.
 | `Export\PipelineExport::of(PipelineDescription $pipeline, ?string $root = null)` | the pipeline's document (`turnout.pipeline/1`): an array, for JSON; files relative to the root ([Pipelines and runs as JSON](json.md)) |
 | `Trace\Recorder(Pipeline $pipeline, bool $values = false, array $describers = [], array $secrets = Recorder::SECRETS)` | the observer recording one run: give it to `run()`; values kept or not, the `Trace\Describer`s asked about objects, the words naming secrets |
 | `->trace(mixed $input, mixed $result, ?string $label = null)` | the run's document (`turnout.trace/1`), once it ended with a value or a domain error |
-| `->thrown(mixed $input, \Throwable $exception, ?string $label = null)` | the run's document, once an exception left it |
+| `->thrown(mixed $input, Throwable $exception, ?string $label = null)` | the run's document, once an exception left it |
 
 ## PHPStan
 

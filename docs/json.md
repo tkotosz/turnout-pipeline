@@ -14,6 +14,7 @@ tracks worked out, so a reader needs no reasoning about types:
 
 declare(strict_types=1);
 
+use RuntimeException;
 use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Export\PipelineExport;
@@ -29,7 +30,7 @@ final readonly class Text
 }
 
 $shout = Pipeline::for(Text::class, 'Shout')
-    ->pipe(static fn (Text $t): string => $t->value === '' ? throw new \RuntimeException('nothing to shout') : strtoupper($t->value), 'Shout it')
+    ->pipe(static fn (Text $t): string => $t->value === '' ? throw new RuntimeException('nothing to shout') : strtoupper($t->value), 'Shout it')
     ->pipeError(#[NoThrow] static fn (BrokenPipe $e): string => 'broken', 'Answer broken');
 
 $document = PipelineExport::of($shout->describe());
@@ -103,6 +104,8 @@ it for the run, once it has ended:
 
 declare(strict_types=1);
 
+use RuntimeException;
+use Throwable;
 use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Pipeline;
@@ -118,7 +121,7 @@ final readonly class Text
 }
 
 $shout = Pipeline::for(Text::class, 'Shout')
-    ->pipe(static fn (Text $t): string => $t->value === '' ? throw new \RuntimeException('nothing to shout') : strtoupper($t->value), 'Shout it')
+    ->pipe(static fn (Text $t): string => $t->value === '' ? throw new RuntimeException('nothing to shout') : strtoupper($t->value), 'Shout it')
     ->pipeError(#[NoThrow] static fn (BrokenPipe $e): string => 'broken', 'Answer broken');
 
 foreach (['hi', ''] as $value) {
@@ -127,7 +130,7 @@ foreach (['hi', ''] as $value) {
     try {
         $result = $shout->run($input, $recorder);
         $trace = $recorder->trace($input, $result, label: "shout '$value'");
-    } catch (\Throwable $exception) {
+    } catch (Throwable $exception) {
         // code that declared it throws nothing, and threw: the run is kept, the exception goes on
         $trace = $recorder->thrown($input, $exception, label: "shout '$value'");
         throw $exception;

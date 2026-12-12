@@ -107,7 +107,7 @@ Objects and closures go beside class names, as before: a step without anything t
 stay `new CheckName()`.
 
 A class that does not exist, has no `__invoke()`, or makes no pipeline where one goes is an
-`\InvalidArgumentException` at once, naming it; PHPStan reports it where it is written.
+`InvalidArgumentException` at once, naming it; PHPStan reports it where it is written.
 
 ## Resolving
 
@@ -119,7 +119,7 @@ picture are those of the pipeline built from the objects.
 - The resolver takes a class name and gives its object: a container's `get()`, or
   `fn (string $class): object => new $class()` when no class needs anything. It is asked once for
   each class, however often the pipeline names it.
-- An object of another class than the one named is an `\InvalidArgumentException`, with one
+- An object of another class than the one named is an `InvalidArgumentException`, with one
   exception: for a class named where a pipeline goes (a class that makes one), the resolver may
   give a pipeline instead, which then stands in for the one the class makes. A test uses it to run
   an endpoint with a stand-in for its use case. A step, an action or a handler named by class is
@@ -129,7 +129,7 @@ picture are those of the pipeline built from the objects.
   (empty for a pipeline built from objects, or resolved). The pipelines classes make are not known
   before they are made, so the classes those name are listed only once made.
 
-A pipeline naming classes not resolved yet does not run: running it is a `\LogicException`
+A pipeline naming classes not resolved yet does not run: running it is a `LogicException`
 naming them ("words: Shout, LengthOf are named by class: resolve() the pipeline first"). It is a
 mistake, like a missing dependency, so it is not a domain error, and it leaves even where the
 pipeline declares it throws nothing. Resolve once, where the pipeline is built for use (an
