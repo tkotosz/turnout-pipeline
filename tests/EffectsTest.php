@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Tests\Effects;
 
+use Generator;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
+use RuntimeException;
+use Throwable;
 use Tkotosz\NoThrow\NoThrow;
 use Tkotosz\Types\Type;
 use Turnout\Pipeline\Answer;
@@ -25,6 +30,7 @@ use Turnout\Pipeline\Stop;
 use Turnout\Pipeline\Tests\Documents;
 use Turnout\Pipeline\Trace\Recorder;
 use Turnout\Pipeline\Waiting;
+use TypeError;
 
 final readonly class Pattern
 {
@@ -108,9 +114,9 @@ final readonly class DeleteMatches
     {
     }
 
-    /** @return \Generator<int, ConfirmDeletion|Progress, mixed, Deleted|NotConfirmed> */
+    /** @return Generator<int, ConfirmDeletion|Progress, mixed, Deleted|NotConfirmed> */
     #[Effects]
-    public function __invoke(Matches $matches): \Generator
+    public function __invoke(Matches $matches): Generator
     {
         $confirmed = yield from Ask::for(new ConfirmDeletion($matches->names));
         if ($confirmed !== true) {
@@ -128,8 +134,8 @@ final readonly class DeleteMatches
 /** DeleteMatches without #[Effects]: its generator is a value, its code never runs. */
 final readonly class DeleteMatchesUnmarked
 {
-    /** @return \Generator<int, ConfirmDeletion, mixed, Deleted> */
-    public function __invoke(Matches $matches): \Generator
+    /** @return Generator<int, ConfirmDeletion, mixed, Deleted> */
+    public function __invoke(Matches $matches): Generator
     {
         yield new ConfirmDeletion($matches->names);
 
@@ -245,7 +251,7 @@ final class EffectsTest extends TestCase
 
             return null;
         }));
-        Pipeline::for(Type::string())->pipe(#[Effects] static function (string $s): \Generator {
+        Pipeline::for(Type::string())->pipe(#[Effects] static function (string $s): Generator {
             yield new Line($s);
             yield new Progress(1);
 
@@ -265,8 +271,8 @@ final class EffectsTest extends TestCase
             return count($lines) === 3 ? new Stop() : null;
         }));
         $follow = Pipeline::for(Type::string(), 'Follow')->pipe(
-            /** @return \Generator<int, Line|Waiting, mixed, int> */
-            #[Effects] static function (string $prefix) use (&$closed): \Generator {
+            /** @return Generator<int, Line|Waiting, mixed, int> */
+            #[Effects] static function (string $prefix) use (&$closed): Generator {
                 for ($n = 1;; ++$n) {
                     if ($n % 2 === 0 && (yield from Ask::for(new Waiting())) instanceof Stop) {
                         break;
@@ -305,7 +311,7 @@ final class EffectsTest extends TestCase
             )),
             'its progress answered Stop, every user deleted',
         );
-        self::assertSame('x', Pipeline::for(Type::string())->pipe(#[Effects] static function (string $s): \Generator {
+        self::assertSame('x', Pipeline::for(Type::string())->pipe(#[Effects] static function (string $s): Generator {
             yield new Line($s);
 
             return $s;
@@ -315,7 +321,7 @@ final class EffectsTest extends TestCase
     public function testEffectsReachNestedPipelinesEachItemAndEveryConstruct(): void
     {
         $answers = self::yes();
-        $item = Pipeline::for(Type::string())->pipe(#[Effects] static function (string $name): \Generator {
+        $item = Pipeline::for(Type::string())->pipe(#[Effects] static function (string $name): Generator {
             $sure = yield from Ask::for(new ConfirmDeletion([$name]));
 
             return $sure === true ? "$name deleted" : "$name kept";
@@ -345,8 +351,8 @@ final class EffectsTest extends TestCase
         $handled = Pipeline::for(Matches::class)
             ->pipe(static fn (Matches $m): NotConfirmed => new NotConfirmed($m->names))
             ->pipeError(
-                /** @return \Generator<int, ConfirmDeletion, mixed, string> */
-                #[Effects] static function (NotConfirmed $e): \Generator {
+                /** @return Generator<int, ConfirmDeletion, mixed, string> */
+                #[Effects] static function (NotConfirmed $e): Generator {
                     $sure = yield from Ask::for(new ConfirmDeletion($e->names));
 
                     return $sure === true ? 'asked again: yes' : 'asked again: no';
@@ -360,14 +366,14 @@ final class EffectsTest extends TestCase
         $broken = new class implements Answers {
             public function answer(Effect $effect): mixed
             {
-                throw new \RuntimeException('terminal gone');
+                throw new RuntimeException('terminal gone');
             }
         };
         $result = self::deleteMatching(new Store(['ada']))->run(new Pattern('a'), null, $broken);
         self::assertInstanceOf(BrokenPipe::class, $result);
         self::assertSame(['terminal gone', DeleteMatches::class], [$result->exception->getMessage(), $result->step]);
 
-        $noThrow = Pipeline::for(Type::string())->pipe(#[Effects] #[NoThrow] static function (string $s): \Generator {
+        $noThrow = Pipeline::for(Type::string())->pipe(#[Effects] #[NoThrow] static function (string $s): Generator {
             // @phpstan-ignore noThrow.mayThrow (a yield hands over to whoever answers: here, the answers throw)
             yield new Progress(1);
 
@@ -388,7 +394,7 @@ final class EffectsTest extends TestCase
         );
 
         // @phpstan-ignore turnout.effects (the mistake checked here)
-        $notAnEffect = Pipeline::for(Type::string())->pipe(#[Effects] static function (string $s): \Generator {
+        $notAnEffect = Pipeline::for(Type::string())->pipe(#[Effects] static function (string $s): Generator {
             yield 'a line';
 
             return $s;
@@ -402,8 +408,8 @@ final class EffectsTest extends TestCase
     {
         $names = Pipeline::for(Type::listOf(Type::string()))
             ->pipe(
-                /** @return \Generator<int, string> */
-                static function (array $names): \Generator {
+                /** @return Generator<int, string> */
+                static function (array $names): Generator {
                     yield from $names;
                 },
             )
@@ -415,14 +421,14 @@ final class EffectsTest extends TestCase
     public function testAStepFailingForItsOwnReasonHasNoHint(): void
     {
         $effect = Pipeline::for(ConfirmDeletion::class)->pipe(static function (ConfirmDeletion $q): never {
-            throw new \RuntimeException('store down');
+            throw new RuntimeException('store down');
         });
         $result = $effect(new ConfirmDeletion(['ada']));
         self::assertInstanceOf(BrokenPipe::class, $result, 'given an effect, but no TypeError');
         self::assertNull($result->hint);
 
         $value = Pipeline::for(Type::string())->pipe(static function (string $s): never {
-            throw new \TypeError('its own');
+            throw new TypeError('its own');
         });
         $result = $value('ada');
         self::assertInstanceOf(BrokenPipe::class, $result, 'a TypeError, but given a plain value');
@@ -438,7 +444,7 @@ final class EffectsTest extends TestCase
             ->pipe(static fn (Deleted $d): int => count($d->names));
         $result = $next->run(new Matches(['ada']), null, self::yes());
         self::assertInstanceOf(BrokenPipe::class, $result, 'the next step: a TypeError');
-        self::assertInstanceOf(\TypeError::class, $result->exception);
+        self::assertInstanceOf(TypeError::class, $result->exception);
         self::assertSame(
             'it was given a generator: '
             . 'if the step before yields effects (progress, questions), mark its __invoke() #[Effects]',
@@ -518,8 +524,8 @@ final class EffectsTest extends TestCase
     public function testAnAnswerIsKeptWhenValuesAreButMaskedForASecretQuestion(): void
     {
         $login = Pipeline::for(Type::string(), 'Log in')->pipe(
-            /** @return \Generator<int, AskPassword|Line, mixed, string> */
-            #[Effects] static function (string $user): \Generator {
+            /** @return Generator<int, AskPassword|Line, mixed, string> */
+            #[Effects] static function (string $user): Generator {
                 yield new Line('logging in');
                 $password = yield from Ask::for(new AskPassword());
 
@@ -560,13 +566,13 @@ final class EffectsTest extends TestCase
             {
             }
 
-            public function failed(StepDescription $step, \Throwable $exception): void
+            public function failed(StepDescription $step, Throwable $exception): void
             {
             }
 
             public function effect(StepDescription $step, Effect $effect, mixed $answer): void
             {
-                $this->told[] = (new \ReflectionClass($effect))->getShortName() . ' → ' . var_export($answer, true);
+                $this->told[] = (new ReflectionClass($effect))->getShortName() . ' → ' . var_export($answer, true);
             }
         };
         self::deleteMatching(new Store(['ada']))->run(new Pattern('a'), $observer, self::yes());
@@ -624,7 +630,7 @@ final class EffectsTest extends TestCase
 
     public function testTheNearestAnsweringAnswersAndTwoAnswerTheSameQuestionDifferently(): void
     {
-        $item = Pipeline::for(Pattern::class)->pipe(#[Effects] static function (Pattern $p): \Generator {
+        $item = Pipeline::for(Pattern::class)->pipe(#[Effects] static function (Pattern $p): Generator {
             $sure = yield from Ask::for(new ConfirmDeletion([$p->prefix]));
 
             return $sure === true ? "$p->prefix deleted" : "$p->prefix kept";
@@ -715,7 +721,7 @@ final class EffectsTest extends TestCase
     {
         $store = new Store(['ada']);
         $throws = Pipeline::for(Request::class)->pipe(Pipeline::answering(
-            static fn (Request $r): array => throw new \RuntimeException('no session'),
+            static fn (Request $r): array => throw new RuntimeException('no session'),
             self::deleteRequested($store),
         ));
         $notAnswers = Pipeline::for(Request::class)->pipe(Pipeline::answering(
@@ -753,7 +759,7 @@ final class EffectsTest extends TestCase
                 /** @phpstan-ignore argument.type (what PHPStan refuses, checked at run time) */
                 Pipeline::answering($given, Pipeline::for(Type::string()));
                 self::fail("$given taken");
-            } catch (\InvalidArgumentException $e) {
+            } catch (InvalidArgumentException $e) {
                 self::assertStringContainsString($message, $e->getMessage());
             }
         }

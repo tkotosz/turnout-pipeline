@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Tests;
 
+use LogicException;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Tkotosz\NoThrow\NoThrow;
 use Tkotosz\Types\Type;
 use Turnout\Pipeline\BrokenPipe;
@@ -12,6 +14,7 @@ use Turnout\Pipeline\Export\PipelineExport;
 use Turnout\Pipeline\NoneAccepted;
 use Turnout\Pipeline\NotAccepted;
 use Turnout\Pipeline\Pipeline;
+use Turnout\Pipeline\Trace\Describer;
 use Turnout\Pipeline\Trace\Recorder;
 use Turnout\Pipeline\Trace\Summary;
 
@@ -54,7 +57,7 @@ final class Sealed
 }
 
 /** Describes a Sealed value; fails on one keeping nothing. */
-final class OpensSealed implements \Turnout\Pipeline\Trace\Describer
+final class OpensSealed implements Describer
 {
     public function describe(object $value): ?array
     {
@@ -62,7 +65,7 @@ final class OpensSealed implements \Turnout\Pipeline\Trace\Describer
             return null;
         }
 
-        return $value->open()['kept'] === '' ? throw new \RuntimeException('nothing kept') : $value->open();
+        return $value->open()['kept'] === '' ? throw new RuntimeException('nothing kept') : $value->open();
     }
 }
 
@@ -184,7 +187,7 @@ final class TraceTest extends TestCase
     {
         $words = self::words();
         $fragile = Pipeline::for(Word::class, 'Fragile')
-            ->pipe(static fn (Word $w): string => $w->value === '' ? throw new \RuntimeException('empty') : $w->value)
+            ->pipe(static fn (Word $w): string => $w->value === '' ? throw new RuntimeException('empty') : $w->value)
             ->pipeError(#[NoThrow] static fn (BrokenPipe $e): string => 'broken');
         $traced = static function (Pipeline $pipeline, Word $word): array {
             $recorder = new Recorder($pipeline);
@@ -212,7 +215,7 @@ final class TraceTest extends TestCase
     {
         $words = self::words();
         $fragile = Pipeline::for(Word::class, 'Fragile')
-            ->pipe(static fn (Word $w): string => $w->value === '' ? throw new \RuntimeException('empty') : $w->value)
+            ->pipe(static fn (Word $w): string => $w->value === '' ? throw new RuntimeException('empty') : $w->value)
             ->pipeError(#[NoThrow] static fn (BrokenPipe $e): string => 'broken');
         $unanswered = Pipeline::for(Word::class, 'Unanswered')->pipe(new CheckLength());
         $runs = [];
@@ -228,7 +231,7 @@ final class TraceTest extends TestCase
             $runs[] = $recorder->trace($word, $pipeline->run($word, $recorder), "$value");
         }
         $recorder = new Recorder($fragile);
-        $runs[] = $recorder->thrown(new Word('x'), new \LogicException('thrown'));
+        $runs[] = $recorder->thrown(new Word('x'), new LogicException('thrown'));
 
         self::assertSame(['value', 'value', 'value', 'error', 'thrown'], array_column($runs, 'outcome'));
         foreach ($runs as $run) {
@@ -264,7 +267,7 @@ final class TraceTest extends TestCase
         $pipeline = Pipeline::for(Word::class)
             ->pipe(
                 static fn (Word $w): Word|BrokenPipe => $w->value === 'ada'
-                    ? new BrokenPipe(new \RuntimeException('down'), 'step')
+                    ? new BrokenPipe(new RuntimeException('down'), 'step')
                     : $w,
             )
             ->pipeError(#[NoThrow] static function (BrokenPipe $e): string {
@@ -409,7 +412,7 @@ final class TraceTest extends TestCase
 
     public function testAnExceptionLeavingTheRunIsTracedAsThrown(): void
     {
-        $exception = new \LogicException('the claim was wrong');
+        $exception = new LogicException('the claim was wrong');
         $pipeline = Pipeline::for(Word::class, 'Wrong claim')
             // @phpstan-ignore noThrow.arrowFunction (a wrong claim, on purpose)
             ->pipe(#[NoThrow] static fn (Word $w): string => throw $exception)
@@ -420,7 +423,7 @@ final class TraceTest extends TestCase
         try {
             $pipeline->run($word, $recorder);
             self::fail('thrown on');
-        } catch (\LogicException $thrown) {
+        } catch (LogicException $thrown) {
             self::assertSame($exception, $thrown);
             $trace = $recorder->thrown($word, $thrown);
         }
@@ -460,7 +463,7 @@ final class TraceTest extends TestCase
             (new Summary(true))->of(new Request('GET', '/users'))['text'] ?? null,
             'the first three fields, then …',
         );
-        $broken = (new Summary(true))->of(new BrokenPipe(new \RuntimeException('disk full'), 'Log', 'Write the log'));
+        $broken = (new Summary(true))->of(new BrokenPipe(new RuntimeException('disk full'), 'Log', 'Write the log'));
         self::assertSame(
             ['BrokenPipe: RuntimeException', true, true, 'disk full'],
             [$broken['type'], $broken['error'] ?? null, $broken['broken'] ?? null, $broken['text'] ?? null],

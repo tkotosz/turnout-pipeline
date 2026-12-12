@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline;
 
+use Throwable;
 use Turnout\Pipeline\Description\StepDescription;
 
 /**
@@ -21,5 +22,5 @@ interface Observer
      * The step threw: the exception becomes a BrokenPipe, unless the step is marked NoThrow (then
      * it leaves the run).
      */
-    public function failed(StepDescription $step, \Throwable $exception): void;
+    public function failed(StepDescription $step, Throwable $exception): void;
 }

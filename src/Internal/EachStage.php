@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Internal;
 
+use InvalidArgumentException;
 use Tkotosz\Types\Type;
 use Turnout\Pipeline\Answers;
 use Turnout\Pipeline\Description\StepDescription;
@@ -45,7 +46,7 @@ final readonly class EachStage implements Construct
             $observer,
             static function () use ($each, $value, $observer, $answers): mixed {
                 if (!is_iterable($value)) {
-                    throw new \InvalidArgumentException(
+                    throw new InvalidArgumentException(
                         sprintf('each: expected an iterable, got %s', get_debug_type($value)),
                     );
                 }

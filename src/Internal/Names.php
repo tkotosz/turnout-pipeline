@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Internal;
 
+use PhpToken;
+use ReflectionFunctionAbstract;
+use ReflectionMethod;
+
 /**
  * @internal Class names in a type as a file writes them (`ConfirmDeletion|Deleted`), resolved as
  * PHP resolves them: by the file's `use` imports, else in its namespace. A name naming no class or
@@ -17,7 +21,7 @@ final class Names
     /** @var array<string, list<array{int, string}>> by file: its namespace declarations, line → name */
     private static array $namespaces = [];
 
-    public static function resolved(string $type, \ReflectionFunctionAbstract $function): string
+    public static function resolved(string $type, ReflectionFunctionAbstract $function): string
     {
         $file = $function->getFileName();
         if ($file === false) {
@@ -26,9 +30,9 @@ final class Names
         $imports = self::$imports[$file] ??= self::imports($file);
         // PHP gives no namespace for a closure or an anonymous class's method: the file's, where it is written
         $namespace = match (true) {
-            $function instanceof \ReflectionMethod && !$function->getDeclaringClass()->isAnonymous()
+            $function instanceof ReflectionMethod && !$function->getDeclaringClass()->isAnonymous()
                 => $function->getDeclaringClass()->getNamespaceName(),
-            !$function instanceof \ReflectionMethod && !$function->isClosure() => $function->getNamespaceName(),
+            !$function instanceof ReflectionMethod && !$function->isClosure() => $function->getNamespaceName(),
             default => self::namespaceAt($file, (int) $function->getStartLine()),
         };
 
@@ -67,8 +71,8 @@ final class Names
             return [];
         }
         $tokens = array_values(array_filter(
-            \PhpToken::tokenize($code),
-            static fn (\PhpToken $t): bool => !$t->is([T_WHITESPACE, T_COMMENT, T_DOC_COMMENT]),
+            PhpToken::tokenize($code),
+            static fn (PhpToken $t): bool => !$t->is([T_WHITESPACE, T_COMMENT, T_DOC_COMMENT]),
         ));
         $imports = [];
         $depth = 0;
@@ -150,8 +154,8 @@ final class Names
             return [];
         }
         $tokens = array_values(array_filter(
-            \PhpToken::tokenize($code),
-            static fn (\PhpToken $t): bool => !$t->is([T_WHITESPACE, T_COMMENT, T_DOC_COMMENT]),
+            PhpToken::tokenize($code),
+            static fn (PhpToken $t): bool => !$t->is([T_WHITESPACE, T_COMMENT, T_DOC_COMMENT]),
         ));
         $namespaces = [];
         foreach ($tokens as $i => $token) {

@@ -4,7 +4,13 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Tests\Callables;
 
+use ArrayIterator;
+use Countable;
+use Generator;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
+use Stringable;
+use Traversable;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Effect;
 use Turnout\Pipeline\Effects;
@@ -59,7 +65,7 @@ final class Methods
 }
 
 /** A step whose name is empty: it gives none. */
-final class Silent implements \Stringable
+final class Silent implements Stringable
 {
     public function __invoke(Word $w): Word
     {
@@ -73,7 +79,7 @@ final class Silent implements \Stringable
 }
 
 /** A step whose name cannot be had. */
-final class Unnamable implements \Stringable
+final class Unnamable implements Stringable
 {
     public function __invoke(Word $w): Word
     {
@@ -82,7 +88,7 @@ final class Unnamable implements \Stringable
 
     public function __toString(): string
     {
-        throw new \RuntimeException('no name');
+        throw new RuntimeException('no name');
     }
 }
 
@@ -117,9 +123,9 @@ final class TemplateTwice
 
 final class YieldsOnly
 {
-    /** @return \Generator<Confirm> */
+    /** @return Generator<Confirm> */
     #[Effects]
-    public function __invoke(Word $w): \Generator
+    public function __invoke(Word $w): Generator
     {
         yield new Confirm();
     }
@@ -127,9 +133,9 @@ final class YieldsOnly
 
 final class YieldsByKey
 {
-    /** @return \Generator<int, Confirm|Progress> */
+    /** @return Generator<int, Confirm|Progress> */
     #[Effects]
-    public function __invoke(Word $w): \Generator
+    public function __invoke(Word $w): Generator
     {
         yield new Confirm();
     }
@@ -138,9 +144,9 @@ final class YieldsByKey
 final class YieldsAndIsSent
 {
     // three of the four types: read as written, though PHPStan wants all four
-    /** @return \Generator<int, Confirm, mixed> */ // @phpstan-ignore generics.lessTypes
+    /** @return Generator<int, Confirm, mixed> */ // @phpstan-ignore generics.lessTypes
     #[Effects]
-    public function __invoke(Word $w): \Generator
+    public function __invoke(Word $w): Generator
     {
         yield new Confirm();
     }
@@ -148,9 +154,9 @@ final class YieldsAndIsSent
 
 final class YieldsAndGives
 {
-    /** @return \Generator<int, \Turnout\Pipeline\Tests\Callables\Confirm, mixed, Word> */
+    /** @return Generator<int, Confirm, mixed, Word> */
     #[Effects]
-    public function __invoke(Word $w): \Generator
+    public function __invoke(Word $w): Generator
     {
         yield new Confirm();
 
@@ -160,8 +166,8 @@ final class YieldsAndGives
 
 final class NotMarked
 {
-    /** @return \Generator<int, Confirm, mixed, Word> */
-    public function __invoke(Word $w): \Generator
+    /** @return Generator<int, Confirm, mixed, Word> */
+    public function __invoke(Word $w): Generator
     {
         yield new Confirm();
 
@@ -197,7 +203,7 @@ final class TaggedLate
 
 final class Backslashed
 {
-    /** @param \Countable $items */
+    /** @param Countable $items */
     public function __invoke(object $items): int
     {
         return 0;
@@ -224,15 +230,15 @@ final class Wrapped
      *         first: int,
      *         rest: list<int>,
      *     } $items
-     * @return \Countable
-     *     &\Traversable<
+     * @return Countable
+     *     &Traversable<
      *         string,
      *         int,
      *     >
      */
-    public function __invoke(array $items): \Countable&\Traversable
+    public function __invoke(array $items): Countable&Traversable
     {
-        return new \ArrayIterator([]);
+        return new ArrayIterator([]);
     }
 }
 
@@ -240,11 +246,11 @@ final class OnOneLine
 {
     /**
      * @param list<int>|array{first: int, rest: list<int>} $items
-     * @return \Countable&\Traversable<string, int>
+     * @return Countable&Traversable<string, int>
      */
-    public function __invoke(array $items): \Countable&\Traversable
+    public function __invoke(array $items): Countable&Traversable
     {
-        return new \ArrayIterator([]);
+        return new ArrayIterator([]);
     }
 }
 

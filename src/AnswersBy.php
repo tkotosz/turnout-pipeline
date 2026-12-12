@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline;
 
+use Closure;
+
 /**
  * Answers made of Answer: the first for the effect's class (or a class it extends, an interface it
  * implements) answers it; none, null. It keeps the questions it was asked (reports left out), for
@@ -35,7 +37,7 @@ final class AnswersBy implements Answers
         }
         foreach ($this->answers as $answer) {
             if ($effect instanceof $answer->effect) {
-                /** @var \Closure(Effect<T>): (T|null) $call matched by class; Answer::to() checked what it gives */
+                /** @var Closure(Effect<T>): (T|null) $call matched by class; Answer::to() checked what it gives */
                 $call = $answer->answer;
 
                 return $call($effect);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Turnout\Pipeline\Tests\Summary;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Turnout\Pipeline\Trace\Describer;
 use Turnout\Pipeline\Trace\Summary;
 
@@ -61,7 +62,7 @@ final class Broken implements Describer
 {
     public function describe(object $value): ?array
     {
-        throw new \RuntimeException('cannot describe');
+        throw new RuntimeException('cannot describe');
     }
 }
 
@@ -95,7 +96,7 @@ final class SummaryTest extends TestCase
                 $text(1.5),
                 $text(null),
                 $text([1, 2]),
-                $text(new \RuntimeException('down')),
+                $text(new RuntimeException('down')),
             ],
         );
         $resource = fopen('php://memory', 'r');
@@ -128,8 +129,8 @@ final class SummaryTest extends TestCase
         self::assertSame('"' . str_repeat('é', 40) . '"', $text(str_repeat('é', 40)));
         self::assertSame('"x' . str_repeat('é', 38) . '…"', $text('x' . str_repeat('é', 40)));
         // the text as a whole (an exception's message): 90 characters
-        self::assertSame(str_repeat('é', 90), $text(new \RuntimeException(str_repeat('é', 90))));
-        self::assertSame(str_repeat('é', 89) . '…', $text(new \RuntimeException(str_repeat('é', 91))));
+        self::assertSame(str_repeat('é', 90), $text(new RuntimeException(str_repeat('é', 90))));
+        self::assertSame(str_repeat('é', 89) . '…', $text(new RuntimeException(str_repeat('é', 91))));
     }
 
     public function testTheWholeValueIsCutAtLengthsItemsAndDepth(): void
@@ -139,8 +140,8 @@ final class SummaryTest extends TestCase
         self::assertSame(str_repeat('é', 1000), $full(str_repeat('é', 1000)));
         self::assertSame(str_repeat('é', 999) . '…', $full(str_repeat('é', 1001)));
         self::assertSame(
-            ['@' => \RuntimeException::class, 'message' => str_repeat('é', 999) . '…'],
-            $full(new \RuntimeException(str_repeat('é', 1001))),
+            ['@' => RuntimeException::class, 'message' => str_repeat('é', 999) . '…'],
+            $full(new RuntimeException(str_repeat('é', 1001))),
         );
 
         self::assertSame(range(1, 50), $full(range(1, 50)));

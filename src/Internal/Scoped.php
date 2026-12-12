@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Internal;
 
+use Closure;
 use Turnout\Pipeline\Answer;
 use Turnout\Pipeline\Answers;
 use Turnout\Pipeline\Effect;
@@ -29,7 +30,7 @@ final readonly class Scoped implements Answers
     {
         foreach ($this->answers as $answer) {
             if ($effect instanceof $answer->effect) {
-                /** @var \Closure(Effect<T>): (T|null) $call matched by class; Answer::to() checked what it gives */
+                /** @var Closure(Effect<T>): (T|null) $call matched by class; Answer::to() checked what it gives */
                 $call = $answer->answer;
 
                 return $call($effect);

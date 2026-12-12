@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace Turnout\Pipeline\Tests;
 
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
+use ReflectionMethod;
 use Tkotosz\NoThrow\NoThrow;
 use Tkotosz\Types\Type;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Description\PipelineDescription;
 use Turnout\Pipeline\Description\StepDescription;
+use Turnout\Pipeline\Description\TypedOutput;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Export\PipelineExport;
 use Turnout\Pipeline\Invalid;
@@ -599,8 +602,8 @@ final class ExportTest extends TestCase
             ->pipe(new CheckLength())
             ->pipe(Pipeline::for(Word::class, 'Nested')->pipe(static fn (Word $w): string => $w->value, 'Read it'))
             ->describe();
-        $line = (new \ReflectionMethod(CheckLength::class, '__invoke'))->getStartLine();
-        $file = (string) (new \ReflectionClass(CheckLength::class))->getFileName();
+        $line = (new ReflectionMethod(CheckLength::class, '__invoke'))->getStartLine();
+        $file = (string) (new ReflectionClass(CheckLength::class))->getFileName();
         $root = dirname(__DIR__);
         $inRoot = PipelineExport::of($pipeline, $root);
         Documents::assertValid($inRoot);
@@ -646,7 +649,7 @@ final class ExportTest extends TestCase
             dirname(__DIR__),
         );
         Documents::assertValid($document);
-        $line = (new \ReflectionMethod(ShortWord::class, '__invoke'))->getStartLine();
+        $line = (new ReflectionMethod(ShortWord::class, '__invoke'))->getStartLine();
 
         foreach ([0, 1] as $choice) {
             self::assertSame([ShortWord::class, 'tests/ShortWord.php', $line], [
@@ -774,7 +777,7 @@ final class ExportTest extends TestCase
     {
         $pipeline = Pipeline::for(Word::class, 'Check a word')->pipe(new CheckLength())->describe();
         $moved = new PipelineDescription($pipeline->name, $pipeline->inputType, array_map(
-            static fn ($step) => new \Turnout\Pipeline\Description\StepDescription(
+            static fn ($step) => new StepDescription(
                 $step->kind,
                 $step->label,
                 $step->inputType,
@@ -797,7 +800,7 @@ final class ExportTest extends TestCase
 
     public function testAStepSayingWhatItGivesIsTypedSo(): void
     {
-        $step = new class implements \Turnout\Pipeline\Description\TypedOutput {
+        $step = new class implements TypedOutput {
             /** @return array<string, string> */
             public function __invoke(Word $word): array
             {
@@ -1051,7 +1054,7 @@ final class ExportTest extends TestCase
     {
         $keep = new class {
             /**
-             * @template T of \Turnout\Pipeline\DomainError
+             * @template T of DomainError
              * @param T $e
              * @return T
              */

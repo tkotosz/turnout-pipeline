@@ -172,7 +172,7 @@ sign-up validated with `validateAll`, an import with `validateEach` and `each`, 
 composer install
 vendor/bin/phpunit            # runtime, the docs' code, and PHPStan on tests/Fixtures
 vendor/bin/phpstan analyse    # level max
-vendor/bin/phpcs              # code style (PSR-12); vendor/bin/phpcbf fixes it
+vendor/bin/phpcs              # code style (PSR-12, classes imported with use); vendor/bin/phpcbf fixes it
 ```
 
 `tests/Fixtures` holds files PHPStan analyses in the tests: `Types` asserts the types of

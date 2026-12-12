@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline;
 
+use Closure;
 use Tkotosz\NoThrow\NoThrow;
 
 /**
@@ -20,21 +21,21 @@ final readonly class Answer
 {
     /**
      * @param class-string<TEffect> $effect
-     * @param \Closure(TEffect): mixed $answer
+     * @param Closure(TEffect): mixed $answer
      */
     #[NoThrow]
-    private function __construct(public string $effect, public \Closure $answer)
+    private function __construct(public string $effect, public Closure $answer)
     {
     }
 
     /**
      * @template TOf of Effect<*>
      * @param class-string<TOf> $effect
-     * @param \Closure(TOf): (template-type<TOf, Effect, 'TAnswer'>|null) $answer
+     * @param Closure(TOf): (template-type<TOf, Effect, 'TAnswer'>|null) $answer
      * @return self<TOf>
      */
     #[NoThrow]
-    public static function to(string $effect, \Closure $answer): self
+    public static function to(string $effect, Closure $answer): self
     {
         return new self($effect, $answer);
     }

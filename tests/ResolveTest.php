@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Tests\Resolve;
 
+use Closure;
+use InvalidArgumentException;
+use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
 use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Description\PipelineDescription;
@@ -33,7 +38,7 @@ final class ResolveTest extends TestCase
         $resolve = static fn (string $class): object => match ($class) {
             Whispers::class => new Whisper(),
             MakesWhispering::class => new WhisperText(),
-            default => throw new \LogicException("not asked: $class"),
+            default => throw new LogicException("not asked: $class"),
         };
 
         $step = Pipeline::for(Text::class)->pipe(Whispers::class);
@@ -202,8 +207,8 @@ final class ResolveTest extends TestCase
             static fn ($step): array => [$step->label, $step->file, $step->line],
             $p->describe()->steps,
         );
-        $shout = new \ReflectionMethod(Shout::class, '__invoke');
-        $length = new \ReflectionMethod(LengthOf::class, '__invoke');
+        $shout = new ReflectionMethod(Shout::class, '__invoke');
+        $length = new ReflectionMethod(LengthOf::class, '__invoke');
         $expected = [
             [Shout::class, __FILE__, $shout->getStartLine()],
             [LengthOf::class, __FILE__, $length->getStartLine()],
@@ -219,7 +224,7 @@ final class ResolveTest extends TestCase
 
         self::assertSame([Shout::class, LengthOf::class], $pipeline->unresolved());
         $this->expectExceptionObject(
-            new \LogicException('words: Shout, LengthOf are named by class: resolve() the pipeline first'),
+            new LogicException('words: Shout, LengthOf are named by class: resolve() the pipeline first'),
         );
         $pipeline(new Text('hi'));
     }
@@ -255,14 +260,14 @@ final class ResolveTest extends TestCase
 
         self::assertSame(
             $pipeline,
-            $pipeline->resolve(static fn (string $class): never => throw new \LogicException('not asked')),
+            $pipeline->resolve(static fn (string $class): never => throw new LogicException('not asked')),
         );
     }
 
     public function testAResolverGivingAnotherClassIsAnError(): void
     {
         $this->expectExceptionObject(
-            new \InvalidArgumentException('resolve: the resolver gives ' . Remember::class . ' for ' . Shout::class),
+            new InvalidArgumentException('resolve: the resolver gives ' . Remember::class . ' for ' . Shout::class),
         );
         Pipeline::for(Text::class)->pipe(Shout::class)->resolve(static fn (string $class): object => new Remember());
     }
@@ -296,7 +301,7 @@ final class ResolveTest extends TestCase
     public function testAStepNamedByClassCanNotBeAPipeline(): void
     {
         $this->expectExceptionObject(
-            new \InvalidArgumentException('resolve: the resolver gives ' . Pipeline::class . ' for ' . Shout::class),
+            new InvalidArgumentException('resolve: the resolver gives ' . Pipeline::class . ' for ' . Shout::class),
         );
         Pipeline::for(Text::class)
             ->pipe(Shout::class)
@@ -305,11 +310,11 @@ final class ResolveTest extends TestCase
 
     public function testAClassMakingItsOwnPipelineAgainIsAnError(): void
     {
-        $this->expectExceptionObject(new \LogicException('resolve: Loop makes a pipeline that names Loop itself'));
+        $this->expectExceptionObject(new LogicException('resolve: Loop makes a pipeline that names Loop itself'));
         Pipeline::choose(Loop::class)->resolve(self::resolver());
     }
 
-    /** @return iterable<string, array{\Closure(): mixed, string}> */
+    /** @return iterable<string, array{Closure(): mixed, string}> */
     public static function mistakes(): iterable
     {
         // each a mistake PHPStan reports too; checked here as it runs, for code PHPStan does not see
@@ -353,18 +358,18 @@ final class ResolveTest extends TestCase
         yield 'a part not named' => [static fn (): mixed => Pipeline::all([Pipeline::for(Text::class)]), $parts];
     }
 
-    /** @param \Closure(): mixed $build */
-    #[\PHPUnit\Framework\Attributes\DataProvider('mistakes')]
-    public function testAClassThatIsNoStepOrMakesNoPipelineIsAnErrorAtOnce(\Closure $build, string $message): void
+    /** @param Closure(): mixed $build */
+    #[DataProvider('mistakes')]
+    public function testAClassThatIsNoStepOrMakesNoPipelineIsAnErrorAtOnce(Closure $build, string $message): void
     {
-        $this->expectExceptionObject(new \InvalidArgumentException($message));
+        $this->expectExceptionObject(new InvalidArgumentException($message));
         $build();
     }
 
     /** @return array{?string, ?int} where a class's __invoke() is written */
     private static function where(string $class): array
     {
-        $invoke = new \ReflectionMethod($class, '__invoke');
+        $invoke = new ReflectionMethod($class, '__invoke');
 
         return [(string) $invoke->getFileName(), (int) $invoke->getStartLine()];
     }
@@ -399,8 +404,8 @@ final class ResolveTest extends TestCase
         );
     }
 
-    /** @return \Closure(string): object a container, as small as can be: every class has what it needs */
-    private static function resolver(): \Closure
+    /** @return Closure(string): object a container, as small as can be: every class has what it needs */
+    private static function resolver(): Closure
     {
         return static fn (string $class): object => match ($class) {
             Shout::class => new Shout(new Suffix('!')),
