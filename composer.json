@@ -10,16 +10,6 @@
         "static analysis"
     ],
     "license": "MIT",
-    "repositories": [
-        {
-            "type": "path",
-            "url": "../phpstan-extension"
-        },
-        {
-            "type": "path",
-            "url": "../schemas"
-        }
-    ],
     "require": {
         "php": ">=8.4",
         "tkotosz/no-throw": "^1.0",
@@ -31,11 +21,9 @@
         "phpunit/phpunit": "^13.5",
         "slevomat/coding-standard": "^8.32",
         "squizlabs/php_codesniffer": "^4.0",
-        "tkotosz/turnout-phpstan": "dev-main",
-        "tkotosz/turnout-schemas": "dev-main"
+        "tkotosz/turnout-phpstan": "^0.4",
+        "tkotosz/turnout-schemas": "^0.2"
     },
-    "minimum-stability": "dev",
-    "prefer-stable": true,
     "autoload": {
         "psr-4": {
             "Turnout\\Pipeline\\": "src/"

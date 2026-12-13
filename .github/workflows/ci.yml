@@ -32,25 +32,8 @@ jobs:
           - { php: '8.6' }
           # the lowest versions of the dependencies composer.json allows
           - { php: '8.4', lowest: true }
-    # the library and, beside it, its types package (at run time), its PHPStan extension and the two
-    # it builds on (for development): composer.json's path repositories, until they are published
-    defaults:
-      run:
-        working-directory: pipeline
     steps:
       - uses: actions/checkout@v7
-        with:
-          path: pipeline
-
-      - uses: actions/checkout@v7
-        with:
-          repository: ${{ github.repository_owner }}/turnout-phpstan
-          path: phpstan-extension
-
-      - uses: actions/checkout@v7
-        with:
-          repository: ${{ github.repository_owner }}/turnout-schemas
-          path: schemas
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -75,23 +58,8 @@ jobs:
     name: Code style
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: pipeline
     steps:
       - uses: actions/checkout@v7
-        with:
-          path: pipeline
-
-      - uses: actions/checkout@v7
-        with:
-          repository: ${{ github.repository_owner }}/turnout-phpstan
-          path: phpstan-extension
-
-      - uses: actions/checkout@v7
-        with:
-          repository: ${{ github.repository_owner }}/turnout-schemas
-          path: schemas
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -110,23 +78,8 @@ jobs:
     name: Mutation testing
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: pipeline
     steps:
       - uses: actions/checkout@v7
-        with:
-          path: pipeline
-
-      - uses: actions/checkout@v7
-        with:
-          repository: ${{ github.repository_owner }}/turnout-phpstan
-          path: phpstan-extension
-
-      - uses: actions/checkout@v7
-        with:
-          repository: ${{ github.repository_owner }}/turnout-schemas
-          path: schemas
 
       - uses: shivammathur/setup-php@v2
         with:

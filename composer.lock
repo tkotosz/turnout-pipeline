@@ -4,20 +4,20 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "74fb0bc2217ec0887708d6f3a3cd3f20",
+    "content-hash": "c88e03e40ddab2806b2c619392ec3a0e",
     "packages": [
         {
             "name": "tkotosz/no-throw",
-            "version": "1.0.1",
+            "version": "1.0.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tkotosz/no-throw.git",
-                "reference": "c75ce8a306c7b766881243e27b1df3a1c5fc0f87"
+                "reference": "28c743d7a634fab3860dac231d40ab021f0504d0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tkotosz/no-throw/zipball/c75ce8a306c7b766881243e27b1df3a1c5fc0f87",
-                "reference": "c75ce8a306c7b766881243e27b1df3a1c5fc0f87",
+                "url": "https://api.github.com/repos/tkotosz/no-throw/zipball/28c743d7a634fab3860dac231d40ab021f0504d0",
+                "reference": "28c743d7a634fab3860dac231d40ab021f0504d0",
                 "shasum": ""
             },
             "require": {
@@ -25,8 +25,14 @@
             },
             "require-dev": {
                 "phpstan/phpstan": "^2.4",
+                "phpstan/phpstan-deprecation-rules": "^2.0",
+                "phpstan/phpstan-phpunit": "^2.1",
+                "phpstan/phpstan-strict-rules": "^2.1",
                 "phpunit/phpunit": "^13.5",
-                "squizlabs/php_codesniffer": "^4.0"
+                "slevomat/coding-standard": "^8.32",
+                "squizlabs/php_codesniffer": "^4.0",
+                "thecodingmachine/phpstan-safe-rule": "^1.5",
+                "thecodingmachine/safe": "^3.5"
             },
             "type": "library",
             "autoload": {
@@ -47,23 +53,23 @@
             ],
             "support": {
                 "issues": "https://github.com/tkotosz/no-throw/issues",
-                "source": "https://github.com/tkotosz/no-throw/tree/1.0.1"
+                "source": "https://github.com/tkotosz/no-throw/tree/1.0.2"
             },
-            "time": "2026-12-11T17:43:53+00:00",
-            "published-time": "2026-12-11T17:44:54+00:00"
+            "time": "2026-12-12T08:42:34+00:00",
+            "published-time": "2026-12-12T08:42:47+00:00"
         },
         {
             "name": "tkotosz/types",
-            "version": "1.0.1",
+            "version": "1.0.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tkotosz/types.git",
-                "reference": "3ff5815b24d042dd977285ea29f38bff008d89de"
+                "reference": "8aad6472e6580a34468d6711e1e5bc0dbce52382"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tkotosz/types/zipball/3ff5815b24d042dd977285ea29f38bff008d89de",
-                "reference": "3ff5815b24d042dd977285ea29f38bff008d89de",
+                "url": "https://api.github.com/repos/tkotosz/types/zipball/8aad6472e6580a34468d6711e1e5bc0dbce52382",
+                "reference": "8aad6472e6580a34468d6711e1e5bc0dbce52382",
                 "shasum": ""
             },
             "require": {
@@ -71,8 +77,14 @@
             },
             "require-dev": {
                 "phpstan/phpstan": "^2.4",
+                "phpstan/phpstan-deprecation-rules": "^2.0",
+                "phpstan/phpstan-phpunit": "^2.1",
+                "phpstan/phpstan-strict-rules": "^2.1",
                 "phpunit/phpunit": "^13.5",
-                "squizlabs/php_codesniffer": "^4.0"
+                "slevomat/coding-standard": "^8.32",
+                "squizlabs/php_codesniffer": "^4.0",
+                "thecodingmachine/phpstan-safe-rule": "^1.5",
+                "thecodingmachine/safe": "^3.5"
             },
             "type": "library",
             "autoload": {
@@ -93,10 +105,10 @@
             ],
             "support": {
                 "issues": "https://github.com/tkotosz/types/issues",
-                "source": "https://github.com/tkotosz/types/tree/1.0.1"
+                "source": "https://github.com/tkotosz/types/tree/1.0.2"
             },
-            "time": "2026-12-11T17:45:02+00:00",
-            "published-time": "2026-12-11T17:46:09+00:00"
+            "time": "2026-12-12T08:43:42+00:00",
+            "published-time": "2026-12-12T08:43:52+00:00"
         }
     ],
     "packages-dev": [
@@ -2615,26 +2627,177 @@
             "published-time": "2024-10-20T05:09:39+00:00"
         },
         {
-            "name": "tkotosz/phpstan-no-throw",
-            "version": "1.0.1",
+            "name": "thecodingmachine/safe",
+            "version": "v3.5.0",
             "source": {
                 "type": "git",
-                "url": "https://github.com/tkotosz/phpstan-no-throw.git",
-                "reference": "8023f99f85ccf90abeee4cb0d339e11451c48b6b"
+                "url": "https://github.com/thecodingmachine/safe.git",
+                "reference": "3ac56348fcbaadf7547057320e2795c41e6e0c6d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tkotosz/phpstan-no-throw/zipball/8023f99f85ccf90abeee4cb0d339e11451c48b6b",
-                "reference": "8023f99f85ccf90abeee4cb0d339e11451c48b6b",
+                "url": "https://api.github.com/repos/thecodingmachine/safe/zipball/3ac56348fcbaadf7547057320e2795c41e6e0c6d",
+                "reference": "3ac56348fcbaadf7547057320e2795c41e6e0c6d",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.1"
+            },
+            "require-dev": {
+                "php-parallel-lint/php-parallel-lint": "^1.4",
+                "phpstan/phpstan": "^2",
+                "phpunit/phpunit": "^10",
+                "squizlabs/php_codesniffer": "^3.2"
+            },
+            "type": "library",
+            "autoload": {
+                "files": [
+                    "lib/special_cases.php",
+                    "generated/apache.php",
+                    "generated/apcu.php",
+                    "generated/array.php",
+                    "generated/bzip2.php",
+                    "generated/calendar.php",
+                    "generated/classobj.php",
+                    "generated/com.php",
+                    "generated/cubrid.php",
+                    "generated/curl.php",
+                    "generated/datetime.php",
+                    "generated/dir.php",
+                    "generated/eio.php",
+                    "generated/errorfunc.php",
+                    "generated/exec.php",
+                    "generated/fileinfo.php",
+                    "generated/filesystem.php",
+                    "generated/filter.php",
+                    "generated/fpm.php",
+                    "generated/ftp.php",
+                    "generated/funchand.php",
+                    "generated/gettext.php",
+                    "generated/gmp.php",
+                    "generated/gnupg.php",
+                    "generated/hash.php",
+                    "generated/ibase.php",
+                    "generated/ibmDb2.php",
+                    "generated/iconv.php",
+                    "generated/image.php",
+                    "generated/imap.php",
+                    "generated/info.php",
+                    "generated/inotify.php",
+                    "generated/json.php",
+                    "generated/ldap.php",
+                    "generated/libxml.php",
+                    "generated/litespeed.php",
+                    "generated/lzf.php",
+                    "generated/mailparse.php",
+                    "generated/mbstring.php",
+                    "generated/misc.php",
+                    "generated/mysql.php",
+                    "generated/mysqli.php",
+                    "generated/network.php",
+                    "generated/oci8.php",
+                    "generated/opcache.php",
+                    "generated/openssl.php",
+                    "generated/outcontrol.php",
+                    "generated/pcntl.php",
+                    "generated/pcre.php",
+                    "generated/pgsql.php",
+                    "generated/posix.php",
+                    "generated/ps.php",
+                    "generated/pspell.php",
+                    "generated/readline.php",
+                    "generated/rnp.php",
+                    "generated/rpminfo.php",
+                    "generated/rrd.php",
+                    "generated/sem.php",
+                    "generated/session.php",
+                    "generated/shmop.php",
+                    "generated/sockets.php",
+                    "generated/sodium.php",
+                    "generated/solr.php",
+                    "generated/spl.php",
+                    "generated/sqlsrv.php",
+                    "generated/ssdeep.php",
+                    "generated/ssh2.php",
+                    "generated/stream.php",
+                    "generated/strings.php",
+                    "generated/swoole.php",
+                    "generated/uodbc.php",
+                    "generated/uopz.php",
+                    "generated/url.php",
+                    "generated/var.php",
+                    "generated/xdiff.php",
+                    "generated/xml.php",
+                    "generated/xmlrpc.php",
+                    "generated/yaml.php",
+                    "generated/yaz.php",
+                    "generated/zip.php",
+                    "generated/zlib.php"
+                ],
+                "classmap": [
+                    "lib/DateTime.php",
+                    "lib/DateTimeImmutable.php",
+                    "lib/Exceptions/",
+                    "generated/Exceptions/"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "PHP core functions that throw exceptions instead of returning FALSE on error",
+            "support": {
+                "issues": "https://github.com/thecodingmachine/safe/issues",
+                "source": "https://github.com/thecodingmachine/safe/tree/v3.5.0"
+            },
+            "funding": [
+                {
+                    "url": "https://github.com/OskarStark",
+                    "type": "github"
+                },
+                {
+                    "url": "https://github.com/shish",
+                    "type": "github"
+                },
+                {
+                    "url": "https://github.com/silasjoisten",
+                    "type": "github"
+                },
+                {
+                    "url": "https://github.com/staabm",
+                    "type": "github"
+                }
+            ],
+            "time": "2026-11-26T14:19:01+00:00",
+            "published-time": "2026-11-29T12:26:00+00:00"
+        },
+        {
+            "name": "tkotosz/phpstan-no-throw",
+            "version": "1.1.2",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/tkotosz/phpstan-no-throw.git",
+                "reference": "3c734b5c0cc09846fbd46bd0078d49d958c20259"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/tkotosz/phpstan-no-throw/zipball/3c734b5c0cc09846fbd46bd0078d49d958c20259",
+                "reference": "3c734b5c0cc09846fbd46bd0078d49d958c20259",
                 "shasum": ""
             },
             "require": {
                 "php": ">=8.4",
-                "phpstan/phpstan": "^2.4"
+                "phpstan/phpstan": "^2.4",
+                "thecodingmachine/safe": "^3.5"
             },
             "require-dev": {
+                "phpstan/phpstan-deprecation-rules": "^2.0",
+                "phpstan/phpstan-phpunit": "^2.1",
+                "phpstan/phpstan-strict-rules": "^2.1",
                 "phpunit/phpunit": "^13.5",
+                "slevomat/coding-standard": "^8.32",
                 "squizlabs/php_codesniffer": "^4.0",
+                "thecodingmachine/phpstan-safe-rule": "^1.5",
                 "tkotosz/no-throw": "^1.0"
             },
             "type": "phpstan-extension",
@@ -2664,23 +2827,23 @@
             ],
             "support": {
                 "issues": "https://github.com/tkotosz/phpstan-no-throw/issues",
-                "source": "https://github.com/tkotosz/phpstan-no-throw/tree/1.0.1"
+                "source": "https://github.com/tkotosz/phpstan-no-throw/tree/1.1.2"
             },
-            "time": "2026-12-11T17:46:51+00:00",
-            "published-time": "2026-12-11T17:48:52+00:00"
+            "time": "2026-12-12T09:54:35+00:00",
+            "published-time": "2026-12-12T10:10:53+00:00"
         },
         {
             "name": "tkotosz/phpstan-utility-types",
-            "version": "1.0.1",
+            "version": "1.0.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tkotosz/phpstan-utility-types.git",
-                "reference": "5cf8646d1e7a603c29df79b2d380fc64ac5d93be"
+                "reference": "9da9a62edcfb929c5d57379b82c0b05368783124"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tkotosz/phpstan-utility-types/zipball/5cf8646d1e7a603c29df79b2d380fc64ac5d93be",
-                "reference": "5cf8646d1e7a603c29df79b2d380fc64ac5d93be",
+                "url": "https://api.github.com/repos/tkotosz/phpstan-utility-types/zipball/9da9a62edcfb929c5d57379b82c0b05368783124",
+                "reference": "9da9a62edcfb929c5d57379b82c0b05368783124",
                 "shasum": ""
             },
             "require": {
@@ -2688,8 +2851,14 @@
                 "phpstan/phpstan": "^2.4"
             },
             "require-dev": {
+                "phpstan/phpstan-deprecation-rules": "^2.0",
+                "phpstan/phpstan-phpunit": "^2.1",
+                "phpstan/phpstan-strict-rules": "^2.1",
                 "phpunit/phpunit": "^13.5",
-                "squizlabs/php_codesniffer": "^4.0"
+                "slevomat/coding-standard": "^8.32",
+                "squizlabs/php_codesniffer": "^4.0",
+                "thecodingmachine/phpstan-safe-rule": "^1.5",
+                "thecodingmachine/safe": "^3.5"
             },
             "type": "phpstan-extension",
             "extra": {
@@ -2718,18 +2887,24 @@
             ],
             "support": {
                 "issues": "https://github.com/tkotosz/phpstan-utility-types/issues",
-                "source": "https://github.com/tkotosz/phpstan-utility-types/tree/1.0.1"
+                "source": "https://github.com/tkotosz/phpstan-utility-types/tree/1.0.2"
             },
-            "time": "2026-12-11T17:45:25+00:00",
-            "published-time": "2026-12-11T17:47:46+00:00"
+            "time": "2026-12-12T08:44:46+00:00",
+            "published-time": "2026-12-12T10:10:56+00:00"
         },
         {
             "name": "tkotosz/turnout-phpstan",
-            "version": "dev-main",
+            "version": "0.4.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/tkotosz/turnout-phpstan.git",
+                "reference": "406183966ab8ab337a490c45c86085be5e663981"
+            },
             "dist": {
-                "type": "path",
-                "url": "../phpstan-extension",
-                "reference": "d40cf5834b8d86481a5bd9226599a734762bc528"
+                "type": "zip",
+                "url": "https://api.github.com/repos/tkotosz/turnout-phpstan/zipball/406183966ab8ab337a490c45c86085be5e663981",
+                "reference": "406183966ab8ab337a490c45c86085be5e663981",
+                "shasum": ""
             },
             "require": {
                 "php": ">=8.4",
@@ -2739,6 +2914,7 @@
             },
             "require-dev": {
                 "phpunit/phpunit": "^13.5",
+                "slevomat/coding-standard": "^8.32",
                 "squizlabs/php_codesniffer": "^4.0",
                 "tkotosz/turnout": "dev-main",
                 "tkotosz/turnout-pipeline": "dev-main"
@@ -2756,35 +2932,37 @@
                     "Turnout\\PHPStan\\Extension\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Turnout\\PHPStan\\Extension\\Tests\\": "tests/"
-                },
-                "classmap": [
-                    "tests/data/"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
             "description": "PHPStan support for Turnout: which errors a pipeline can end with, whether every one is handled, whether a step that says it throws nothing really does not, and a route's parameters typed from its pattern",
             "keywords": [
-                "phpstan",
+                "PHPStan",
                 "pipeline",
                 "railway-oriented programming",
                 "static analysis"
             ],
-            "transport-options": {
-                "relative": true
-            }
+            "support": {
+                "issues": "https://github.com/tkotosz/turnout-phpstan/issues",
+                "source": "https://github.com/tkotosz/turnout-phpstan/tree/0.4.1"
+            },
+            "time": "2026-12-12T09:14:06+00:00",
+            "published-time": "2026-12-12T09:14:16+00:00"
         },
         {
             "name": "tkotosz/turnout-schemas",
-            "version": "dev-main",
+            "version": "0.2.2",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/tkotosz/turnout-schemas.git",
+                "reference": "640c5c955ffbf558048570c9c75e7bcf1faff2a2"
+            },
             "dist": {
-                "type": "path",
-                "url": "../schemas",
-                "reference": "cbfb8a9332a14c96b1d6c2306ba1aa5b55a2e6ef"
+                "type": "zip",
+                "url": "https://api.github.com/repos/tkotosz/turnout-schemas/zipball/640c5c955ffbf558048570c9c75e7bcf1faff2a2",
+                "reference": "640c5c955ffbf558048570c9c75e7bcf1faff2a2",
+                "shasum": ""
             },
             "require": {
                 "php": ">=8.4"
@@ -2802,11 +2980,7 @@
                     "Turnout\\Schemas\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Turnout\\Schemas\\Tests\\": "tests/"
-                }
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -2817,18 +2991,18 @@
                 "railway-oriented programming",
                 "trace"
             ],
-            "transport-options": {
-                "relative": true
-            }
+            "support": {
+                "issues": "https://github.com/tkotosz/turnout-schemas/issues",
+                "source": "https://github.com/tkotosz/turnout-schemas/tree/0.2.2"
+            },
+            "time": "2026-12-13T14:56:08+00:00",
+            "published-time": "2026-12-13T14:56:15+00:00"
         }
     ],
     "aliases": [],
-    "minimum-stability": "dev",
-    "stability-flags": {
-        "tkotosz/turnout-phpstan": 20,
-        "tkotosz/turnout-schemas": 20
-    },
-    "prefer-stable": true,
+    "minimum-stability": "stable",
+    "stability-flags": {},
+    "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
         "php": ">=8.4"

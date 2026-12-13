@@ -16,24 +16,8 @@ jobs:
     name: PHPStan, bleedingEdge
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # the library and, beside it, the packages composer.json's path repositories name
-    defaults:
-      run:
-        working-directory: pipeline
     steps:
       - uses: actions/checkout@v7
-        with:
-          path: pipeline
-
-      - uses: actions/checkout@v7
-        with:
-          repository: ${{ github.repository_owner }}/turnout-phpstan
-          path: phpstan-extension
-
-      - uses: actions/checkout@v7
-        with:
-          repository: ${{ github.repository_owner }}/turnout-schemas
-          path: schemas
 
       - uses: shivammathur/setup-php@v2
         with:
