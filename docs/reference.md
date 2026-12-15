@@ -95,6 +95,7 @@ writes it as PHPDoc does. The package's README has the rest.
 | --- | --- |
 | `Export\PipelineExport::of(PipelineDescription $pipeline, ?string $root = null)` | the pipeline's document (`turnout.pipeline/1`): an array, for JSON; files relative to the root ([Pipelines and runs as JSON](json.md)) |
 | `Trace\Recorder(Pipeline $pipeline, bool $values = false, array $describers = [], array $secrets = Recorder::SECRETS)` | the observer recording one run: give it to `run()`; values kept or not, the `Trace\Describer`s asked about objects, the words naming secrets |
+| `->id()` | the run's id, made with the recorder: the one its document carries |
 | `->trace(mixed $input, mixed $result, ?string $label = null)` | the run's document (`turnout.trace/1`), once it ended with a value or a domain error |
 | `->thrown(mixed $input, Throwable $exception, ?string $label = null)` | the run's document, once an exception left it |
 

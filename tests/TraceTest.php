@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Pipeline\Tests;
 
+use DateTimeImmutable;
 use LogicException;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -181,6 +182,22 @@ final class TraceTest extends TestCase
         );
         self::assertSame(['value', false, 'string'], [$trace['outcome'], $trace['failed'], $trace['result']['type']]);
         self::assertMatchesRegularExpression('/^\d{8}-\d{6}-\d{6}-[0-9a-f]{4}$/', $trace['id']);
+    }
+
+    public function testTheRunsIdIsKnownBeforeTheRunAndTheDocumentCarriesIt(): void
+    {
+        $words = self::words();
+        $before = new DateTimeImmutable()->format('Ymd-His');
+        $recorder = new Recorder($words);
+        $id = $recorder->id();
+
+        self::assertMatchesRegularExpression('/^\d{8}-\d{6}-\d{6}-[0-9a-f]{4}$/', $id);
+        self::assertGreaterThanOrEqual($before, substr($id, 0, 15), 'the time the recorder was made');
+        $word = new Word('one');
+        self::assertSame($id, $recorder->trace($word, $words->run($word, $recorder))['id']);
+        self::assertSame($id, $recorder->thrown($word, new LogicException('thrown'))['id']);
+        self::assertSame($id, $recorder->id(), 'the same id, however often asked');
+        self::assertNotSame($id, new Recorder($words)->id(), 'a run of its own, an id of its own');
     }
 
     public function testATraceSaysWhetherSomethingBroke(): void

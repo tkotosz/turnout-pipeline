@@ -145,11 +145,14 @@ turnout.trace/1 shout 'hi': value (0 in, 0 out)
 turnout.trace/1 shout '': value, failed (0 in, 0 failed, 1 in, 1 out)
 ```
 
-- **The document**: its `format` (`turnout.trace/1`), an `id` (the time it was recorded, and a
-  few random characters), the `pipeline` it ran and the `version` it ran on (the export's), the
+- **The document**: its `format` (`turnout.trace/1`), an `id` (the time the recorder was made,
+  and a few random characters: `20261215-093000-123456-a1b2`), the `pipeline` it ran and the `version` it ran on (the export's), the
   `label` the application gave it (`"GET /users/ada"`: the application chooses what it may show),
   when (`at`) and how long (`ms`), the `outcome` (`value`, `error`, or `thrown`), whether it
   `failed`, the `input` and the `result`, and its `events`.
+- **The id is known before the run ends**: `$recorder->id()` gives it from the moment the recorder
+  is made, the one its document carries, so a log line or a span written while the run goes can
+  name the run.
 - **Every event**: the `stage` (its id in the pipeline's document), the `event` (`in`, `out`, or
   `failed` when it threw), the `value` it took or gave, and the time since the run started (`ms`).
   A step that yields effects ([Steps that yield effects](effects.md)) adds `asked` for each
