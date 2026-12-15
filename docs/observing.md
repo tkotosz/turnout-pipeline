@@ -89,8 +89,9 @@ be told about the run itself, to open a span holding the stages' or to name the 
 - `runStarted(string $name, ?string $runId)`: before the run; its name (the pipeline's, a
   route's), and its id when the run is recorded (`Recorder::id()`, see
   [Pipelines and runs as JSON](json.md)), null otherwise;
-- `runEnded(string $outcome, bool $kept)`: after it; how it ended, in a trace's words (`value`, a
-  domain `error`, or `thrown` when an exception left it), and whether its trace was kept.
+- `runEnded(string $outcome, bool $kept)`: after it; how it ended (`value`; a domain `error`;
+  `broken` when its result is a `BrokenPipe`: a stage threw, and the pipeline gave it on as its
+  error; or `thrown` when an exception left the run), and whether its trace was kept.
 
 The library never calls them: `run()` runs a pipeline, and does not know what the run is called,
 whether it is recorded or kept. Whatever runs the pipelines (a framework, an application) tells
@@ -102,7 +103,9 @@ and keeps to the rule above: an observer that throws changes nothing.
 
 declare(strict_types=1);
 
+use RuntimeException;
 use Throwable;
+use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\ObservesRuns;
@@ -150,11 +153,15 @@ final class Printed implements ObservesRuns
 }
 
 $shout = Pipeline::for(Text::class, 'Shout')
-    ->pipe(static fn (Text $t): string|NothingToShout => $t->value === '' ? new NothingToShout() : strtoupper($t->value));
+    ->pipe(static fn (Text $t): string|NothingToShout => match ($t->value) {
+        '' => new NothingToShout(),
+        '!' => throw new RuntimeException('too loud'),
+        default => strtoupper($t->value),
+    });
 
 // what a framework does around each run (this one not recorded)
 $observer = new Printed();
-foreach ([new Text('hi'), new Text('')] as $input) {
+foreach ([new Text('hi'), new Text(''), new Text('!')] as $input) {
     $observer->runStarted($shout->describe()->name, null);
     try {
         $result = $shout->run($input, $observer);
@@ -162,7 +169,11 @@ foreach ([new Text('hi'), new Text('')] as $input) {
         $observer->runEnded('thrown', false);
         throw $exception;
     }
-    $observer->runEnded($result instanceof DomainError ? 'error' : 'value', false);
+    $observer->runEnded(match (true) {
+        $result instanceof BrokenPipe => 'broken',
+        $result instanceof DomainError => 'error',
+        default => 'value',
+    }, false);
 }
 ```
 
@@ -175,6 +186,10 @@ run Shout
   start step
   gave step: a domain error
 ended: error
+run Shout
+  start step
+  failed step: too loud
+ended: broken
 ```
 
 `Turnout\Pipeline\Trace\Recorder` is an observer recording a run for the viewer to replay: see

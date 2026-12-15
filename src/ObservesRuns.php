@@ -27,8 +27,11 @@ interface ObservesRuns extends Observer
     /**
      * After the run.
      *
-     * @param 'value'|'error'|'thrown' $outcome how it ended, as a trace says it: a value, a domain
-     *                                          error, or an exception that left the run
+     * @param 'value'|'error'|'broken'|'thrown' $outcome how it ended: `value`, a value; `error`, a
+     *                                                   domain error; `broken`, a BrokenPipe (a
+     *                                                   stage threw, and the pipeline gave it on
+     *                                                   as its error); `thrown`, an exception that
+     *                                                   left the run
      * @param bool $kept whether its trace was kept (a run to replay)
      */
     public function runEnded(string $outcome, bool $kept): void;

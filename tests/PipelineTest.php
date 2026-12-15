@@ -732,11 +732,16 @@ final class PipelineTest extends TestCase
                 $this->seen[] = "ended $outcome";
             }
         };
-        $pipeline = Pipeline::for(Text::class, 'Shout')->pipe(static fn (Text $t): string => strtoupper($t->value));
+        $pipeline = Pipeline::for(Text::class, 'Shout')
+            ->pipe(static fn (Text $t): string => $t->value === ''
+                ? throw new RuntimeException('empty')
+                : strtoupper($t->value));
 
-        // whatever runs the pipeline tells it about the run: run() only about the stages
+        // whatever runs the pipeline tells it about the run: run() only about the stages, even when
+        // the run ends broken
         self::assertSame('HI', $pipeline->run(new Text('hi'), $observer));
-        self::assertSame(['start step', 'gave step'], $observer->seen);
+        self::assertInstanceOf(BrokenPipe::class, $pipeline->run(new Text(''), $observer));
+        self::assertSame(['start step', 'gave step', 'start step', 'failed step'], $observer->seen);
     }
 
     public function testAPipelineAsATeeIsNestedLikeAStep(): void
