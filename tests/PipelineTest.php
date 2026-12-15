@@ -29,6 +29,7 @@ use Turnout\Pipeline\Invalid;
 use Turnout\Pipeline\NoneAccepted;
 use Turnout\Pipeline\NotAccepted;
 use Turnout\Pipeline\Observer;
+use Turnout\Pipeline\ObservesRuns;
 use Turnout\Pipeline\Pipeline;
 
 final readonly class Text
@@ -698,6 +699,44 @@ final class PipelineTest extends TestCase
         self::assertInstanceOf(TooShort::class, $returns(new Text('')));
         self::assertEquals(new Text('x'), $returns(new Text('x')));
         self::assertInstanceOf(BrokenPipe::class, $throws(new Text('x')));
+    }
+
+    public function testRunNeverTellsAnObserverOfRunsAboutTheRunAsAWhole(): void
+    {
+        $observer = new class implements ObservesRuns {
+            /** @var list<string> */
+            public array $seen = [];
+
+            public function runStarted(string $name, ?string $runId): void
+            {
+                $this->seen[] = "run $name";
+            }
+
+            public function started(StepDescription $step, mixed $input): void
+            {
+                $this->seen[] = "start $step->kind";
+            }
+
+            public function gave(StepDescription $step, mixed $output): void
+            {
+                $this->seen[] = "gave $step->kind";
+            }
+
+            public function failed(StepDescription $step, Throwable $exception): void
+            {
+                $this->seen[] = "failed $step->kind";
+            }
+
+            public function runEnded(string $outcome, bool $kept): void
+            {
+                $this->seen[] = "ended $outcome";
+            }
+        };
+        $pipeline = Pipeline::for(Text::class, 'Shout')->pipe(static fn (Text $t): string => strtoupper($t->value));
+
+        // whatever runs the pipeline tells it about the run: run() only about the stages
+        self::assertSame('HI', $pipeline->run(new Text('hi'), $observer));
+        self::assertSame(['start step', 'gave step'], $observer->seen);
     }
 
     public function testAPipelineAsATeeIsNestedLikeAStep(): void

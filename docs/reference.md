@@ -65,6 +65,7 @@ writes it as PHPDoc does. The package's README has the rest.
 | `#[NoThrow]` | marks a callable that does not throw; checked by PHPStan ([Exceptions](exceptions.md)) |
 | `Observer` | `started()`, `gave()`, `failed()`: told about every step of a run ([Observing runs](observing.md)) |
 | `ObservesEffects` | an `Observer` also told `effect()`: every effect a step yields, and its answer |
+| `ObservesRuns` | an `Observer` also told `runStarted()` and `runEnded()` by whatever runs the pipeline, around a run as a whole; the library never calls them ([A run as a whole](observing.md#a-run-as-a-whole)) |
 | `#[Effects]` | marks a step, tee or handler written as a generator yielding effects ([Steps that yield effects](effects.md)) |
 | `Effect<TAnswer>` | what such a step yields: a question (`@implements Effect<bool>`) or a report |
 | `Report` | an effect that only tells (`Effect<Stop>`): answered `null` to go on, `Stop` to end the step; not kept in a trace |
