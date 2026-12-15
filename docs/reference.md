@@ -65,6 +65,7 @@ writes it as PHPDoc does. The package's README has the rest.
 | `#[NoThrow]` | marks a callable that does not throw; checked by PHPStan ([Exceptions](exceptions.md)) |
 | `Observer` | `started()`, `gave()`, `failed()`: told about every step of a run ([Observing runs](observing.md)) |
 | `ObservesEffects` | an `Observer` also told `effect()`: every effect a step yields, and its answer |
+| `ObservesRuns` | an `Observer` also told `runStarted()` and `runEnded()` by whatever runs the pipeline, around a run as a whole; the library never calls them ([A run as a whole](observing.md#a-run-as-a-whole)) |
 | `#[Effects]` | marks a step, tee or handler written as a generator yielding effects ([Steps that yield effects](effects.md)) |
 | `Effect<TAnswer>` | what such a step yields: a question (`@implements Effect<bool>`) or a report |
 | `Report` | an effect that only tells (`Effect<Stop>`): answered `null` to go on, `Stop` to end the step; not kept in a trace |
@@ -95,6 +96,7 @@ writes it as PHPDoc does. The package's README has the rest.
 | --- | --- |
 | `Export\PipelineExport::of(PipelineDescription $pipeline, ?string $root = null)` | the pipeline's document (`turnout.pipeline/1`): an array, for JSON; files relative to the root ([Pipelines and runs as JSON](json.md)) |
 | `Trace\Recorder(Pipeline $pipeline, bool $values = false, array $describers = [], array $secrets = Recorder::SECRETS)` | the observer recording one run: give it to `run()`; values kept or not, the `Trace\Describer`s asked about objects, the words naming secrets |
+| `->id()` | the run's id, made with the recorder: the one its document carries |
 | `->trace(mixed $input, mixed $result, ?string $label = null)` | the run's document (`turnout.trace/1`), once it ended with a value or a domain error |
 | `->thrown(mixed $input, Throwable $exception, ?string $label = null)` | the run's document, once an exception left it |
 

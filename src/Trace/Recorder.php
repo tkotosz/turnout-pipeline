@@ -86,6 +86,8 @@ final class Recorder implements ObservesEffects
         'credential',
     ];
 
+    private readonly string $id;
+
     private readonly PipelineDescription $pipeline;
 
     private readonly string $version;
@@ -116,10 +118,20 @@ final class Recorder implements ObservesEffects
         array $describers = [],
         array $secrets = self::SECRETS,
     ) {
+        $this->id = new DateTimeImmutable()->format('Ymd-His-u') . '-' . bin2hex(random_bytes(2));
         $this->summary = new Summary($values, $describers, $secrets);
         $this->pipeline = $pipeline->describe();
         $this->version = PipelineExport::of($this->pipeline)['version'];
         $this->started = hrtime(true) / 1e6;
+    }
+
+    /**
+     * The run's id, made when the recorder is made (the time, then a few random characters:
+     * `20261215-093000-123456-a1b2`), so it is known while the run goes; the document carries it.
+     */
+    public function id(): string
+    {
+        return $this->id;
     }
 
     public function started(StepDescription $step, mixed $input): void
@@ -206,7 +218,7 @@ final class Recorder implements ObservesEffects
 
         return [
             'format' => self::FORMAT,
-            'id' => $now->format('Ymd-His-u') . '-' . bin2hex(random_bytes(2)),
+            'id' => $this->id,
             'pipeline' => $this->pipeline->name,
             'version' => $this->version,
             'label' => $label,

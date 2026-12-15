@@ -157,7 +157,8 @@ The guide is on [Read the Docs](https://turnout-pipeline.readthedocs.io/); its p
   step (`Stop`), tests and traces.
 - [PHPStan](docs/phpstan.md): what the extension types and checks, its setting, its limits.
 - [Pipelines and runs as JSON](docs/json.md): a pipeline's document and a run's, for a viewer.
-- [Observing runs](docs/observing.md): `Observer` and `run()`.
+- [Observing runs](docs/observing.md): `Observer` and `run()`, and `ObservesRuns` for a run as a
+  whole.
 - [Describing pipelines](docs/describing.md): `describe()`.
 - [Reference](docs/reference.md): every public class and method.
 - [Where it comes from](docs/fsharp.md): railway-oriented programming, and the names it uses.
