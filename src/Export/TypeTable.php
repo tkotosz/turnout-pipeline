@@ -9,6 +9,7 @@ use ReflectionClass;
 use ReflectionClassConstant;
 use ReflectionProperty;
 use Turnout\Pipeline\BrokenPipe;
+use Turnout\Pipeline\Description\ComponentDescription;
 use Turnout\Pipeline\Description\PipelineDescription;
 use Turnout\Pipeline\Internal\Callables;
 use Turnout\Pipeline\Invalid;
@@ -18,7 +19,8 @@ use Turnout\Pipeline\NotAccepted;
 /**
  * @internal What a pipeline's document says about the classes its type names stand for, for a
  * reader to show (a viewer's panel): each class a stage takes or gives (values, domain errors, a
- * generic's arguments), and the library's own errors, by its short name as the document writes it:
+ * generic's arguments), and the library's own errors, by its short name as the document writes it
+ * (a component's: only the classes it takes, gives and yields):
  *
  *     "UserAlreadyExists": {"name": "App\\Domain\\UserAlreadyExists", "kind": "class",
  *       "file": "src/Domain/UserAlreadyExists.php", "line": 9,
@@ -45,14 +47,38 @@ final class TypeTable
      */
     public static function of(PipelineDescription $pipeline, Closure $file): array
     {
-        $byShort = [];
-        $classes = [
+        return self::table([
             ...self::classesIn($pipeline),
             NotAccepted::class,
             NoneAccepted::class,
             Invalid::class,
             BrokenPipe::class,
-        ];
+        ], $file);
+    }
+
+    /**
+     * A component's: the classes it takes, gives and yields, only.
+     *
+     * @param Closure(string): ?string $file where a file is given (relative to the project), or null
+     * @return array<string, array<string, mixed>>
+     */
+    public static function ofComponent(ComponentDescription $component, Closure $file): array
+    {
+        return self::table([
+            ...self::named($component->inputType),
+            ...self::named($component->outputType),
+            ...$component->effects,
+        ], $file);
+    }
+
+    /**
+     * @param list<class-string> $classes
+     * @param Closure(string): ?string $file
+     * @return array<string, array<string, mixed>>
+     */
+    private static function table(array $classes, Closure $file): array
+    {
+        $byShort = [];
         foreach (array_unique($classes) as $class) {
             $byShort[Types::short($class)][] = $class;
         }
