@@ -105,7 +105,7 @@ final class PipelineExport
         // '': no root (files by their names only)
         $root = rtrim($root ?? '', '/');
         $exported = self::located($exported, $root);
-        $types = TypeTable::of($pipeline, static fn (string $file): ?string => self::relative($file, $root));
+        $types = TypeTable::of($pipeline, static fn (string $file): ?string => Files::relative($file, $root));
 
         return ['format' => self::FORMAT, 'name' => $exported['name'], 'version' => $version]
             + $exported
@@ -122,7 +122,7 @@ final class PipelineExport
     private static function located(array $exported, ?string $root): array
     {
         if (isset($exported['file'])) {
-            $file = $root === null ? null : self::relative($exported['file'], $root);
+            $file = $root === null ? null : Files::relative($exported['file'], $root);
             if ($file === null) {
                 unset($exported['file'], $exported['line']);
             } else {
@@ -258,7 +258,7 @@ final class PipelineExport
         if (!isset($stage['file']) || !is_string($stage['file'])) {
             return $stage;
         }
-        $file = $root === null ? null : self::relative($stage['file'], $root);
+        $file = $root === null ? null : Files::relative($stage['file'], $root);
         if ($file === null) {
             unset($stage['file'], $stage['line']);
         } else {
@@ -266,76 +266,6 @@ final class PipelineExport
         }
 
         return $stage;
-    }
-
-    /**
-     * A file relative to the root. One outside it that a package installed in the root's
-     * `vendor/` holds (a path repository's symlink, resolved by PHP) is given where the project
-     * has it: `vendor/acme/lib/src/Step.php`. Any other: null, left out (never a path from the
-     * machine's root, never a bare name a link would not find). With no root (''): its name only.
-     */
-    private static function relative(string $file, string $root): ?string
-    {
-        if ($root === '') {
-            return basename($file);
-        }
-        $real = realpath($file);
-        $real = $real === false ? $file : $real;
-        $base = realpath($root);
-        foreach ([$root, $base === false ? $root : $base] as $folder) {
-            foreach ([$file, $real] as $path) {
-                if (str_starts_with($path, "$folder/")) {
-                    return substr($path, strlen($folder) + 1);
-                }
-            }
-        }
-        foreach (self::installed($root) as $folder => $inProject) {
-            if (str_starts_with($real, "$folder/")) {
-                return $inProject . substr($real, strlen($folder));
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * @var array<string, array<string, string>> by root: each installed package's real folder → its folder in the
-     *     project
-     */
-    private static array $installed = [];
-
-    /**
-     * The packages Composer installed in the root's `vendor/`, by their real folder: where the
-     * project has each (`vendor/acme/lib`).
-     *
-     * @return array<string, string>
-     */
-    private static function installed(string $root): array
-    {
-        if (isset(self::$installed[$root])) {
-            return self::$installed[$root];
-        }
-        $installed = [];
-        $json = is_file("$root/vendor/composer/installed.json")
-            ? file_get_contents("$root/vendor/composer/installed.json")
-            : false;
-        $data = $json === false ? null : json_decode($json, true);
-        $packages = is_array($data) ? ($data['packages'] ?? $data) : [];
-        foreach (is_array($packages) ? $packages : [] as $package) {
-            if (
-                !is_array($package)
-                || !is_string($package['name'] ?? null)
-                || !is_string($package['install-path'] ?? null)
-            ) {
-                continue;
-            }
-            $folder = realpath("$root/vendor/composer/{$package['install-path']}");
-            if ($folder !== false) {
-                $installed[$folder] = "vendor/{$package['name']}";
-            }
-        }
-
-        return self::$installed[$root] = $installed;
     }
 
     /**
