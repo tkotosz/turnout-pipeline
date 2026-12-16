@@ -130,10 +130,11 @@ final class StaticAnalysisTest extends TestCase
 
         self::assertSame([23, 24], array_column($errors, 0));
         // a domain error left
-        self::assertStringContainsString("expects $edge", $errors[0][1] ?? '');
+        $left = $errors[0][1] ?? '';
+        self::assertStringContainsString("expects $edge", $left);
         self::assertStringContainsString(
             'Turnout\Pipeline\BrokenPipe|Turnout\Pipeline\Tests\Fixtures\Edge\Missing> given',
-            $errors[0][1] ?? '',
+            $left,
         );
         // every error handled, but by a handler that may throw: a BrokenPipe of its own is left
         self::assertStringContainsString(
