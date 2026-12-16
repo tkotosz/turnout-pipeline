@@ -29,37 +29,42 @@ final class Types
         return false;
     }
 
-    /** @return list<string> the domain error classes in a type as written */
+    /** @return list<string> the domain error classes in a type as written, each once (`Invalid<A>|Invalid<B>`) */
     public static function errorsOf(string $type): array
     {
-        return array_values(array_filter(
+        return array_values(array_unique(array_filter(
             self::classes($type),
             static fn (string $class): bool => is_a($class, DomainError::class, true),
-        ));
+        )));
     }
 
-    /** @return list<string> the parts of a type as written that are not domain errors */
+    /**
+     * @return list<string> the parts of a type as written that are not domain errors (nor a generic
+     *     one: `Invalid<InvalidField>`)
+     */
     public static function valuesOf(string $type): array
     {
         return array_values(array_filter(
             self::parts($type),
-            static fn (string $part): bool => !is_a($part, DomainError::class, true),
+            static fn (string $part): bool => !is_a(self::withoutArguments($part), DomainError::class, true),
         ));
     }
 
     /** @return list<string> the classes named in a type as written */
     public static function classes(string $type): array
     {
-        // a generic class (`Invalid<InvalidField>`) is its class
-        $classes = array_map(
-            static fn (string $part): string => (string) preg_replace('/<.*$/s', '', $part),
-            self::parts($type),
-        );
+        $classes = array_map(self::withoutArguments(...), self::parts($type));
 
         return array_values(array_filter(
             $classes,
             static fn (string $part): bool => class_exists($part) || interface_exists($part),
         ));
+    }
+
+    /** A generic class (`Invalid<InvalidField>`) is its class. */
+    private static function withoutArguments(string $part): string
+    {
+        return (string) preg_replace('/<.*$/s', '', $part);
     }
 
     /** @return list<string> the parts of a type as written: not null, no `?`, no parentheses */
