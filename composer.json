@@ -22,7 +22,7 @@
         "slevomat/coding-standard": "^8.32",
         "squizlabs/php_codesniffer": "^4.0",
         "tkotosz/turnout-phpstan": "^0.4",
-        "tkotosz/turnout-schemas": "^0.2"
+        "tkotosz/turnout-schemas": "^0.3"
     },
     "autoload": {
         "psr-4": {

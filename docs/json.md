@@ -158,6 +158,14 @@ turnout.trace/1 shout '': value, failed (0 in, 0 failed, 1 in, 1 out)
   A step that yields effects ([Steps that yield effects](effects.md)) adds `asked` for each
   question, with its `answer`, and `progress` for its last `Progress`, written when it ends, with
   `progress` (`done`, `total`, `label`) kept whether values are kept or not.
+- **Where it threw**: an exception (what a step threw, a `BrokenPipe`, an exception that left the
+  run) is kept with `at`, the `file` and `line` it was thrown at, whether values are kept or not
+  (a place in the code is not personal data; its message is a value). Thrown in an installed
+  package (under `vendor/`), `at` also gives `from`: the nearest place of the stack trace outside
+  `vendor/`, where the project's own code called into the package. Given the project's folder
+  (`new Recorder($pipeline, root: $projectRoot)`), the files are relative to it
+  (`src/Infrastructure/Users.php`), and a place outside it is left out, as an export gives its
+  steps' files; without it, they are as PHP gave them.
 - **Failed** means something broke (a step threw) or the run did not end with a value. A domain
   error handled on the way is the flow working (a route not taken, a 404 answered): not a failure.
 - **Values are left out** unless asked for (`new Recorder($pipeline, values: true)`): a trace

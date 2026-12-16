@@ -7,6 +7,7 @@ namespace Turnout\Pipeline\Trace;
 use Throwable;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\Export\Files;
 use Turnout\Pipeline\Internal\ClassName;
 
 /**
@@ -15,8 +16,17 @@ use Turnout\Pipeline\Internal\ClassName;
  * exception's message) and the whole of it as data. Values may be personal data: they are left
  * out unless asked for, and what is named like a secret is kept as `***`.
  *
+ * An exception, or a BrokenPipe, is kept with where it was thrown (`at`), values or not: a place
+ * in the code is not personal data. Thrown in an installed package (under `vendor/`), it also
+ * gives where the project's own code called into it (`from`): the nearest place of its stack
+ * trace outside `vendor/`. With a root, the files are given relative to it (as a pipeline's
+ * export gives its steps'), and a place outside the project is left out; without one, as PHP
+ * gave them.
+ *
  * An object is read from its public fields, or from what a describer makes of it (an object
  * keeping its data private, an HTTP request: its method, URI, headers, body).
+ *
+ * @phpstan-type Thrown array{file: string, line: int, from?: array{file: string, line: int}}
  */
 final readonly class Summary
 {
@@ -43,9 +53,14 @@ final readonly class Summary
      * @param list<Describer> $describers asked in turn about an object, before its public fields
      * @param list<string> $secrets words of names whose values are kept as `***` (`token`:
      *                              `access_token`, `X-Token`, `csrfToken`), any case, `-` and `_` ignored
+     * @param string|null $root the project's folder: where an exception was thrown, given relative to it
      */
-    public function __construct(private bool $values = false, private array $describers = [], array $secrets = [])
-    {
+    public function __construct(
+        private bool $values = false,
+        private array $describers = [],
+        array $secrets = [],
+        private ?string $root = null,
+    ) {
         $this->secrets = array_values(array_filter(
             array_map(self::normal(...), $secrets),
             static fn (string $s): bool => $s !== '',
@@ -54,7 +69,7 @@ final readonly class Summary
 
     /**
      * @param bool $secret the value as a whole is a secret (a step named so gave it): its type only
-     * @return array{type: string, error?: true, broken?: true, text?: string, full?: mixed}
+     * @return array{type: string, error?: true, broken?: true, at?: Thrown, text?: string, full?: mixed}
      */
     public function of(mixed $value, bool $secret = false): array
     {
@@ -65,6 +80,11 @@ final readonly class Summary
         if ($value instanceof BrokenPipe) {
             $summary['broken'] = true;
             $summary['type'] = 'BrokenPipe: ' . ClassName::short($value->exception::class);
+        }
+        $exception = $value instanceof BrokenPipe ? $value->exception : $value;
+        $at = $exception instanceof Throwable ? $this->at($exception) : null;
+        if ($at !== null) {
+            $summary['at'] = $at;
         }
         if ($this->values) {
             if ($secret) {
@@ -78,6 +98,47 @@ final readonly class Summary
         }
 
         return $summary;
+    }
+
+    /**
+     * Where an exception was thrown; thrown in an installed package, with the nearest place of its
+     * stack trace outside `vendor/` (`from`). Null when it has no place in the project.
+     *
+     * @return Thrown|null
+     */
+    private function at(Throwable $exception): ?array
+    {
+        $at = $this->place($exception->getFile(), $exception->getLine());
+        if ($at === null || !self::installed($at['file'], $this->root !== null)) {
+            return $at;
+        }
+        foreach ($exception->getTrace() as $frame) {
+            $from = isset($frame['file']) ? $this->place($frame['file'], $frame['line'] ?? 0) : null;
+            if ($from !== null && !self::installed($from['file'], $this->root !== null)) {
+                return $at + ['from' => $from];
+            }
+        }
+
+        return $at;
+    }
+
+    /** @return array{file: string, line: int}|null */
+    private function place(string $file, int $line): ?array
+    {
+        if ($file === '') {
+            return null;
+        }
+        $file = $this->root === null ? $file : Files::relative($file, $this->root);
+
+        return $file === null ? null : ['file' => $file, 'line' => $line];
+    }
+
+    /** Whether a file is in an installed package: in `vendor/`, at the root's top when it is relative to one. */
+    private static function installed(string $file, bool $relative): bool
+    {
+        $file = str_replace('\\', '/', $file);
+
+        return $relative ? str_starts_with($file, 'vendor/') : str_contains($file, '/vendor/');
     }
 
     /** Whether a name (a field, a key, a header, a step) says its value is a secret. */
