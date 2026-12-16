@@ -1180,6 +1180,13 @@ final class ExportTest extends TestCase
         self::assertArrayNotHasKey('line', $document);
     }
 
+    public function testAGenericDomainErrorIsAnErrorListedOnce(): void
+    {
+        $stage = self::at(self::json(Pipeline::for(Word::class)->pipe(new CheckWordStep())->describe()), 'stages', 0);
+
+        self::assertSame([['Word'], ['Invalid', 'Long']], [self::at($stage, 'value'), self::at($stage, 'errors')]);
+    }
+
     public function testTheVersionIsTheSameForTheSamePipeline(): void
     {
         // names with characters JSON may escape: the version is of the document as written
@@ -1218,5 +1225,20 @@ final class ExportTest extends TestCase
         self::assertIsList($found);
 
         return $found;
+    }
+}
+
+/** A word checked, giving the errors of validation (generic, two kinds) or one of its own. */
+final class CheckWordStep
+{
+    /** @return Word|Invalid<Long>|Invalid<Empty_>|Long */
+    public function __invoke(Word $word): Word|Invalid|Long
+    {
+        return match (true) {
+            $word->value === '' => new Invalid(['length' => new Empty_()]),
+            strlen($word->value) > 20 => new Long(),
+            strlen($word->value) > 10 => new Invalid(['length' => new Long()]),
+            default => $word,
+        };
     }
 }
