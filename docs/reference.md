@@ -88,6 +88,7 @@ writes it as PHPDoc does. The package's README has the rest.
 | --- | --- |
 | `Description\PipelineDescription` | `$name`, `$inputType`, `$steps` (a list of `StepDescription`), `$madeBy`, `$file`, `$line` (the class that made it and where, or null) ([Describing pipelines](describing.md)) |
 | `Description\StepDescription` | `$kind`, `$label`, `$inputType`, `$outputType`, `$holds` (the pipelines it holds), `$noThrow`, `$name` (the name given, or null), `$file` and `$line` (where it is written, or null), `$templates` (the template types its PHPDoc declares), `$effects` (marked `#[Effects]`: the effect classes it yields; its `$outputType` is then what its generator returns) |
+| `Description\ComponentDescription` | a class on its own: `$class`, `$kind` (`component` or `pipeline`), `$inputType`, `$outputType`, `$noThrow`, `$file`, `$line`, `$templates`, `$effects`; `ComponentDescription::of(string $class)` describes one ([A class on its own](describing.md#a-class-on-its-own)) |
 | `Description\TypedOutput` | an interface for a step that says what it gives (`outputType(): string`), where its `__invoke()` cannot: a generic class whose types only its object knows ([Describing pipelines](describing.md)) |
 
 ## As JSON
@@ -95,6 +96,7 @@ writes it as PHPDoc does. The package's README has the rest.
 | Name | What it gives |
 | --- | --- |
 | `Export\PipelineExport::of(PipelineDescription $pipeline, ?string $root = null)` | the pipeline's document (`turnout.pipeline/1`): an array, for JSON; files relative to the root ([Pipelines and runs as JSON](json.md)) |
+| `Export\ComponentExport::of(ComponentDescription $component, ?string $root = null)` | a class on its own as plain data, in the words of a document's stage (not a document) ([A class on its own](describing.md#a-class-on-its-own)) |
 | `Trace\Recorder(Pipeline $pipeline, bool $values = false, array $describers = [], array $secrets = Recorder::SECRETS)` | the observer recording one run: give it to `run()`; values kept or not, the `Trace\Describer`s asked about objects, the words naming secrets |
 | `->id()` | the run's id, made with the recorder: the one its document carries |
 | `->trace(mixed $input, mixed $result, ?string $label = null)` | the run's document (`turnout.trace/1`), once it ended with a value or a domain error |
