@@ -45,7 +45,13 @@ use Turnout\Pipeline\Report;
  * last Progress, written when the step ends and kept whether values are kept or not. Other
  * reports are not kept: they may hold anything (a log line).
  *
- * @phpstan-type Summarised array{type: string, error?: true, broken?: true, text?: string, full?: mixed}
+ * An exception (what a step threw, a BrokenPipe, an exception that left the run) is kept with
+ * where it was thrown (`at`: its file and line), values or not; thrown in an installed package
+ * (under `vendor/`), also with where the project's own code called into it (`from`). Given the
+ * project's root, the files are relative to it, as a pipeline's export gives its steps'.
+ *
+ * @phpstan-import-type Thrown from Summary
+ * @phpstan-type Summarised array{type: string, error?: true, broken?: true, at?: Thrown, text?: string, full?: mixed}
  * @phpstan-type Event array{
  *     stage: string,
  *     event: 'in'|'out'|'failed'|'asked'|'progress',
@@ -111,15 +117,18 @@ final class Recorder implements ObservesEffects
      * @param list<Describer> $describers asked about each object, before its public fields
      * @param list<string> $secrets words of names whose values are kept as `***`, any case, `-`
      *                              and `_` ignored (`apikey` masks `X-Api-Key`)
+     * @param string|null $root the project's folder: where exceptions were thrown, given relative
+     *                          to it (a place outside it left out); null: the files as PHP gives them
      */
     public function __construct(
         Pipeline $pipeline,
         bool $values = false,
         array $describers = [],
         array $secrets = self::SECRETS,
+        ?string $root = null,
     ) {
         $this->id = new DateTimeImmutable()->format('Ymd-His-u') . '-' . bin2hex(random_bytes(2));
-        $this->summary = new Summary($values, $describers, $secrets);
+        $this->summary = new Summary($values, $describers, $secrets, $root);
         $this->pipeline = $pipeline->describe();
         $this->version = PipelineExport::of($this->pipeline)['version'];
         $this->started = hrtime(true) / 1e6;
