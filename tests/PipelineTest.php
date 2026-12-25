@@ -161,7 +161,8 @@ final class PipelineTest extends TestCase
         // PHPStan cannot infer the types of choices given by name
         // @phpstan-ignore argument.templateType, argument.templateType, argument.templateType
         $byName = Pipeline::choose(
-            first: Pipeline::for(Text::class)->pipe(static fn (Text $t): int => strlen($t->value)),
+            first: Pipeline::for(Type::mixed())
+                ->pipe(static fn (mixed $t): int => $t instanceof Text ? strlen($t->value) : 0),
         );
         self::assertSame(2, $byName(new Text('ab')));
     }

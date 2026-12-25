@@ -112,7 +112,7 @@ final class Recorder implements ObservesEffects
     private readonly Summary $summary;
 
     /**
-     * @param Pipeline<mixed, mixed, DomainError> $pipeline
+     * @param Pipeline<never, mixed, DomainError> $pipeline any pipeline, whatever it takes
      * @param bool $values keep the values, not only their types
      * @param list<Describer> $describers asked about each object, before its public fields
      * @param list<string> $secrets words of names whose values are kept as `***`, any case, `-`
