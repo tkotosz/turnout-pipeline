@@ -547,7 +547,7 @@ final class PipelineTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('choose: Closure makes string, not a pipeline');
 
-        /* @phpstan-ignore argument.templateType, argument.templateType, argument.templateType (the
+        /* @phpstan-ignore argument.type, argument.templateType, argument.templateType, argument.templateType (the
            mistake checked here: no pipeline in it) */
         Pipeline::choose(static fn (): string => 'not a pipeline');
     }
