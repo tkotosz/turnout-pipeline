@@ -161,6 +161,7 @@ final class PipelineTest extends TestCase
         // PHPStan cannot infer the types of choices given by name
         // @phpstan-ignore argument.templateType, argument.templateType, argument.templateType
         $byName = Pipeline::choose(
+            // @phpstan-ignore argument.type (so it takes them for mixed)
             first: Pipeline::for(Text::class)->pipe(static fn (Text $t): int => strlen($t->value)),
         );
         self::assertSame(2, $byName(new Text('ab')));
@@ -546,7 +547,7 @@ final class PipelineTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('choose: Closure makes string, not a pipeline');
 
-        /* @phpstan-ignore argument.type, argument.templateType, argument.templateType, argument.templateType (the
+        /* @phpstan-ignore argument.templateType, argument.templateType, argument.templateType (the
            mistake checked here: no pipeline in it) */
         Pipeline::choose(static fn (): string => 'not a pipeline');
     }
